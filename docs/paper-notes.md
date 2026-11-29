@@ -1,6 +1,6 @@
 # Paper Notes (transcribed)
 
-Transcribed from handwritten notebook pages. Items marked **(?)** are uncertain readings.
+Transcribed from handwritten notebook pages. Unclear readings were resolved with the author. All lists are incomplete. "The List" and "The List… Continued" are topics to explore, not commitments. `<Character>` is a first pass at the schema.
 
 ## The List
 
@@ -29,7 +29,7 @@ Transcribed from handwritten notebook pages. Items marked **(?)** are uncertain 
 
 **Column 2**
 - Government
-- Make it ethical **(?)** — reads like "jethical"
+- Make it tethical — "tech" + "ethics" (Silicon Valley joke): not unethically addictive, no harm to players, but still monetized
 - Art + music
 - Day / night
 - Disease + medicine
@@ -112,7 +112,7 @@ Transcribed from handwritten notebook pages. Items marked **(?)** are uncertain 
 - Exile → starts rival clan
 - Prison → expensive
 - Death → sadness
-- Therapy → expensive, fea… **(?)** — cut off at page edge
+- Therapy → expensive, fear — some characters feel shame about therapy
 
 ## Skills
 - Gemcutting
@@ -140,7 +140,7 @@ Transcribed from handwritten notebook pages. Items marked **(?)** are uncertain 
 - Mining equipment
 - Fishing poles
 - Seeds
-- Bucks **(?)** — currency (see "Store → Bucks") or male deer?
+- Bucks — money; how it works is undecided. Possible "store" where the player buys upgrades (monetization path)
 - Tents
 
 ## Fishing Technology
@@ -184,7 +184,7 @@ Transcribed from handwritten notebook pages. Items marked **(?)** are uncertain 
 
 ## Schema
 
-**Schema (generic; likely for tech/unlock entries)**
+**Schema** (purpose unclear — author doesn't recall)
 - Name
 - Menu
 - Prerequisite
