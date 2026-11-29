@@ -1,0 +1,221 @@
+# Colony: Proof-of-Concept Slice
+
+* **Author:** DaveSauce
+* **Date:** 2026-11-29
+* **Status:** Brainstorm, first Goldfish pass done. Items marked *(proposed)* come from reviewers and are not yet accepted by the author.
+
+## Overview
+
+Colony is a colony sim where the resource game and a hidden soap opera are one system. The proof-of-concept slice is the smallest playable build that tests that claim.
+
+The slice has 8 colonists and 3 food crews: fishing (hard), farming (comfortable, usually meets its goal) and foraging (in between). It runs in a web browser as black-and-white text and menus. The player's only control is choosing who works on which crew. Every colonist has a hidden compatibility score with every other colonist, plus a set of character traits (infidelity, morality, jealousy, forgiveness, temper and more). Working together creates chances for **incidents**: a flirt, an insult, a rescue, someone getting blamed. Incidents change relationships, traits and morale. Morale scales how much food each crew brings in. A food shortfall causes hunger and blame, which leads to more bad incidents.
+
+The player learns what is going on from two places. A **morning digest** from a colony advisor reports what happened, never why. Each colonist's **profile** has a quote that hints at their strongest trait.
+
+The test case is a love triangle. Sally and Hector are a couple on the fishing crew, and Rachel joins them. Depending on hidden values, the result should vary: everyone gets along, an affair, jealousy, harassment and a fight, or a rejected flirt followed by a fight or breakup.
+
+The slice succeeds if:
+
+- **(a)** seeded runs of the headless simulator for this setup produce a spread of those outcomes, not one dominant outcome and not a flat run where nothing happens;
+- **(b)** a player can tell from the digest *who* is in conflict and that it is costing output, without being told which trait causes it.
+
+## Analysis
+
+Seven Goldfish lenses reviewed the concept independently: design, codebase details, zoom-out, comprehension, implementation readiness, structural, and inventive catalyst. Their findings overlap heavily. Merged and ranked:
+
+### 1. Success criterion (a) cannot be measured yet (Blocker; raised by all seven)
+
+"A spread of outcomes" is a set of story labels. The simulator produces numbers. Nothing yet converts a finished run into a label. Three pieces are missing:
+
+- **A structured incident log.** Every incident is recorded as data: day, incident type, who took part, the values before and after, and the causes (each factor's share of the odds, and the random roll). The digest text is generated from this log. The log is the record of truth; the text is not.
+- **An outcome labeler.** Written rules assign each finished run to exactly one bucket. Example: "affair" means at least one romance incident between a partnered colonist and someone other than their partner. Add an "other" bucket and a "nothing happened" bucket, because runs that fit neither the named outcomes nor a clear story are a signal too.
+- **Numeric targets.** Reviewers suggested numbers in this range: over 200–1,000 seeds, no bucket above 40–50% of runs, at least 4 of the 5 named outcomes above 5%, and "nothing happened" below roughly 15%.
+
+The labels also assume a starting state the concept never defines. "Affair" and "breakup" only make sense if Sally and Hector start as a couple, so the scenario needs a written day-0 setup.
+
+### 2. The player may not be able to tell whether a move helped (Blocker from comprehension; Major from three others)
+
+Criterion (b) checks that the player can see *who* is in conflict. It does not check that the player can see what *their own move* did. Days pass one at a time, incidents are random, relationships heal, and hunger adds noise. A player who moves Rachel off fishing may see nothing clear for days.
+
+Reviewers proposed:
+
+- **A next-morning reaction line for every crew move.** For example: "Hector went quiet when Rachel joined the boat." It gives fast feedback about who without revealing why. The inventive catalyst framed it as turning a bad placement into a clue instead of wasted days.
+- **Crew trend lines in the digest.** For example: "Fishing: 6 of 8, up from 3 since Rachel left."
+- **A third success criterion *(proposed)*: the lever works.** Run the same seeds under different scripted placement rules ("never move anyone", "move Rachel on day 5", "move Hector"). The outcome distribution should shift in ways you could predict. If moving people barely changes the outcome, the player's only control does nothing.
+- **A stated goal and an end-of-run screen.** With no failure state, a new player does not know what to aim for. A goal such as "keep the colony fed for 30 days" helps, and so does an end screen that finally reveals traits, compatibility and the incidents that mattered. That turns "who but not why" into a puzzle the player can check afterwards and learn from for the next run.
+- **A visibility table.** Write down what is always visible (crew goals, crew output, crew difficulty, known couples), what is hinted (profile quotes, digest lines) and what stays hidden (compatibility, trait values, per-relationship modifiers). Any rule that raises the odds of a bad incident, such as a colonist hating their job, needs at least one visible sign. Otherwise the player is punished for something they had no way to see.
+- **A digest-only bot in the simulator *(proposed)*.** A simple heuristic reads only the digest text and guesses which pairs are in conflict. Compare its guesses with the hidden state. Low accuracy means the digest is too noisy. If the bot can name traits, the why is leaking.
+
+### 3. A large trait list needs a fixed path to affect anything (Blocker from inventive catalyst; Major from four others)
+
+The author wants a large trait list and will accept the tuning work. Reviewers did not argue against the size. Their concern is the *wiring*. If each incident reads trait fields directly, adding one trait means editing many incidents, and the number of possible interactions grows with traits × incidents × pairs. Proposals:
+
+- **Traits are data, not code.** A trait registry records each trait's ID, range, default value, drift rule and profile-quote hint. Incidents are also data. Each incident lists its preconditions, how its odds are calculated, which traits it reads, and what it changes. The simulation engine never names a specific trait. Adding a trait means adding a data row.
+- **Traits feed a few "pressures" *(proposed by inventive catalyst)*.** Each trait contributes to 4–6 shared pressures, such as attraction, grievance, trust, stress and restraint. Incidents check pressures, not traits. Tuning cost then grows with the number of pressures, not with traits × incidents. The trade-off: two traits with the same pressure weights behave identically, so some traits need incidents of their own to feel distinct.
+- **One model for character change, not two *(proposed by zoom-out and structural)*.** The concept has three overlapping layers: global trait drift ("Hector becomes less unfaithful"), per-relationship modifiers ("Rachel's morality toward Sally"), and fixed compatibility. Reviewers proposed one directed record per pair, holding compatibility, affinity, attraction, and a list of **memories** (tagged, with a strength and a decay rate). A colonist's effective trait toward someone is their base trait plus modifiers from their memories of that person. "Feud-worthy" becomes a memory that never decays, instead of a separate system.
+- **A data check (lint).** Fail if a trait is never read by any incident, if an incident refers to a trait that doesn't exist, or if trait names appear in player-facing text.
+
+### 4. The food and morale loop feeds itself in both directions (Major; design, inventive catalyst, zoom-out, structural)
+
+Low morale lowers output, which causes a shortfall, which causes hunger and blame, which lowers morale further. That spirals down. The comfortable farming crew does the opposite: it hits its goal, bonds, raises morale and keeps hitting its goal. That settles into calm. Healing over time is the only brake mentioned. With no failure state, a run that spirals just stays at the bottom until the last day. Proposals:
+
+- **Hard limits:** every value has a declared range and a cap on how much it can change per day. Effects use curves that level off instead of growing without limit.
+- **Pull toward a baseline:** traits and relationships drift back toward each colonist's starting values. A feud flag turns that pull off for one pair.
+- **A food store buffer**, so one bad day does not turn straight into hunger.
+- **Counterweights *(proposed)*:** long comfort slowly raises restlessness, which increases flirting and attraction incidents. A deep shortfall slowly raises the chance of rallying or mutual-aid incidents. Too much of either feels like the game is cheating.
+- **Build the loops in stages, all still in the slice *(proposed by zoom-out)*:** (1) relationships alone, with crews as the only input, until (a) passes; (2) add morale scaling output; (3) add hunger and blame. The simulator can switch each loop off so you can see which one causes a spiral.
+
+### 5. The crew puzzle may get solved once and then go quiet (Major; zoom-out, inventive catalyst, comprehension)
+
+The author's answer, that technology changes colony needs, applies to the full game, not the slice. With fixed compatibility, no stressors and no failure state, a player who finds a calm arrangement never needs to move anyone again. There is also nothing stopping the player from putting everyone on farming. Proposals:
+
+- Crew size limits and skill requirements, so the most harmonious arrangement and the most productive one rarely match.
+- A food target that fishing must be staffed to meet.
+- Arrangements that slowly wear out: comfort lowers people's guard, and time apart raises longing.
+- A small chance of interaction off shift (shared meals, tents), so no pair is completely separated.
+- A small cost for moving someone (a settling-in day of lower output, or a short cooldown), so shuffling every day is not the best strategy.
+
+### 6. Seeded runs must reproduce exactly (Blocker from structural; Major from four others)
+
+Criterion (a) only means something if the same seed always produces the same run. Code written with AI help easily brings in `Math.random`, `Date.now`, or loops whose order depends on insertion order. Requirements raised:
+
+- The core is a pure function: `step(state, commands, rng) -> { state, events }`. It imports nothing from React, the browser (DOM) or Node.
+- One seeded random number generator is passed into the core. Each subsystem gets its own stream derived from the seed (for example seed + day + pair + incident type), so adding one trait does not reshuffle every other roll. A lint rule bans `Math.random` and `Date` in the core.
+- Every trait, incident and colonist has a stable string ID. Colonists and pairs are always processed sorted by ID.
+- Each day runs in a fixed, written order of phases: apply crew changes, then work and output, food and hunger, roll incidents, apply changes, drift and decay, and finally write events. All incidents read the state as it stood at the start of the day, and their changes are applied together at the end. This stops the order in which pairs are processed from biasing results.
+- Player crew changes are queued commands that take effect at the next morning. A run is then fully defined by seed + content version + list of commands. The headless runner uses the same command format for its scripted strategies.
+- Every run log is stamped with the seed, a hash of the content files and the engine version. Seeds are only compared within the same content version. When rules change, the stored reference results need re-recording; that is expected, not a bug.
+- Tests: the same seed run twice must produce identical event logs. Property tests (fast-check) check that values stay in range and are never NaN.
+- If seeds should reproduce on React Native later as well as on the web, avoid `Math.exp`, `Math.pow` and similar functions in the odds calculations. Different JavaScript engines can return slightly different results for them.
+
+### 7. Keep the hidden information hidden in the code itself (Major; structural, implementation readiness, inventive catalyst, design)
+
+"Never tell the trait" is a design promise. If the digest and profile code can read the full hidden state, a template will eventually print a cause. Separate three layers: **hidden state** → **an event log of things an advisor could observe** → **presentation** (digest, profiles). The digest reads only the observable events. Profile quotes come from one function that returns hint keys, never values. The UI reads a separate player-view of the state. The full state is available only to the core, the headless runner, and a developer "why" view that is left out of player builds.
+
+### 8. The digest needs a length budget and text variety (Major; comprehension, structural, codebase details)
+
+Eight colonists, daily incidents and many traits will produce either a wall of text or the same line every day. Proposals:
+
+- A budget: one food line plus at most three social lines, ranked by effect on output and by how new they are.
+- Repeats are merged into trend lines: "Sally has avoided Hector for 5 days."
+- Endings are reported: "Sally and Hector worked side by side again." An ending is the reward for a good move.
+- Shortfalls name who is blamed: "Fishing came up short; Hector blames Rachel."
+- Text variety comes from Tracery grammars, or from fragments keyed by setting and relationship stage, kept in content files separate from incident rules.
+- If an LLM is used at all, it is used offline while writing content to produce template variants. At runtime it would break reproducibility, cost money per player, and risk revealing the why.
+
+### 9. Debugging needs a record of causes (Blocker from codebase details; Major from comprehension)
+
+The player never sees why. The author must. Each incident should record the candidate incidents, each factor's contribution to the odds, the random roll and the result. Build an `explain <seed> <day>` command for the command line, plus a developer-only "why" panel in the UI. Each headless run also writes one row per day: food per crew against its goal, morale, relationship values, trait values, incident counts by type, and how many values are stuck at a limit. The runner then reports how much values change in the second half of a run (near zero means the run went flat) and how often values hit their limits (a spiral). Plot the output with an existing tool; don't build charts.
+
+### Ideal Final Result
+
+The inventive catalyst described the end state like this:
+
+- One reproducible simulation core with no React in it.
+- Traits are data rows.
+- Every run is defined by seed + cast + list of crew moves, and recorded as an incident log.
+- The digest, the outcome labeler, the digest-only bot, the regression tests and the developer "why" view all read that one log. The digest simply leaves out the cause fields.
+- Adding a trait means writing a data row and a profile quote, then running something like `sim --seeds 500 --scenario rachel-joins-fishing` to get an outcome histogram, the rates of spirals and flat runs, and the bot's accuracy.
+- No arrangement of crews stays best for long, and what shifts the best arrangement is the hidden drama.
+
+### Reuse instead of building
+
+- **Seeded random numbers:** pure-rand (it can split one seed into independent streams), seedrandom, or a 10-line sfc32 or mulberry32 function.
+- **Data validation:** zod or valibot.
+- **Tests:** vitest and fast-check.
+- **Headless runner:** a Node script run with tsx, with flags `--seed`, `--seeds`, `--days`, `--scenario` and `--out`, writing JSON lines. Use worker_threads for large sweeps, and random or Latin-hypercube sampling rather than a full grid.
+- **Text:** Tracery, or inkjs if incidents grow into branching scenes.
+- **Not needed:** an ECS library, a rules engine, a state library, a router, or React Native for Web.
+- **Prior work to study:**
+  - Storylets: Emily Short's writing, and Failbetter's quality-based narrative.
+  - Prom Week and its "Comme il Faut" engine, and Ensemble Engine, its JavaScript successor (check whether it is still maintained before depending on it).
+  - Versu.
+  - Talk of the Town and Bad News, which are close to the "who but not why" idea.
+  - RimWorld: opinions, social fights, its storyteller that paces events, and mood scaling work speed.
+  - Crusader Kings II and III: large trait lists, opinion changes that fade over time, secrets, stress. This is the closest match to the trait-drift and per-relationship design.
+  - Dwarf Fortress: grudges.
+
+## Goals vs. Non-Goals
+
+* **In-Scope Goals:**
+  - 8 hand-written colonists on 3 food crews (fishing, farming, foraging). Food is the only resource.
+  - Hidden pairwise compatibility as the main driver of relationships. Incidents weighted by compatibility, crew circumstance (including shared success or failure) and unmet needs (hunger, wrong job).
+  - Data-driven traits that drift with events, plus modifiers that apply only toward one person. The trait list is designed to grow large.
+  - Relationships heal over time unless something feud-worthy happened.
+  - Morale scales crew output. Shortfalls cause hunger and blame incidents.
+  - A morning digest that reports what happened, never why. Profile pages with a quote hinting at the strongest trait.
+  - A daily tick. Crew reassignment at any time.
+  - A simulation core with no React in it, shared by the web UI and a seeded headless runner.
+  - A fixed-length run with no failure state.
+  - Success criteria (a) and (b) as stated in the Overview.
+  - *(proposed)* A structured incident log, an outcome labeler and numeric spread targets.
+  - *(proposed)* Success criterion (c): the lever works. Scripted placement strategies shift the outcome distribution in predictable ways.
+  - *(proposed)* Exact reproducibility of seeded runs, with a test that compares event logs.
+  - *(proposed)* A developer-only record of causes and a "why" view.
+  - *(proposed)* A written day-0 setup for the triangle scenario.
+  - *(proposed)* A visibility table, a stated player goal and an end-of-run reveal screen.
+
+* **Out-of-Scope Non-Goals:**
+  - Murder and death. Injury and disability systems. *(Author wants these later.)*
+  - Feuds passed down to dependents. Births, children, aging.
+  - Technology, industry, academia. Mining, lumber, hunting.
+  - Random map generation and a rendered map. Tiles, movement and routing.
+  - The store, "bucks" and any monetization.
+  - External stressors, weather, seasons, disease.
+  - Graphics resolution and colour progression.
+  - Groups standing in for individuals (late game).
+  - Religion, government, crime and justice, property.
+  - Nutrition, food preservation, inventory beyond one colony-wide food number.
+  - Non-slice character fields from the paper-notes schema: bladder, religion, fervor, criminal history, sprite group, and similar.
+  - *(proposed)* React Native and native targets during the slice. The core is kept portable, but no cross-platform tooling.
+  - *(proposed)* Save and load. Each session is a fresh seeded run. If saving is added, it needs a versioned format.
+  - *(proposed)* Any backend or network traffic. Any LLM at runtime.
+  - *(proposed)* Any lever other than crew assignment (no talking to colonists, no punishment, no time off).
+  - *(proposed)* Procedurally generated colonists and randomized compatibility.
+  - *(proposed)* Audio and localization.
+
+## Alternatives Weighed
+
+- **One relationship-change model alone** (only hidden compatibility, only "time together strengthens whatever is there", or third-party gossip and jealousy as the main driver). Rejected by author: the author chose a mix, with compatibility as the main driver and incidents, shared circumstance and unmet needs as weighted inputs.
+- **Keeping the trait list small to limit tuning work.** Rejected by author: the large trait list is the part of the project the author enjoys. The work goes into making traits cheap to add (data-driven) instead.
+- **A slice with only the three triangle characters.** Rejected by author: the slice needs other colonists to swap in for Rachel and dynamics on other crews.
+- **Telling the player the cause (the trait) in the digest.** Rejected by author: the player should learn *who* is in conflict, never which trait causes it. Profile quotes only hint.
+- **Murder, injury and violence beyond a fight in the slice.** Deferred by author to after the slice.
+- **Treating the seating-chart problem as solved by technology progression.** Author's position for the full game. Reviewers note that it does not hold inside a slice with no technology; still open (see Analysis 5).
+- **Open, not yet decided:**
+  - Traits read directly by incidents, or routed through a few shared pressures.
+  - One per-pair memory model, or separate global drift plus per-relationship modifiers.
+  - Pure emergence, or a pacing "director" that nudges incident rates when the colony has been quiet or chaotic for too long.
+  - One random roll per day, or several smaller interaction rolls per day for smoother trends.
+  - A single relationship number, or several axes (affection, attraction, trust) stored in each direction.
+  - Hand-building the social simulation, or adopting a library such as Ensemble Engine.
+  - An advisor who is always truthful about what they observed, or one who sometimes misreads events. Reviewers suggest always truthful for the slice.
+
+## Key Decisions & Staging for Next Steps
+
+**Decided:**
+
+- The slice scope, cast size, crews, levers, digest and profile model, and success criteria (a) and (b), as above.
+- The simulation core has no React in it and is shared by the UI and a seeded headless runner. TypeScript, web first.
+- Solo hobby project, built with AI assistance, no deadline.
+
+**Open questions for the author (grouped):**
+
+1. **Measuring (a):** What are the day-0 relationships for the triangle (are Sally and Hector a couple)? What exact rules define each outcome label? What numbers count as "a spread": how many seeds, what maximum share for one outcome, and what maximum share of "nothing happened"?
+2. **Run shape:** How many days is a run? By roughly which day should a named outcome be visible?
+3. **Feedback speed:** How many in-game days after a move should the player see a sign in the digest? Should the headless runner check that number? Should every move produce a reaction line the next morning?
+4. **Player goal and reveal:** What is the player told to aim for? Does an end-of-run screen reveal traits and causes?
+5. **Visibility:** Which of these does the player see: morale (as a word?), crew goals, crew difficulty, starting couples, job preferences?
+6. **Crew rules:** What are the crew size limits? Can a colonist be idle? What makes fishing necessary when farming is comfortable? Does moving someone cost anything?
+7. **Trait wiring:** Direct trait reads, or a few shared pressures? One per-pair memory model, or global drift plus separate modifiers? Is compatibility the same in both directions, and can it ever change?
+8. **Feuds:** Is "feud-worthy" a fixed list of incident types or a threshold? Does it stop healing for good, or just slow it down a lot?
+9. **Loop damping:** Is there a food store? Will you build the three loops in stages with switches in the simulator?
+10. **Off-shift contact:** Do colonists on different crews ever interact?
+11. **Profile quotes:** Do they update as traits drift? How is "strongest trait" chosen, and how do you stop it flipping back and forth between two close traits?
+12. **Reproducibility:** Must a seed reproduce the same story across content edits, or only within one content version? Across web and React Native, or on one engine only?
+13. **Saves:** Is save and resume in the slice?
+14. **Content tone:** How are gender and sexuality modelled in compatibility? What tone will the text use for affairs and harassment?
+15. **Build vs. reuse:** Is adopting a social-simulation library acceptable, or is hand-building the core part of the fun?
+16. **First UI:** Is a terminal text interface acceptable as the first front end before the React web UI?
+
+**Staging toward `/egm-draft`:** First settle open questions 1, 3, 6 and 7. They decide whether (a) can be measured, whether (b) can be learned, and how the data model is shaped. Carry the rest into the draft as open questions.
