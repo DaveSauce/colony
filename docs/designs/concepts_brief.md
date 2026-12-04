@@ -322,6 +322,73 @@ That matches the author's wish for storms that add pressure without being imposs
 - **Rest:** 1 rest day per colonist per week, scheduled by the player.
 - **Score:** −2 per day taken, +5 per day of rations left, +10 per colonist who ends fed and not Surly.
 
+### 16. Personalities for the barn spike: pressures and traits (proposal, 2026-12-04)
+
+**Author decisions:**
+
+- **Model:** relationships run on **pressures**. Traits set how fast each pressure builds (**speed**) and how much pressure it takes before something happens (**breaking point**).
+- **Community items:** external items such as better shelter or beds can change speeds and breaking points for the whole colony.
+
+**How a pressure works.** Each pressure is a number that builds from causes and fades back toward a baseline over time. Fading is the "relationships heal" rule. Each pressure has a ladder of **breaking points**. Crossing one fires an **incident**. The incident is what the digest can report, and it can also change output, food, pressures or traits. A small set of **scars** (an affair found out, a fight) leave a lasting mark that doesn't fade. Scars are the "feud-worthy" rule.
+
+#### Pressures (4)
+
+| Pressure | Held by | Builds from | Fades when |
+| --- | --- | --- | --- |
+| **Attraction** (A toward B) | each direction of each pair | time on the same crew × compatibility; shared rest days | apart for a long time; a rejected flirt |
+| **Grievance** (A toward B) | each direction of each pair | B eats while A goes hungry (rationing); B near A's partner while A is jealous; B skips work and A covers; being blamed for a shortfall; insults, fights | time, faster with high forgiveness; favours from B |
+| **Bond** (A toward B) | each direction of each pair | shared success (crew meets its target); favours; a rescue; resting on the same day | grievance incidents; long separation |
+| **Strain** (A) | each colonist | hunger; missed rest day; a job they dislike; a crew full of grievance | full rations, rest, a liked job; community items |
+
+Strain is how the economy feeds into relationships. Grievance from rationing is the resentment the author asked for: hungry colonists resent the ones getting food, whether through greed or the "workers first" rule. It is now in the spike, because relationships are being added.
+
+#### Breaking-point ladders (incidents)
+
+| Pressure | Low | Middle | High |
+| --- | --- | --- | --- |
+| Attraction | "spend time together" (digest: "Hector and Rachel laughed a lot today") | **flirt**: the other person returns it or rejects it | if either is partnered: **affair** (secret; a daily chance the partner finds out, higher on the same crew). If rejected and the flirter's morality is low: **harassment** (grievance for the target) |
+| Grievance | **cold shoulder** (the pair's crew output −10%, digest: "worked in silence") | **argument** (both lose half a day's output) | **fight** (both skip the next day; leaves a scar) |
+| Bond | **favour** (shares food, or covers a task) | **pairing up** (becoming a couple), if attraction is also high | — |
+| Strain | **Surly** (all of that colonist's breaking points one step lower: the author's "+1 to reactions") | **skips work** (calls in sick) | **disobeys** (works a job they prefer; output still counts) |
+
+Other incidents:
+
+- **Affair discovered:** big grievance from the partner toward both people; a breakup check against forgiveness; leaves a scar.
+- **Breakup:** the couple is no longer partnered.
+
+#### Traits for the spike (9)
+
+Each trait only changes speeds and breaking points. None has its own code path.
+
+| Trait | Speeds up or slows down | Moves breaking points |
+| --- | --- | --- |
+| **Infidelity** | attraction toward others while partnered (faster) | affair (lower) |
+| **Morality** | attraction toward partnered people (slower) | affair and harassment (higher) |
+| **Jealousy** | grievance toward anyone near your partner (faster) | — |
+| **Temper** (covers the author's "Aggression") | grievance (faster) | argument and fight (lower) |
+| **Forgiveness** | grievance fading (faster) | breakup after an affair is found out (higher) |
+| **Greed** | — | takes a full portion before the rationing rule; others' grievance toward them builds faster when food is short |
+| **Diligence** | strain from a disliked job (slower) | skipping work and disobeying (higher) |
+| **Grit** | strain from hunger and missed rest (slower) | Surly (higher) |
+| **Warmth** | bond (faster) | favour (lower) |
+
+Each colonist also has:
+
+- **compatibility** with each other colonist, which is hidden and multiplies how fast attraction and bond build;
+- a **job preference** (likes or dislikes fishing or wood), which is a source of strain.
+
+#### Community modifiers
+
+Colony-wide settings that change speeds or breaking points for everyone, such as tents (the spike's baseline), better shelter, beds, a fire pit or shared meals. **For the spike:** the data model supports them, and only "tents" exists. Building items is after the barn.
+
+#### Reviewer-style objections to this proposal
+
+1. **Nine traits and four pressures is the smallest set that covers the triangle and the economy hooks, and it is still a lot to tune.** Build in stages. First strain only, which closes the economy loop. Then grievance, then attraction and bond for the triangle.
+2. **Temper and Greed both speed up grievance, from opposite sides.** That's intended: greed makes others angry, temper makes you angry. Check in the simulator that they lead to different outcomes.
+3. **Affair discovery is the only incident that depends on someone noticing.** Keep it to a simple daily chance for the spike. Witnesses and gossip are out of scope.
+4. **Pairing up needs a "partnered" flag on the relationship.** That's one more piece of state, but the affair and breakup outcomes need it.
+5. **The triangle tests start with Sally and Hector partnered,** and vary trait values across setup configurations.
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:
