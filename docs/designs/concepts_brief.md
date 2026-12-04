@@ -460,6 +460,57 @@ Colony-wide settings that change speeds or breaking points for everyone, such as
    - Disobedience and skipped shifts now happen often enough to be visible: a fragile cast in the wrong jobs averages about 11 disobedient days and 8 skipped shifts per run.
 4. **Open: should job preferences be visible to the player?** If they are, sorting colonists into the jobs they like is an obvious solved step. If they are hidden, the player has to work them out, and disobedience is the clue: Sally walking off to the farm tells the player what Sally prefers. That fits "the digest reports what, not why".
 
+### 18. Stage 2: grievance and bond (2026-12-04)
+
+**Author decisions:**
+
+- **Job preferences are hidden.**
+- **The digest reports only significant events.** A fight is reported. A colonist missing work is not.
+- **Clicking a colonist shows their mood and a line in their own words,** such as "I'm sick of fishing!". This is how the player learns a preference. In the model, the player learns a colonist's preference only after that colonist complains (is Surly in a disliked job) or walks off the job.
+
+**Model:** `docs/designs/spike_grievance.py`. It adds stage 2 to stage 1. Rules (first guesses):
+
+- **Grievance from rationing:** a hungry colonist gains grievance toward each colonist who ate a full meal, faster toward greedy colonists.
+- **Grievance from covering:** a colonist gains grievance toward a crew-mate who skipped.
+- **Everyday friction:** each pair in the same group has a 25% chance per day of a small annoyance. A Surly crew-mate annoys everyone in the group.
+- **Temper** speeds up grievance and lowers its breaking points. **Bond** slows grievance down. **Forgiveness** speeds up fading.
+- **Breaking points:**
+  - cold shoulder: −10% output, not in the digest;
+  - argument: lost output;
+  - fight: both skip the next day, a scar is left, and it is reported in the digest.
+- **Bond** builds from working in the same group, a good catch, and resting on the same day. Warmth speeds it up. At a high bond, a fed colonist gives 1 food to a hungry friend.
+
+**Results** (fixed policy: 5 fishers, reserve 48; 150 seeds each):
+
+1. **Without everyday friction, grudges never formed.** Rationing and skipped shifts only happen in a crisis, and fading outpaced them, so no run had a fight. Dropping hidden compatibility removed the everyday source of friction. The friction rule replaces it.
+2. **Personality decides a great deal.** With crews of a whole job:
+
+   | Cast | Score | Runs with a fight | Perished |
+   | --- | --- | --- | --- |
+   | Gentle | 163 | 0% | — |
+   | Random | 150 | 13% | — |
+   | Hot-headed | 98 | 51% | 39% |
+
+3. **The player's lever only works under two conditions.**
+
+   | Setup | Random cast | Hot-headed cast |
+   | --- | --- | --- |
+   | Whole-job crews, separate after fights | 150 | 98 |
+   | Whole-job crews, separate at the first cold shoulder | 147 | 108 |
+   | Groups of ≤3, no separating | 149 | 142 |
+   | Groups of ≤3, separate after fights | 150 | 146 |
+   | **Groups of ≤3, separate at the first cold shoulder** | **160** (perished 9%) | **157** (perished 11%) |
+
+   - **Small groups.** With only two whole-job crews, moving someone onto the other crew still leaves them with half the colony. Splitting crews into groups of at most 3 (two fishing boats, small wood gangs) makes separating two people possible.
+   - **Early warning.** Fights are rare, and most of the cost comes from cold shoulders, which are not in the digest. Separating a pair only after a fight is too late. Separating them at the first cold shoulder, which a player could read from mood lines like "I can't stand working with Hector", is worth 10–16 points and cuts colony deaths.
+4. **Feeding rule:** "hungriest first" scored about the same as "workers first" here (148–151 against 149–150). In a well-run colony, food is rarely short enough for the rule to matter.
+5. **Learning preferences from complaints** is worth about 22 points (166 against 144 for a player who never learns them).
+
+**Implications:**
+
+- Crews of at most 3 should be part of the spike, pending the author's decision.
+- Mood lines should name people ("I can't stand working with Hector") as well as jobs. That tells the player *who*, not *why*, which keeps to the "who but not why" principle.
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:
