@@ -218,6 +218,41 @@ Until the goal is set, tuning the numbers can't tell an interesting setting from
 3. **Good play still loses about 20–25% of runs.** Scores are spread widely (about ±70 points), almost entirely because of runs that score 0. The cause is the spiral: a long storm pushes colonists to half output, the colony can't produce 2 full days of food in a row, and it never climbs out. Drama will add more pressure later, so the baseline's failure rate needs to be set on purpose, not left as a side effect.
 4. **The "happy and fed" term barely separates strategies yet.** Every policy that builds the barn ends with nearly all colonists fed. It will matter once Surly comes from relationships too, not only from hunger.
 
+### 13. Recovery and storms (2026-12-04)
+
+**Author's concern:** storms are random and disastrous. They should add pressure, not create an obstacle the colony can't get past.
+
+**Question tested:** can a starving colony recover if everyone fishes? Model: `docs/designs/spike_econ_recovery.py`. Every colonist starts on half output with an empty store, and all working colonists fish.
+
+**Result:** with food split evenly, the colony **never** recovers, even with no storms at all.
+
+The reason is arithmetic, not bad luck:
+
+- the best possible half-output catch is 3 food per fisher (7, halved and rounded down);
+- 7 fishers × 3 food = 21 food;
+- the colony needs 24 food a day.
+
+An even split therefore never gives anyone 2 full days in a row, so nobody ever leaves half output. Storms only push the colony over that edge; they don't create the trap.
+
+**Fix tested: rationing by whole portions.** Hand out full 3-food portions to as many colonists as the store allows, healthiest first, and give the rest nothing that day. Those colonists recover after 2 days and catch more, and the colony climbs out. Results:
+
+- Recovery in 99% of runs, in a median of 4 days, even with the current harsh storms.
+
+In the full scored model:
+
+| Feeding | Storms | Barn built (well-played) | Score spread | Does a food reserve beat a fixed split? |
+| --- | --- | --- | --- | --- |
+| Even split | Harsh (10%/day, 1–3 days, no fishing) | 66–80% | ±75 | yes, by 6–15 points |
+| Rationing | Harsh | 99–100% | ±20–30 | yes, by about 10 points with 72–96 starting food |
+| Rationing | Mild (5%/day, 1–2 days, half catch) | 100% | ±6 | no: 5 fishers, no reserve, every time |
+
+**What it shows:**
+
+1. **The real cliff was the even split, not the storms.** With rationing, the current storms add pressure without wiping out the colony.
+2. **Rationing plus mild storms is too easy.** One fixed split wins every run, so the player has no decisions to make. If storms get milder, something else has to supply the pressure. Drama is meant to do that later, but the economy-only baseline then tests nothing.
+3. **Rationing is a natural hook for drama.** Whoever goes without food that day is a ready-made source of resentment once personalities exist.
+4. **Open question: who decides the rationing?** It could be an automatic rule (healthiest first, as modelled) or a player choice. A player choice is a new lever beyond crew assignment and rest days.
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:
