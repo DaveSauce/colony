@@ -288,6 +288,40 @@ In the full scored model:
 3. **Greed slightly *helps* survival in a crisis.** Greedy colonists stay fed and keep fishing. Selfish colonists carrying the colony is a good source of resentment. The cost should show up through relationships once traits exist.
 4. **Greed overrides the player's rule.** That is disobedience, like Sally working on the farm, so it should probably produce the same kind of visible symptom in the digest.
 
+### 15. Zero-food rule, colony death, and storm length (author decisions, 2026-12-04)
+
+**Decisions:**
+
+- **Zero-food rule:** any colonist who gets no food for 2 days in a row becomes disabled.
+- **Colony death:** a colony where every colonist is disabled perishes. **This adds a failure state to the slice.** It replaces "no failure state". A run now ends when the barn is built, or when the colony perishes, which scores 0.
+- **Resentment from rationing:** hungry and starving colonists resent the ones getting food. That applies to greedy colonists, and equally to workers fed first under the "feed the workers" rule. **This is deferred until relationships are added. It is not part of the economy spike.**
+
+**Results** (`docs/designs/spike_econ_rationing.py`, 96 starting food, "workers first", 1 greedy colonist, 300 seeds per policy):
+
+| Storms | Best-scoring policy: score / perished | Safest policy: score / perished |
+| --- | --- | --- |
+| 10%/day, 1–3 days, no fishing (current) | 147 / 16% | 134 / 9% |
+| **10%/day, 1–2 days** | **171 / 6%** | **149 / 1%** |
+| 5%/day, 1–3 days | 183 / 2% | 177 / 0.3% |
+| 5%/day, 1–2 days | 192 / 0.7% | 189 / 0% |
+
+**What it shows:** a 3-day storm with a thin food store is what kills colonies. It means 2 days in a row with no food for everyone, so the whole colony is disabled. Capping storms at 2 days, as frequent as now, leaves a real choice:
+
+- the fastest play scores about 171 and perishes in about 6% of runs;
+- careful play scores about 149 and perishes in about 1%.
+
+That matches the author's wish for storms that add pressure without being impossible to survive, and it is inside the 5–10% failure target for a well-played colony. Rarer storms make the choice disappear, because the fastest play is barely riskier than careful play.
+
+**Proposed economy baseline for the spike:**
+
+- **Jobs:** fishing at 3–7 food per fisher per day; wood at 2 per woodcutter per day; barn at 100 wood.
+- **Food:** 3 food per colonist per day; starting store of 96 (4 days of rations).
+- **Storms:** 10% chance per day, lasting 1–2 days, no fishing while they last.
+- **Hunger:** half output after 2 short days in a row; recovery after 2 full days in a row. Disabled after 7 starving days, or after 2 days in a row with no food. The colony perishes when every colonist is disabled.
+- **Rationing:** greedy colonists take a full portion first. Everyone else gets 1 food. Leftovers top up to full portions under the player's rule (workers first, or hungriest first).
+- **Rest:** 1 rest day per colonist per week, scheduled by the player.
+- **Score:** −2 per day taken, +5 per day of rations left, +10 per colonist who ends fed and not Surly.
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:
@@ -328,7 +362,7 @@ The inventive catalyst described the end state like this:
   - A morning digest that reports what happened, never why. Profile pages with a quote hinting at the strongest trait.
   - A daily tick. Crew reassignment at any time.
   - A simulation core with no React in it, shared by the web UI and a seeded headless runner.
-  - A fixed-length run with no failure state.
+  - A run ends when the barn is built or the colony perishes (every colonist disabled). This replaces "no failure state" (author decision, 2026-12-04).
   - Success criteria (a) and (b) as stated in the Overview.
   - *(proposed)* A structured incident log, an outcome labeler and numeric spread targets.
   - *(proposed)* Success criterion (c): the lever works. Scripted placement strategies shift the outcome distribution in predictable ways.
