@@ -12,7 +12,13 @@ The slice has 8 colonists and 3 food crews: fishing (hard), farming (comfortable
 
 The player learns what is going on from two places. A **morning digest** from a colony advisor reports what happened, never why. Each colonist's **profile** has a quote that hints at their strongest trait.
 
-The test case is a love triangle. Sally and Hector are a couple on the fishing crew, and Rachel joins them. Depending on hidden values, the result should vary: everyone gets along, an affair, jealousy, harassment and a fight, or a rejected flirt followed by a fight or breakup.
+The test case is a possible love triangle. Sally and Hector start on the fishing crew as compatible strangers, not a couple (author decision, 2026-12-04). Rachel joins them. Depending on hidden values, the result should vary: Sally and Hector pair up and Rachel becomes a friend; they pair up and Rachel causes trouble (affair, jealousy, harassment); Hector pairs with Rachel instead; or nobody pairs up.
+
+A bad outcome shows up to the player as one or more of three symptoms (author decision, 2026-12-04):
+
+- a drop in the crew's output, which the player may not notice because it can look like a bad fishing day;
+- a negative entry in the digest;
+- a colonist not doing their assigned job, for example Sally goes to work on the farm instead.
 
 The slice succeeds if:
 
@@ -31,7 +37,16 @@ Seven Goldfish lenses reviewed the concept independently: design, codebase detai
 - **An outcome labeler.** Written rules assign each finished run to exactly one bucket. Example: "affair" means at least one romance incident between a partnered colonist and someone other than their partner. Add an "other" bucket and a "nothing happened" bucket, because runs that fit neither the named outcomes nor a clear story are a signal too.
 - **Numeric targets.** Reviewers suggested numbers in this range: over 200–1,000 seeds, no bucket above 40–50% of runs, at least 4 of the 5 named outcomes above 5%, and "nothing happened" below roughly 15%.
 
-The labels also assume a starting state the concept never defines. "Affair" and "breakup" only make sense if Sally and Hector start as a couple, so the scenario needs a written day-0 setup.
+The labels also assumed a starting state the concept never defined. **Resolved by the author (2026-12-04):** Sally and Hector start as compatible strangers, not a couple. The outcome buckets therefore describe how pairing played out (see Key Decisions), not only what happened to an existing couple.
+
+**Two layers of outcome.** The author defined bad outcomes by what the player can see: an output drop, a negative digest entry, or a colonist skipping their assigned job. That gives the labeler two separate things to record for every run:
+
+- the **story outcome**, which is hidden and used to measure the spread for criterion (a);
+- the **visible symptoms**, which the player sees and which are used to check criterion (b).
+
+A run with a dramatic hidden story and no visible symptoms is a failure of (b), even if it counts toward the spread in (a).
+
+**Risk in the author's symptom list.** An output drop on its own is easy to miss, and that ambiguity is intended. But if it is the *only* symptom in a run, the player has nothing to trace the problem to. Proposed rule: every bad story outcome produces at least one symptom that names a person (a digest entry or a skipped job) within a set number of days.
 
 ### 2. The player may not be able to tell whether a move helped (Blocker from comprehension; Major from three others)
 
@@ -143,6 +158,7 @@ The inventive catalyst described the end state like this:
   - Data-driven traits that drift with events, plus modifiers that apply only toward one person. The trait list is designed to grow large.
   - Relationships heal over time unless something feud-worthy happened.
   - Morale scales crew output. Shortfalls cause hunger and blame incidents.
+  - Colonists can skip their assigned job (call in sick, or go work somewhere else) when relationships or job fit make them unhappy. This is one of the visible symptoms of a bad outcome.
   - A morning digest that reports what happened, never why. Profile pages with a quote hinting at the strongest trait.
   - A daily tick. Crew reassignment at any time.
   - A simulation core with no React in it, shared by the web UI and a seeded headless runner.
@@ -201,7 +217,7 @@ The inventive catalyst described the end state like this:
 
 **Open questions for the author (grouped):**
 
-1. **Measuring (a):** What are the day-0 relationships for the triangle (are Sally and Hector a couple)? What exact rules define each outcome label? What numbers count as "a spread": how many seeds, what maximum share for one outcome, and what maximum share of "nothing happened"?
+1. **Measuring (a):** *Partly settled 2026-12-04.* Sally and Hector start as compatible strangers. Bad outcomes are visible as an output drop, a negative digest entry, or a colonist skipping their job. Still open: what exact rules define each story bucket, and what numbers count as "a spread"? A proposed method is in the 2026-12-04 chat: build the histogram first, then set the thresholds from what it shows.
 2. **Run shape:** How many days is a run? By roughly which day should a named outcome be visible?
 3. **Feedback speed:** How many in-game days after a move should the player see a sign in the digest? Should the headless runner check that number? Should every move produce a reaction line the next morning?
 4. **Player goal and reveal:** What is the player told to aim for? Does an end-of-run screen reveal traits and causes?
