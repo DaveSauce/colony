@@ -312,7 +312,7 @@ In the full scored model:
 
 That matches the author's wish for storms that add pressure without being impossible to survive, and it is inside the 5–10% failure target for a well-played colony. Rarer storms make the choice disappear, because the fastest play is barely riskier than careful play.
 
-**Proposed economy baseline for the spike:**
+**Economy baseline for the spike (accepted by the author, 2026-12-04):**
 
 - **Jobs:** fishing at 3–7 food per fisher per day; wood at 2 per woodcutter per day; barn at 100 wood.
 - **Food:** 3 food per colonist per day; starting store of 96 (4 days of rations).
