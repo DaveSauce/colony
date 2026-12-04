@@ -184,6 +184,40 @@ The model is saved as `docs/designs/spike_econ_sketch.py`.
 
 Until the goal is set, tuning the numbers can't tell an interesting setting from one that is merely exploitable.
 
+### 12. Run score and starting food (author decisions, 2026-12-04)
+
+**Decisions:**
+
+- **Run score.** Each run is scored on three things: how many days the barn took, the food left in the store, and how many colonists are happy and fed when the barn is finished. A collapse at barn time is a bad outcome, because the barn does not arrive full of food.
+- **Spike scope.** The spike still ends when the barn is built.
+- **Starting food.** Colonists start with a modest food store.
+
+**Model:** `docs/designs/spike_econ_score.py`. The weights are guesses:
+
+| Item | Points |
+| --- | --- |
+| Each day taken | −2 |
+| Each day of rations left (24 food) | +5 |
+| Each colonist who ends fed, at full output and not Surly | +10 |
+| No barn by day 150 | run scores 0 |
+
+**Results (400 seeds per policy):**
+
+| Starting food | Best policy | Best fixed split | Rush (1 fisher, eat the stock) |
+| --- | --- | --- | --- |
+| 0 | 67 (barn 52%) | 48 | 0 (never builds) |
+| 48 (2 days) | 104 (barn 70%) | 86 | 0 |
+| 72 (3 days) | 115 (barn 74%) | 102 | 0 |
+| 96 (4 days) | 133 (barn 78%) | 119 | 53 (barn 41%) |
+| 120 (5 days) | 151 (barn 80%) | 141 | 129, nearly risk-free |
+
+**What it shows:**
+
+1. **A store of 72–96 food (3–4 days) is the useful range.** Rushing fails or scores poorly there, and a player who keeps a food reserve beats any fixed split by 13–15 points. At 120, rushing scores almost as well as careful play and almost never fails, so a cautious player would rush.
+2. **The weight on days sets the play style.** At −2 per day, quick and risky play wins. At −1 per day, the best policy becomes 6 fishers with a large reserve: slow and safe. With a store of 96, the score at −1 per day was 167 for the best policy and 57 for the rush. Choosing the weights means choosing which style the spike rewards.
+3. **Good play still loses about 20–25% of runs.** Scores are spread widely (about ±70 points), almost entirely because of runs that score 0. The cause is the spiral: a long storm pushes colonists to half output, the colony can't produce 2 full days of food in a row, and it never climbs out. Drama will add more pressure later, so the baseline's failure rate needs to be set on purpose, not left as a side effect.
+4. **The "happy and fed" term barely separates strategies yet.** Every policy that builds the barn ends with nearly all colonists fed. It will matter once Surly comes from relationships too, not only from hunger.
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:
