@@ -12,7 +12,7 @@ The slice has 8 colonists and 3 food crews: fishing (hard), farming (comfortable
 
 The player learns what is going on from two places. A **morning digest** from a colony advisor reports what happened, never why. Each colonist's **profile** has a quote that hints at their strongest trait.
 
-The test case is a possible love triangle. Sally and Hector start on the fishing crew as compatible strangers, not a couple (author decision, 2026-12-04). Rachel joins them. Depending on hidden values, the result should vary: Sally and Hector pair up and Rachel becomes a friend; they pair up and Rachel causes trouble (affair, jealousy, harassment); Hector pairs with Rachel instead; or nobody pairs up.
+The test case is a love triangle. For the isolated test, Sally and Hector start as a couple on the fishing crew, and Rachel joins them (author decision, 2026-12-04). In the full game they would start as strangers, pair up, and only then meet Rachel, and that sequence would be more random. Depending on hidden values, the result should vary: everyone gets along, an affair, jealousy, harassment and a fight, or a rejected flirt followed by a fight or breakup. The author also wants to change the characters' starting traits and see how the outcome mix shifts. That means the test needs several **setup configurations**, not one fixed setup.
 
 A bad outcome shows up to the player as one or more of three symptoms (author decision, 2026-12-04):
 
@@ -37,7 +37,7 @@ Seven Goldfish lenses reviewed the concept independently: design, codebase detai
 - **An outcome labeler.** Written rules assign each finished run to exactly one bucket. Example: "affair" means at least one romance incident between a partnered colonist and someone other than their partner. Add an "other" bucket and a "nothing happened" bucket, because runs that fit neither the named outcomes nor a clear story are a signal too.
 - **Numeric targets.** Reviewers suggested numbers in this range: over 200–1,000 seeds, no bucket above 40–50% of runs, at least 4 of the 5 named outcomes above 5%, and "nothing happened" below roughly 15%.
 
-The labels also assumed a starting state the concept never defined. **Resolved by the author (2026-12-04):** Sally and Hector start as compatible strangers, not a couple. The outcome buckets therefore describe how pairing played out (see Key Decisions), not only what happened to an existing couple.
+The labels also assumed a starting state the concept never defined. **Resolved by the author (2026-12-04):** in the isolated test, Sally and Hector start as a couple. They start as strangers only in the full game.
 
 **Two layers of outcome.** The author defined bad outcomes by what the player can see: an output drop, a negative digest entry, or a colonist skipping their assigned job. That gives the labeler two separate things to record for every run:
 
@@ -122,6 +122,41 @@ Eight colonists, daily incidents and many traits will produce either a wall of t
 
 The player never sees why. The author must. Each incident should record the candidate incidents, each factor's contribution to the odds, the random roll and the result. Build an `explain <seed> <day>` command for the command line, plus a developer-only "why" panel in the UI. Each headless run also writes one row per day: food per crew against its goal, morale, relationship values, trait values, incident counts by type, and how many values are stuck at a limit. The runner then reports how much values change in the second half of a run (near zero means the run went flat) and how often values hit their limits (a spiral). Plot the output with an existing tool; don't build charts.
 
+### 10. Spike economy (author proposal, 2026-12-04) and a first check
+
+**Proposed rules:**
+
+- **Fishing:** each fisher brings in 0–10 food per day.
+- **Wood:** each woodcutter brings in 2 wood per day. The author's notes call this "Forest" or foraging; it needs one name, because "foraging" earlier meant food.
+- **Spike goal:** collect 100 wood to build a barn, which sets up the farm. Farming, which gives steadier food, comes after the spike.
+- **Food need:** each colonist needs 3 food per day to stay fully active. After 3 short days in a row, a colonist produces half as much, rounded down. They need 3 fully fed days in a row to recover.
+- **Rest:** each colonist needs 1 rest day per week. Without it they become **Surly**, which makes their reactions to incidents worse (roughly +1). The exact mechanism is not yet defined.
+
+**First check.** A throwaway Python script ran 500 runs per setting. It had 8 colonists, rest days rotating through the week, and no relationships or drama. Food was split evenly.
+
+| Fishers per day | Barn built | Average day | Runs ending with most colonists on half output (no food carried over / food carried over / carried over plus 30 starting food) |
+| --- | --- | --- | --- |
+| 3 | 100% | ~23 | 100% / 100% / 100% |
+| 4 | 100% | ~29 | 99% / 94% / 76% |
+| 5 | 100% | ~32 | 71% / 26% / 3% |
+| 6 | 100% | ~60 | 30% / 2% / 0% |
+
+**What it shows:**
+
+1. **Starving everyone is the fastest way to win.** Hunger only halves output. Wood rounds down from 2 to 1 but never reaches 0. So putting nearly everyone on wood and letting them starve builds the barn sooner than feeding them does. As written, the goal punishes looking after the colony.
+
+   Hunger has to block the goal. Options:
+   - starving colonists refuse work, which feeds directly into the disobedience mechanic;
+   - the barn needs fed builders;
+   - hunger makes colonists Surly.
+
+   Tying hunger to disobedience and Surly is the option that makes the economy and the drama one system.
+2. **Five fishers is a knife-edge.** The average catch (25 food) barely covers the need (24). Whether leftover food carries over to the next day changes the spiral rate from 71% to 26%. A starting food stock of 30 changes it to 3%. Carry-over, spoilage and starting stock need decisions.
+3. **The recovery rule locks in spirals.** Once several colonists are on half output, food can't reach 3 full days in a row, so they never recover.
+4. **Random fishing hides the drama.** At 0–10 per fisher, one day's catch varies far more than the loss from one skipped shift. The player can't tell drama from luck, which runs against criterion (b). A narrower range (for example 3–7), or catches based on skill, would let a disobedient colonist show up in the numbers.
+5. **There is no farm during the spike.** "Sally goes to the farm" can't happen until the barn exists. In the spike she would go to the woods or stay idle.
+6. **Who schedules rest?** If the player does, rest is a second lever, which goes against the proposed non-goal. If it happens automatically, the player has nothing to decide about it.
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:
@@ -153,12 +188,12 @@ The inventive catalyst described the end state like this:
 ## Goals vs. Non-Goals
 
 * **In-Scope Goals:**
-  - 8 hand-written colonists on 3 food crews (fishing, farming, foraging). Food is the only resource.
+  - 8 hand-written colonists. Spike jobs: fishing (food) and woodcutting (wood). Spike goal: 100 wood to build a barn, which unlocks farming. Rest days and the Surly state. Hunger with a half-output penalty. (Revised 2026-12-04; numbers are in Analysis 10.)
   - Hidden pairwise compatibility as the main driver of relationships. Incidents weighted by compatibility, crew circumstance (including shared success or failure) and unmet needs (hunger, wrong job).
   - Data-driven traits that drift with events, plus modifiers that apply only toward one person. The trait list is designed to grow large.
   - Relationships heal over time unless something feud-worthy happened.
   - Morale scales crew output. Shortfalls cause hunger and blame incidents.
-  - Colonists can skip their assigned job (call in sick, or go work somewhere else) when relationships or job fit make them unhappy. This is one of the visible symptoms of a bad outcome.
+  - Colonists can skip their assigned job (call in sick, or go work somewhere else) when relationships or job fit make them unhappy. This is one of the visible symptoms of a bad outcome. If a colonist works somewhere else, that output still counts. The player cannot override it. Whether the digest reports it is undecided; noticing it may be part of the game, or the report may be unlocked later.
   - A morning digest that reports what happened, never why. Profile pages with a quote hinting at the strongest trait.
   - A daily tick. Crew reassignment at any time.
   - A simulation core with no React in it, shared by the web UI and a seeded headless runner.
@@ -217,7 +252,11 @@ The inventive catalyst described the end state like this:
 
 **Open questions for the author (grouped):**
 
-1. **Measuring (a):** *Partly settled 2026-12-04.* Sally and Hector start as compatible strangers. Bad outcomes are visible as an output drop, a negative digest entry, or a colonist skipping their job. Still open: what exact rules define each story bucket, and what numbers count as "a spread"? A proposed method is in the 2026-12-04 chat: build the histogram first, then set the thresholds from what it shows.
+1. **Measuring (a):** *Partly settled 2026-12-04.* In the test, Sally and Hector start as a couple. Bad outcomes are visible as an output drop, a negative digest entry, or a colonist skipping their job. The test varies starting traits across several setup configurations.
+
+   Proposed method for the spread: build the histogram first, then set the pass lines from what it shows. Starting lines: no bucket above 50%, at least 3 buckets above 10%, "nothing happened" below 25%. Also require the buckets to shift when the setup changes.
+
+   Still open: the exact rules for each story bucket.
 2. **Run shape:** How many days is a run? By roughly which day should a named outcome be visible?
 3. **Feedback speed:** How many in-game days after a move should the player see a sign in the digest? Should the headless runner check that number? Should every move produce a reaction line the next morning?
 4. **Player goal and reveal:** What is the player told to aim for? Does an end-of-run screen reveal traits and causes?
