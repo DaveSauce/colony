@@ -157,6 +157,33 @@ The player never sees why. The author must. Each incident should record the cand
 5. **There is no farm during the spike.** "Sally goes to the farm" can't happen until the barn exists. In the spike she would go to the woods or stay idle.
 6. **Who schedules rest?** If the player does, rest is a second lever, which goes against the proposed non-goal. If it happens automatically, the player has nothing to decide about it.
 
+### 11. Spike economy, revision 2 (author changes, 2026-12-04)
+
+**The author changed these rules:**
+
+- **Rest days:** the player schedules them.
+- **Catch:** each fisher brings in 3–7 food per day.
+- **Storms:** random weather can stop all fishing. The model used a 10% chance per day, with each storm lasting 1–3 days.
+- **Surly:** starving colonists also become Surly. That stacks with the Surly from missing a rest day.
+- **Half output:** starts after 2 short days in a row. Ends after 2 full days in a row.
+- **Disabled:** after 7 starving days a colonist produces nothing. 2 full days bring them back to half output, and 2 more bring them back to normal.
+
+The model is saved as `docs/designs/spike_econ_sketch.py`.
+
+**Results:**
+
+1. **The disabled rule closes the starvation exploit.** Putting nobody on fishing now never finishes the barn.
+2. **With no starting food, the colony is short by design.** At most 7 colonists work on any day, because one rests. If all 7 fish, they average about 35 food on a calm day, or about 29 a day once storms are counted. The colony needs 24, so almost nobody is free to cut wood. Even the best strategy tested only builds the barn in about half of runs, and the colony is hungry for most of the run. A strategy that keeps a food reserve, with everyone fishing when stocks run low, does better than any fixed split. Once a spiral starts it never recovers, so the first long storm usually decides the run. That's a cliff, not tension.
+3. **With a starting stock of 120 food, the colony can eat its way to the barn.** One fisher plus six woodcutters spend the stock and finish the barn by about day 10, before hunger bites. Raising the catch, cutting the food need or making the barn cheaper only makes that rush easier.
+
+**What this means:** the spike's goal can't just be "build the barn". Any goal that ends the moment the barn exists rewards spending everything to get there. The goal needs to measure the colony's condition *after* the barn as well. Options:
+
+- a fixed season length, with the colony scored at the end;
+- the barn also requires a food store for winter;
+- the spike keeps running after the barn until the farm starts producing.
+
+Until the goal is set, tuning the numbers can't tell an interesting setting from one that is merely exploitable.
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:
