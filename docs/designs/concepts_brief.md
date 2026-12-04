@@ -549,6 +549,65 @@ Four kinds of player were tested. Every kind except the first also moves a colon
    - accept that good management means a calmer colony.
 3. **Death rates are above the 5–10% target** for random and hot-headed casts (11–20%), even with good play. Personality adds pressure on top of the economy baseline, as intended. The economy may need loosening once all stages are in, judged with the full model rather than the economy-only one.
 
+### 20. Stage 3: attraction, couples and the triangle (2026-12-04)
+
+**Author decisions:**
+
+- **Calm, productive workers are the reward for good management.** A quiet digest for a skilled player is acceptable.
+- **Traits are fixed for a run.** They are drawn once when the colony is created.
+
+**Fixing the experiment.** The models used one random-number stream for everything. As soon as two players made different moves, they also faced different storms and catches, so comparisons between players were noisy. `spike_sites.py` and `spike_stage3.py` now use separate streams for cast, weather, fish, social events and the player. The same seed now gives the same colony, weather and catches whatever the player does.
+
+With 400 seeds, the earlier oddity (a random cast scoring below a hot-headed cast under the detective player) disappears:
+
+| Cast | Static player | Detective player |
+| --- | --- | --- |
+| Gentle | 141 ±3 | 155 ±3 |
+| Random | 130 ±4 | 156 ±3 |
+| Hot-headed | 105 ±4 (perished 33%) | 152 ±3 (perished 14%) |
+
+Under the detective player, cast barely matters. Under the static player, it matters a lot.
+
+**Stage 3 model:** `docs/designs/spike_stage3.py`. Rules (first guesses):
+
+- **Attraction:** each colonist has a type and a preferred type, plus Infidelity, Morality and Jealousy.
+- **Flirting:** a colonist may flirt with someone they are attracted to once bond reaches 4 and they are together (same site, or resting on the same day). The chance is 20% per day, multiplied by Infidelity if the flirter is partnered, and by (1 − Morality) if the target is partnered.
+- **Accepted flirt:** if the target is attracted back, the flirt is accepted and both bonds rise.
+  - Two unpartnered colonists become a couple once both bonds reach 6.
+  - If either is partnered, an affair may start instead, gated by Infidelity and Morality.
+- **Rejected flirt:** if the target is not attracted back, the flirt is rejected and the target's grievance toward the flirter rises. A second rejection from a flirter with low Morality counts as harassment.
+- **Affair discovery:** the partner has a daily chance of finding out: 5%, or 20% if they share a site with one of the pair. Discovery adds a large grievance and a scar, then a breakup check against Forgiveness.
+- **Jealousy:** builds only when there is something to see. The partner must have a strong bond with the other person, or have flirted with them, at a site the jealous colonist shares. A first version without this rule made "jealousy" two-thirds of all runs.
+- **Couples on different sites:** each partner gains strain.
+
+**Triangle scenario.** Sally and Hector start as a couple on fishing site 1, and Rachel joins them. Sally and Rachel share Hector's preferred type. Rachel is attracted to Hector in 50% of setups. Each run is sorted into one story bucket. "Everyday friction" was added after it turned out to be most of "other".
+
+**Results** (400 seeds, % of runs per story):
+
+| Setup | Content | Everyday friction | Jealousy | Affair | Harassment | Rejected flirt → fight/breakup | Other | Score |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Static player, random cast | 6 | 23 | 36 | 13 | 2 | 1 | 19 | 132 |
+| … Rachel always attracted to Hector | 5 | 22 | 37 | 18 | 0 | 0 | 20 | 132 |
+| … Rachel never attracted to Hector | 6 | 26 | 38 | 0 | 5 | 4 | 20 | 132 |
+| … hot-headed cast | 0 | 60 | 30 | 4 | 2 | 3 | 1 | 111 |
+| … gentle cast | 8 | 2 | 6 | 13 | 2 | 0 | 69 | 141 |
+| Player moves Rachel away on day 5 | 60 | 39 | 0 | 0 | 0 | 0 | 0 | 134 |
+| Detective player | 31 | 51 | 2 | 2 | 0 | 0 | 14 | 152 |
+
+**What it shows:**
+
+1. **Criterion (a) passes for a random cast with a static player,** against the starting pass lines. No bucket is above 50%. Four buckets are above 10%. "Content" is at 6%, under the 25% cap.
+2. **The outcomes shift when the setup changes.**
+   - Whether Rachel is attracted to Hector moves affairs between 0% and 18%. When she never is, harassment and rejected flirts appear instead.
+   - The cast type reshapes the whole chart.
+   - Moving Rachel away on day 5 turns 60% of runs into "content" and removes affairs entirely.
+3. **Weak points:**
+   - Harassment and rejected flirts are rare (0–5%).
+   - The gentle cast's "other" (69%) is mostly flirting that never turned into anything. That is a missing bucket, "flirtation", not a failure.
+   - Everyday friction dominates hot-headed casts (60%) and detective players (51%).
+   - Stories are short. Runs end when the barn is built, about 30–40 days in, which limits multi-step arcs like affair, then discovery, then breakup.
+4. **Death rates are 15–29%,** above the 5–10% target. The economy still needs loosening now that all three stages add pressure.
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:

@@ -22,9 +22,11 @@ class C:
     def surly(s): return s.strain>=4+2*s.grit
     def dislikes(s,j): return s.likes is not None and s.likes!=j
 def run(seed, player="detective", cast="random", fishers=5, reserve=48, storm_p=0.10, storm_max=2, start=96, days=150):
-    r=random.Random(seed); cs=[C(r,cast) for _ in range(N)]
+    # separate random streams so the same seed gives the same cast, weather and catches whatever the player does
+    rc,rw,rf,rs,rp=(random.Random(f'{seed}-{x}') for x in ('cast','weather','fish','social','player'))
+    cs=[C(rc,cast) for _ in range(N)]
     G=[[0.0]*N for _ in range(N)]; B=[[0.0]*N for _ in range(N)]; scar=[[0.0]*N for _ in range(N)]
-    order=list(range(N)); r.shuffle(order)
+    order=list(range(N)); rc.shuffle(order)
     fish=order[:fishers]; wood_=order[fishers:]
     crews=[fish[0::2], fish[1::2], wood_[0::2], wood_[1::2]]
     ptr=[0]*4; last_swap=[-9]*4; benched={}; known_pairs=set()
@@ -35,7 +37,7 @@ def run(seed, player="detective", cast="random", fishers=5, reserve=48, storm_p=
         crews[ca][crews[ca].index(a)]=b; crews[cb][crews[cb].index(b)]=a; ev['swaps']+=1
         return ca,cb
     for d in range(days):
-        if storm==0 and r.random()<storm_p: storm=r.randint(1,storm_max)
+        if storm==0 and rw.random()<storm_p: storm=rw.randint(1,storm_max)
         stormy=storm>0
         if stormy: storm-=1
         resting={i for i in range(N) if (i+d)%7==0}
@@ -49,7 +51,7 @@ def run(seed, player="detective", cast="random", fishers=5, reserve=48, storm_p=
             c=cs[i]; k=crew_of[i]; j=site_job[k]
             if c.state==DISABLED: continue
             if benched.get(i,-1)==d: skipped.add(i); continue
-            if c.strain>=6+2*c.dil and r.random()<0.3: ev['skip']+=1; skipped.add(i); continue
+            if c.strain>=6+2*c.dil and rs.random()<0.3: ev['skip']+=1; skipped.add(i); continue
             if c.strain>=8+2*c.dil and c.dislikes(j): j=c.likes; ev['disobey']+=1; c.known=True; k=None
             did[i]=j; at[i]=k
         same=lambda a,b: a in at and b in at and at[a] is not None and at[a]==at[b]
@@ -65,8 +67,8 @@ def run(seed, player="detective", cast="random", fishers=5, reserve=48, storm_p=
         catch=0
         for i,j in did.items():
             if j==FISH:
-                if not stormy: catch+=sr(r.randint(3,7)*mult[i],r)
-            else: wood+=sr(2*mult[i],r)
+                if not stormy: catch+=sr(rf.randint(3,7)*mult[i],rf)
+            else: wood+=sr(2*mult[i],rf)
         food+=catch
         # --- rationing (greedy first, 1 each, workers first)
         got=[0]*N; greedy=[i for i in range(N) if cs[i].greed>0.7]
@@ -89,7 +91,7 @@ def run(seed, player="detective", cast="random", fishers=5, reserve=48, storm_p=
                 if got[a]<NEED and got[b]>=NEED: gain+=G_HUNGRY*(1+cs[b].greed)
                 if b in skipped and a in at and crew_of.get(b)==at[a]: gain+=G_COVER
                 if same(a,b):
-                    if r.random()<FRICTION_P: gain+=FRICTION_AMT
+                    if rs.random()<FRICTION_P: gain+=FRICTION_AMT
                     if cs[b].surly(): gain+=SURLY_ANNOY
                 gain*=(0.5+cs[a].temper)*(1-min(B[a][b],10)/20)
                 G[a][b]=min(10,max(scar[a][b], G[a][b]+gain-G_FADE-G_FORGIVE*cs[a].forgive))
@@ -107,7 +109,7 @@ def run(seed, player="detective", cast="random", fishers=5, reserve=48, storm_p=
                         ev['fight']+=1; benched[a]=benched[b]=d+1; known_pairs.add(frozenset((a,b)))
                         for x,y in ((a,b),(b,a)): scar[x][y]=max(scar[x][y],3); G[x][y]=max(scar[x][y],G[x][y]-3)
                         cs[a].strain=min(10,cs[a].strain+1); cs[b].strain=min(10,cs[b].strain+1)
-                    elif top>=ARGUE and r.random()<0.3:
+                    elif top>=ARGUE and rs.random()<0.3:
                         ev['argue']+=1
                         for x,y in ((a,b),(b,a)): G[x][y]=max(scar[x][y],G[x][y]-1)
                         for x in (a,b):
@@ -163,7 +165,7 @@ def run(seed, player="detective", cast="random", fishers=5, reserve=48, storm_p=
                 m=pool[ptr[k]%len(pool)]; ptr[k]+=1
                 partners=[k2 for k2 in range(4) if k2!=k and SITE_JOB[k2]==SITE_JOB[k]]
                 if crews[partners[0]]:
-                    ca,cb=swap(m, r.choice(crews[partners[0]])); last_swap[ca]=last_swap[cb]=d
+                    ca,cb=swap(m, rp.choice(crews[partners[0]])); last_swap[ca]=last_swap[cb]=d
                 crew_of={i:kk for kk in range(4) for i in crews[kk]}
     return 0,ev,False
 if __name__=="__main__":
