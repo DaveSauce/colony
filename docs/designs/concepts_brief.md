@@ -416,6 +416,50 @@ Colony-wide settings that change speeds or breaking points for everyone, such as
 4. **Pairing up needs a "partnered" flag on the relationship.** That's one more piece of state, but the affair and breakup outcomes need it.
 5. **The triangle tests start with Sally and Hector partnered,** and vary trait values across setup configurations.
 
+### 17. Stage 1: strain (2026-12-04)
+
+**Author decisions:**
+
+- Drop hidden compatibility.
+- Keep Grit and Diligence as separate traits.
+
+**Model:** `docs/designs/spike_strain.py`. It adds strain to the accepted economy baseline. Every number below is a first guess.
+
+- **Strain** runs from 0 to 10.
+- **Strain builds:**
+  - short rations: +2 × (1.5 − Grit) per day;
+  - more than 6 days without rest: +1.5 × (1.5 − Grit) per day;
+  - a disliked job: +1.0 × (1.5 − Diligence) per day.
+- **Strain falls:** −0.5 on a fed day, and −2 on a rest day.
+- **Surly:** at strain 4 + 2 × Grit. The colonist's output drops to 75%.
+- **Skips work:** at strain 6 + 2 × Diligence, with a 30% chance each day.
+- **Disobeys:** at strain 8 + 2 × Diligence. A colonist in a disliked job switches to the job they like, and that output still counts.
+- **Traits:** Grit, Diligence and Greed are random from 0 to 1. Greed above 0.7 takes food first.
+- **Job preference:** each colonist likes fishing, likes wood, or doesn't care, with a one-in-three chance of each.
+
+**Results** (best policy per case, 200–300 seeds each):
+
+| Case | Score | Perished |
+| --- | --- | --- |
+| Economy only, rest days scheduled | 171 | 9% |
+| Economy only, **no rest days** | 213 | 0% |
+| Strain on, rest days, crews **ignore** preferences | 147 | 17% |
+| Strain on, rest days, crews **follow** preferences | 164 | 10% |
+| Strain on, tough cast (high Grit and Diligence) | 170 | 9% |
+| Strain on, fragile cast, crews ignore preferences | 103 | 32% |
+| Strain on, fragile cast, crews follow preferences | 142 | 23% |
+| Strain on, **no rest days** | 68 | 46% |
+
+**What it shows:**
+
+1. **Without strain, rest days were pure cost.** Skipping them scored 213 against 171. Strain makes rest matter: without rest days the colony scores 68 and perishes 46% of the time.
+2. **The first guess at strain did nothing.** With strain falling by 1 per fed day and a disliked job adding 0.5 per day, strain never built up in a well-run colony. Tough and fragile casts scored the same (172 and 170). The numbers in the table come from the tuned setting: strain falls 0.5 per fed day, and a disliked job adds 1.0 per day.
+3. **With the tuned setting, personality and the player's choices both count.**
+   - Cast alone moves the score from about 103 (fragile) to about 170 (tough).
+   - Putting colonists in jobs they like is worth about 17 points with a random cast and about 39 points with a fragile one.
+   - Disobedience and skipped shifts now happen often enough to be visible: a fragile cast in the wrong jobs averages about 11 disobedient days and 8 skipped shifts per run.
+4. **Open: should job preferences be visible to the player?** If they are, sorting colonists into the jobs they like is an obvious solved step. If they are hidden, the player has to work them out, and disobedience is the clue: Sally walking off to the farm tells the player what Sally prefers. That fits "the digest reports what, not why".
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:
