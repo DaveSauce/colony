@@ -253,6 +253,41 @@ In the full scored model:
 3. **Rationing is a natural hook for drama.** Whoever goes without food that day is a ready-made source of resentment once personalities exist.
 4. **Open question: who decides the rationing?** It could be an automatic rule (healthiest first, as modelled) or a player choice. A player choice is a new lever beyond crew assignment and rest days.
 
+### 14. Who eats: character-driven rationing (author decisions, 2026-12-04)
+
+**Decisions:**
+
+- **Characters decide who eats,** based on a Greed or Aggression score.
+- **The player sets a general "starvation rule":** feed the workers first, or feed the hungriest first.
+- **Starving characters must get at least 1 food a day,** or they become disabled.
+
+**Model:** `docs/designs/spike_econ_rationing.py`. Greed is a placeholder until traits exist: 0–3 randomly chosen colonists are "greedy". Each day runs in this order:
+
+1. Greedy colonists take a full portion first, ignoring the player's rule.
+2. Everyone else gets 1 food.
+3. Leftover food tops up portions to full, in the order the player's rule sets.
+
+**Results (current storms):**
+
+| Version of the zero-food rule | Recovery test: recovered | Full spike with 96 starting food: failed |
+| --- | --- | --- |
+| Applies to everyone | ~52% | ~25–29% |
+| Applies only to colonists already on half output | ~54% (workers first) / ~30% (hungriest first, no greed) | ~13–19% |
+
+**What it shows:**
+
+1. **A new cliff: a colony that is entirely disabled can never recover.** One storm while the store is empty and everyone is starving gives everyone 0 food, which disables the whole colony. Disabled colonists catch nothing, and fishing is the only source of food, so the run is stuck forever.
+
+   The slice has no failure state, so this is a hidden one: the colony stalls instead of ending.
+
+   Options:
+   - a small food source that doesn't depend on fishing, such as scavenging shellfish on the beach for 1 food, open even to disabled colonists;
+   - disable a colonist only after 2 days in a row with no food;
+   - let disabled colonists recover on minimum rations rather than full ones.
+2. **"Feed the hungriest" is the kinder-sounding rule and does worse in a crisis.** It sends food to the colonists who catch the least. With no greed, 30% of colonies recovered under it, against 54% under "workers first". That makes the player's rule a real moral trade-off, which fits the project's ethics theme and creates drama.
+3. **Greed slightly *helps* survival in a crisis.** Greedy colonists stay fed and keep fishing. Selfish colonists carrying the colony is a good source of resentment. The cost should show up through relationships once traits exist.
+4. **Greed overrides the player's rule.** That is disobedience, like Sally working on the farm, so it should probably produce the same kind of visible symptom in the digest.
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:
