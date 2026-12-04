@@ -511,6 +511,44 @@ Colony-wide settings that change speeds or breaking points for everyone, such as
 - Crews of at most 3 should be part of the spike, pending the author's decision.
 - Mood lines should name people ("I can't stand working with Hector") as well as jobs. That tells the player *who*, not *why*, which keeps to the "who but not why" principle.
 
+### 19. Work sites and persistent crews (author decisions, 2026-12-04)
+
+**Author decisions:**
+
+- **Four work sites:** 2 fishing sites and 2 wood sites.
+- **Crews persist.** A crew stays together until the player reorganizes it.
+- **Each site's productivity debuff is visible to the player,** but the person causing it is not. The player finds the cause by moving people. For example: take Hector off fishing and see whether the debuff goes away.
+
+**Model:** `docs/designs/spike_sites.py`. It contains everything from stages 1 and 2, with these additions:
+
+- The 8 colonists start split across the 4 sites, with 5 on fishing.
+- In a food emergency, the wood crews fish as a whole crew.
+- Friction and cold shoulders only happen within a site's crew.
+
+Four kinds of player were tested. Every kind except the first also moves a colonist to their preferred job once it has been revealed.
+
+1. **Static:** never reorganizes.
+2. **Detective:** when a site shows the debuff, swaps out one member at a time, with the other site of the same job, until the debuff clears.
+3. **Detective with moods:** the same, but starts with a colonist whose mood line names a crew-mate.
+4. **Omniscient:** knows who holds a grudge against whom. This is a rough heuristic, so it is not a clean upper bound.
+
+**Results** (200 seeds; 5 fishers, reserve 48):
+
+| Cast | Static | Detective | Detective with moods | Omniscient |
+| --- | --- | --- | --- | --- |
+| Gentle | 149 | 158 | 158 | 159 |
+| Random | 132 (perished 17%) | 141 | 148 (perished 14%) | 151 |
+| Hot-headed | 115 (perished 26%) | 156 (perished 11%) | 156 | 146 |
+
+**What it shows:**
+
+1. **The visible site debuff makes the crew lever work.** A detective player gains 10–17 points with a random cast and about 42 points with a hot-headed cast. That takes about 6–13 swaps per run, which is a manageable amount of play. Mood lines that name a person add about 7 points with a random cast, and nothing with a hot-headed one, where any swap helps.
+2. **New risk: a good player removes the visible drama.** Under any player who reorganizes, fights almost disappear. Per run they fall from 0.3–1.2 to about 0. Fights are the main thing the digest reports, so a skilled player's digest goes quiet. The game turns into a puzzle about debuffs and swaps, not a soap opera. Stage 3 (romance, jealousy, affairs) adds drama that moving people cannot fully prevent, but the problem should be decided on purpose. Options:
+   - grudges also build off-shift, at camp and meals;
+   - scars and reputations follow people from site to site;
+   - accept that good management means a calmer colony.
+3. **Death rates are above the 5–10% target** for random and hot-headed casts (11–20%), even with good play. Personality adds pressure on top of the economy baseline, as intended. The economy may need loosening once all stages are in, judged with the full model rather than the economy-only one.
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:
