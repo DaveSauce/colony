@@ -331,11 +331,33 @@ That matches the author's wish for storms that add pressure without being imposs
 
 **How a pressure works.** Each pressure is a number that builds from causes and fades back toward a baseline over time. Fading is the "relationships heal" rule. Each pressure has a ladder of **breaking points**. Crossing one fires an **incident**. The incident is what the digest can report, and it can also change output, food, pressures or traits. A small set of **scars** (an affair found out, a fight) leave a lasting mark that doesn't fade. Scars are the "feud-worthy" rule.
 
-#### Pressures (4)
+#### Attraction is a type match, not a pressure (author decision, 2026-12-04)
+
+A pressure model would make everyone who works together slowly become attracted to each other. Instead:
+
+- Each colonist has a **type** (1–4) and a **preferred type** (1–4).
+- A is attracted to B if B's type is A's preferred type. That's a 25% chance in each direction, and attraction is fixed and does not build.
+- There are no genders for now.
+- **A relationship exists when two colonists are attracted to each other and their bond has crossed the relationship threshold.**
+
+What this means in numbers, for 8 colonists (28 pairs):
+
+| Kind of pair | Share of pairs | Expected number |
+| --- | --- | --- |
+| Mutual attraction (a possible couple) | 1 in 16 | about 1.75 per colony |
+| One-sided attraction (where rejected flirts and harassment come from) | about 37% | about 10.5 per colony |
+| No attraction either way | the rest | |
+
+About 16% of random colonies have **no** possible couple. That doesn't matter for the authored triangle, but it will matter for random casts later.
+
+**Triangles come from shared types.** If Sally and Rachel are the same type, and that's Hector's preferred type, Hector is attracted to both.
+
+**Hidden compatibility is proposed for removal in the spike.** Type now covers attraction, and bond is driven by circumstances and Warmth. That's one less hidden number to tune.
+
+#### Pressures (3)
 
 | Pressure | Held by | Builds from | Fades when |
 | --- | --- | --- | --- |
-| **Attraction** (A toward B) | each direction of each pair | time on the same crew × compatibility; shared rest days | apart for a long time; a rejected flirt |
 | **Grievance** (A toward B) | each direction of each pair | B eats while A goes hungry (rationing); B near A's partner while A is jealous; B skips work and A covers; being blamed for a shortfall; insults, fights | time, faster with high forgiveness; favours from B |
 | **Bond** (A toward B) | each direction of each pair | shared success (crew meets its target); favours; a rescue; resting on the same day | grievance incidents; long separation |
 | **Strain** (A) | each colonist | hunger; missed rest day; a job they dislike; a crew full of grievance | full rations, rest, a liked job; community items |
@@ -346,9 +368,8 @@ Strain is how the economy feeds into relationships. Grievance from rationing is 
 
 | Pressure | Low | Middle | High |
 | --- | --- | --- | --- |
-| Attraction | "spend time together" (digest: "Hector and Rachel laughed a lot today") | **flirt**: the other person returns it or rejects it | if either is partnered: **affair** (secret; a daily chance the partner finds out, higher on the same crew). If rejected and the flirter's morality is low: **harassment** (grievance for the target) |
 | Grievance | **cold shoulder** (the pair's crew output −10%, digest: "worked in silence") | **argument** (both lose half a day's output) | **fight** (both skip the next day; leaves a scar) |
-| Bond | **favour** (shares food, or covers a task) | **pairing up** (becoming a couple), if attraction is also high | — |
+| Bond | **favour** (shares food, or covers a task) | **flirt**, only if A is attracted to B. A one-sided flirt is rejected, which adds grievance. If the flirter's morality is low, a rejected flirt becomes **harassment**. | **relationship**, if the attraction is mutual. If either is already partnered, this becomes a secret **affair** instead, gated by infidelity and morality, with a daily chance the partner finds out (higher on the same crew). |
 | Strain | **Surly** (all of that colonist's breaking points one step lower: the author's "+1 to reactions") | **skips work** (calls in sick) | **disobeys** (works a job they prefer; output still counts) |
 
 Other incidents:
@@ -356,26 +377,32 @@ Other incidents:
 - **Affair discovered:** big grievance from the partner toward both people; a breakup check against forgiveness; leaves a scar.
 - **Breakup:** the couple is no longer partnered.
 
-#### Traits for the spike (9)
+#### Traits for the spike, mapped to pressures and build stage
 
-Each trait only changes speeds and breaking points. None has its own code path.
+The build order agreed with the author (2026-12-04) is **strain first, then grievance and bond, then attraction and relationships**. Each trait only changes speeds and breaking points; none has its own code path.
 
-| Trait | Speeds up or slows down | Moves breaking points |
-| --- | --- | --- |
-| **Infidelity** | attraction toward others while partnered (faster) | affair (lower) |
-| **Morality** | attraction toward partnered people (slower) | affair and harassment (higher) |
-| **Jealousy** | grievance toward anyone near your partner (faster) | — |
-| **Temper** (covers the author's "Aggression") | grievance (faster) | argument and fight (lower) |
-| **Forgiveness** | grievance fading (faster) | breakup after an affair is found out (higher) |
-| **Greed** | — | takes a full portion before the rationing rule; others' grievance toward them builds faster when food is short |
-| **Diligence** | strain from a disliked job (slower) | skipping work and disobeying (higher) |
-| **Grit** | strain from hunger and missed rest (slower) | Surly (higher) |
-| **Warmth** | bond (faster) | favour (lower) |
+| Trait | Strain | Grievance | Bond | Attraction-gated incidents | Stage |
+| --- | --- | --- | --- | --- | --- |
+| **Grit** | slower build from hunger and missed rest; Surly later | | | | 1 |
+| **Diligence** | slower build from a disliked job; skipping and disobeying later | | | | 1 |
+| **Greed** | | others' grievance toward them builds faster when food is short | | | 1 (takes food first) and 2 (resentment) |
+| **Temper** (covers "Aggression") | | builds faster; argument and fight sooner | | | 2 |
+| **Forgiveness** | | fades faster | | breakup after a discovered affair is less likely | 2 (and 3) |
+| **Warmth** | | | builds faster; favours sooner | | 2 |
+| **Jealousy** | | builds faster toward anyone close to your partner | | | 3 (needs relationships) |
+| **Infidelity** | | | | affair more likely while partnered | 3 |
+| **Morality** | | | | affair with a partnered person and harassment less likely | 3 |
 
 Each colonist also has:
 
-- **compatibility** with each other colonist, which is hidden and multiplies how fast attraction and bond build;
-- a **job preference** (likes or dislikes fishing or wood), which is a source of strain.
+- a **type** and a **preferred type**, used for attraction (stage 3);
+- a **job preference** (likes or dislikes fishing or wood), which is a source of strain (stage 1).
+
+**Candidates to cut or merge (author to decide):**
+
+- **Grit and Diligence** both protect against strain. Merging them gives one "resilience" trait, at the cost of losing "tough but lazy" characters.
+- **Infidelity and Morality** both guard the affair. They cover the two sides of it (the cheater and the third person), and the author used both in the triangle, so the proposal is to keep both.
+- **Greed and Temper** both feed grievance, from opposite sides: greed makes others angry, temper makes you angry. Keep both, and check in the simulator that they produce different stories.
 
 #### Community modifiers
 
@@ -383,7 +410,7 @@ Colony-wide settings that change speeds or breaking points for everyone, such as
 
 #### Reviewer-style objections to this proposal
 
-1. **Nine traits and four pressures is the smallest set that covers the triangle and the economy hooks, and it is still a lot to tune.** Build in stages. First strain only, which closes the economy loop. Then grievance, then attraction and bond for the triangle.
+1. **Nine traits and three pressures plus a type match is still a lot to tune.** Build in the agreed stages (strain, then grievance and bond, then attraction), and check each stage in the simulator before adding the next.
 2. **Temper and Greed both speed up grievance, from opposite sides.** That's intended: greed makes others angry, temper makes you angry. Check in the simulator that they lead to different outcomes.
 3. **Affair discovery is the only incident that depends on someone noticing.** Keep it to a simple daily chance for the spike. Witnesses and gossip are out of scope.
 4. **Pairing up needs a "partnered" flag on the relationship.** That's one more piece of state, but the affair and breakup outcomes need it.
