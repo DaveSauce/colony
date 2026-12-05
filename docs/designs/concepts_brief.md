@@ -44,6 +44,11 @@ The player learns *who* is in conflict, never *why*.
 
 ## Analysis
 
+How to read this section:
+
+- **Sections 1–9** are the original Goldfish review (2026-11-29) of the first version of the concept. Several of their objections were later resolved. See Key Decisions.
+- **Sections 10–21** record the design work and model results that followed (2026-12-04 to 2026-12-05).
+
 Seven Goldfish lenses reviewed the concept independently: design, codebase details, zoom-out, comprehension, implementation readiness, structural, and inventive catalyst. Their findings overlap heavily. Merged and ranked:
 
 ### 1. Success criterion (a) cannot be measured yet (Blocker; raised by all seven)
