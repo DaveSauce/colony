@@ -1,29 +1,46 @@
 # Colony: Proof-of-Concept Slice
 
 * **Author:** DaveSauce
-* **Date:** 2026-11-29
-* **Status:** Brainstorm, first Goldfish pass done. Items marked *(proposed)* come from reviewers and are not yet accepted by the author.
+* **Date:** 2026-11-29 (last updated 2026-12-05)
+* **Status:** Brainstorm complete pending author review. Seven Goldfish lenses reviewed the first version. The design was then refined with the author and checked with throwaway Python models (`docs/designs/spike_*.py`). Items marked *(proposed)* come from reviewers and are not yet accepted by the author.
 
 ## Overview
 
-Colony is a colony sim where the resource game and a hidden soap opera are one system. The proof-of-concept slice is the smallest playable build that tests that claim.
+Colony is a colony sim where the resource game and a hidden soap opera are one system. The proof-of-concept slice is the smallest playable build that tests that claim. It runs in a web browser as black-and-white text and menus.
 
-The slice has 8 colonists and 3 food crews: fishing (hard), farming (comfortable, usually meets its goal) and foraging (in between). It runs in a web browser as black-and-white text and menus. The player's only control is choosing who works on which crew. Every colonist has a hidden compatibility score with every other colonist, plus a set of character traits (infidelity, morality, jealousy, forgiveness, temper and more). Working together creates chances for **incidents**: a flirt, an insult, a rescue, someone getting blamed. Incidents change relationships, traits and morale. Morale scales how much food each crew brings in. A food shortfall causes hunger and blame, which leads to more bad incidents.
+**The spike.** 8 colonists are shipwrecked with 120 food (5 days of rations). Their goal is to cut 100 wood and build a barn, which would unlock farming after the spike. There are four work sites: 2 fishing and 2 wood. Crews stay together until the player reorganizes them. Each colonist needs 3 food a day. Storms sometimes stop all fishing. Hunger cuts output, and colonists who go without food long enough are disabled. If every colonist is disabled, the colony perishes. A run ends when the barn is built or the colony perishes. It is scored on days taken, food left over, and how many colonists end fed and content.
 
-The player learns what is going on from two places. A **morning digest** from a colony advisor reports what happened, never why. Each colonist's **profile** has a quote that hints at their strongest trait.
+**The player's levers.** The player has three:
 
-The test case is a love triangle. For the isolated test, Sally and Hector start as a couple on the fishing crew, and Rachel joins them (author decision, 2026-12-04). In the full game they would start as strangers, pair up, and only then meet Rachel, and that sequence would be more random. Depending on hidden values, the result should vary: everyone gets along, an affair, jealousy, harassment and a fight, or a rejected flirt followed by a fight or breakup. The author also wants to change the characters' starting traits and see how the outcome mix shifts. That means the test needs several **setup configurations**, not one fixed setup.
+- assigning colonists to work sites;
+- scheduling each colonist's weekly rest day;
+- a general starvation rule: feed the workers first, or feed the hungriest first.
 
-A bad outcome shows up to the player as one or more of three symptoms (author decision, 2026-12-04):
+The player never controls relationships directly.
 
-- a drop in the crew's output, which the player may not notice because it can look like a bad fishing day;
-- a negative entry in the digest;
-- a colonist not doing their assigned job, for example Sally goes to work on the farm instead.
+**The hidden soap opera.** Each colonist has hidden traits and a hidden job preference. Three **pressures** build and fade:
 
-The slice succeeds if:
+- **strain**, within each colonist, from hunger, missed rest and a disliked job;
+- **grievance**, between two colonists, from everyday friction, rationing resentment, covering for a crew-mate and jealousy;
+- **bond**, between two colonists, from working, succeeding and resting together.
 
-- **(a)** seeded runs of the headless simulator for this setup produce a spread of those outcomes, not one dominant outcome and not a flat run where nothing happens;
-- **(b)** a player can tell from the digest *who* is in conflict and that it is costing output, without being told which trait causes it.
+Traits set how fast each pressure builds and the **breaking points** where it turns into an incident. Incidents include Surly moods, skipped shifts, disobedience, cold shoulders, arguments, fights, favours, flirts, couples, affairs, harassment and breakups. Attraction is a fixed match between a colonist's type and another colonist's preferred type. A couple forms when attraction is mutual and the bond is strong.
+
+**What the player sees.** The player sees:
+
+- each site's productivity debuff, but not who causes it;
+- a morning digest of significant events only (fights yes, skipped shifts no);
+- each colonist's mood and a line in their own words, which can name a job or a person ("I'm sick of fishing!", "I can't stand working with Hector").
+
+The player learns *who* is in conflict, never *why*.
+
+**The test case** is a love triangle. Sally and Hector start as a couple on a fishing site, Rachel joins them, and Hector is attracted to both women. In the full game they would start as strangers.
+
+**The slice succeeds if:**
+
+- **(a)** seeded headless runs of the triangle produce a spread of stories: no story above 50% of runs, at least 3 stories above 10%, and "content" below 25%;
+- **(b)** a player can tell *who* is in conflict and that it costs output, without being told which trait causes it;
+- **(c)** *(proposed, supported by the models)* the player's levers change the outcome: moving people shifts the story mix, and good management lowers the death rate.
 
 ## Analysis
 
@@ -608,6 +625,43 @@ Under the detective player, cast barely matters. Under the static player, it mat
    - Stories are short. Runs end when the barn is built, about 30–40 days in, which limits multi-step arcs like affair, then discovery, then breakup.
 4. **Death rates are 15–29%,** above the 5–10% target. The economy still needs loosening now that all three stages add pressure.
 
+### 21. Economy tuned against the full model (2026-12-05)
+
+**Goal (author):** tune the economy so a well-played colony perishes in the 5–10% target range, now that all three personality stages add pressure.
+
+**Model:** `docs/designs/spike_tune.py`, plus direct runs of `spike_stage3.py`. Each player uses their best policy: 4 or 5 fishers, with a reserve of 48. Results are from 300 seeds.
+
+| Starting food | Cast | Detective player: score / perished | Static player: score / perished |
+| --- | --- | --- | --- |
+| 96 | Gentle | 161 / 10% | 146 / 15% |
+| 96 | Random | 159 / 11% | 138 / 17% |
+| 96 | Hot-headed | 155 / 13% | 117 / 25% |
+| **120** | Gentle | **171 / 8%** | 163 / 10% |
+| **120** | Random | **171 / 8%** | 154 / 14% |
+| **120** | Hot-headed | **168 / 9%** | 137 / 20% |
+
+A 150-seed scan also tried more food and fewer storms. All of them make the colony almost unkillable and shrink the gap between good and bad play:
+
+| Setting | Detective: perished | Static: perished |
+| --- | --- | --- |
+| 144 food | 2.7% | 4% |
+| 192 food | 0.7% | 0.7% |
+| Storms 7% per day | 2% | 7% |
+
+**Checks at 120 food:**
+
+- **Rushing fails.** Eating the stock with 1 fisher now kills the colony 78% of the time, because strain and grudges punish hunger. In the economy-only model, rushing at 120 food was nearly as good as careful play.
+- **The triangle still passes (a)** with a static player:
+
+  | Story | Content | Everyday friction | Jealousy | Affair | Harassment | Rejected flirt | Other |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Share of runs | 8% | 30% | 30% | 9% | 0% | 1% | 22% |
+
+  No bucket is above 50%, 3 are above 10%, and "content" is below 25%. Affairs fell just under 10%, from 13% at 96 food.
+- **With the detective player,** "content" rises to 36% and everyday friction to 50%. That is the "calm is the reward" result the author accepted.
+
+**Decision:** raise starting food from 96 to 120. Storms stay at 10% per day, lasting 1–2 days.
+
 ### Ideal Final Result
 
 The inventive catalyst described the end state like this:
@@ -639,89 +693,102 @@ The inventive catalyst described the end state like this:
 ## Goals vs. Non-Goals
 
 * **In-Scope Goals:**
-  - 8 hand-written colonists. Spike jobs: fishing (food) and woodcutting (wood). Spike goal: 100 wood to build a barn, which unlocks farming. Rest days and the Surly state. Hunger with a half-output penalty. (Revised 2026-12-04; numbers are in Analysis 10.)
-  - Hidden pairwise compatibility as the main driver of relationships. Incidents weighted by compatibility, crew circumstance (including shared success or failure) and unmet needs (hunger, wrong job).
-  - Data-driven traits that drift with events, plus modifiers that apply only toward one person. The trait list is designed to grow large.
-  - Relationships heal over time unless something feud-worthy happened.
-  - Morale scales crew output. Shortfalls cause hunger and blame incidents.
-  - Colonists can skip their assigned job (call in sick, or go work somewhere else) when relationships or job fit make them unhappy. This is one of the visible symptoms of a bad outcome. If a colonist works somewhere else, that output still counts. The player cannot override it. Whether the digest reports it is undecided; noticing it may be part of the game, or the report may be unlocked later.
-  - A morning digest that reports what happened, never why. Profile pages with a quote hinting at the strongest trait.
-  - A daily tick. Crew reassignment at any time.
-  - A simulation core with no React in it, shared by the web UI and a seeded headless runner.
-  - A run ends when the barn is built or the colony perishes (every colonist disabled). This replaces "no failure state" (author decision, 2026-12-04).
-  - Success criteria (a) and (b) as stated in the Overview.
-  - *(proposed)* A structured incident log, an outcome labeler and numeric spread targets.
-  - *(proposed)* Success criterion (c): the lever works. Scripted placement strategies shift the outcome distribution in predictable ways.
-  - *(proposed)* Exact reproducibility of seeded runs, with a test that compares event logs.
-  - *(proposed)* A developer-only record of causes and a "why" view.
-  - *(proposed)* A written day-0 setup for the triangle scenario.
-  - *(proposed)* A visibility table, a stated player goal and an end-of-run reveal screen.
+  - 8 hand-written colonists, each with a type and preferred type (attraction), a hidden job preference, and nine traits:
+    - Grit, Diligence, Greed;
+    - Temper, Forgiveness, Warmth;
+    - Jealousy, Infidelity, Morality.
+  - The economy baseline in Analysis 15, with the starting food raised to 120 (Analysis 21).
+  - Four work sites (2 fishing, 2 wood) with persistent crews, a 1–2 day storm rule, and weekly rest days scheduled by the player.
+  - Character-driven rationing: greedy colonists eat first, everyone gets at least 1 food, and the player's general starvation rule decides who gets topped up to a full ration.
+  - Hunger states:
+    - half output after 2 short days in a row;
+    - disabled after 7 starving days, or after 2 days in a row with no food;
+    - the colony perishes when every colonist is disabled.
+  - The pressures strain, grievance and bond; their breaking-point ladders; and scars (from a fight or a discovered affair) that do not fade.
+  - Attraction as a type match. Couples, flirts, affairs, harassment, jealousy and breakups, as in Analyses 16 and 20.
+  - Disobedience: a colonist under heavy strain works the job they prefer, and that output counts. The player cannot override it.
+  - Visible to the player:
+    - each site's productivity debuff;
+    - a digest of significant events (fights, harassment, discovered affairs, breakups, new couples);
+    - mood lines naming jobs and people.
+  - Hidden from the player: traits, job preferences, attraction, and pressure values.
+  - Run score: −2 per day taken, +5 per day of rations left over, +10 per colonist who ends fed and not Surly.
+  - A simulation core with no React in it, shared by the web UI and a seeded headless runner. Random numbers come from separate streams (cast, weather, fish, social, player). The headless runner labels each triangle run with a story bucket.
+  - Success criteria (a) and (b), and *(proposed)* (c).
+  - *(proposed)* A structured incident log that records causes, a developer-only "why" view, and a test that the same seed reproduces the same run.
 
 * **Out-of-Scope Non-Goals:**
-  - Murder and death. Injury and disability systems. *(Author wants these later.)*
+  - Individual death, murder, injury and disability systems. *(The author wants these later. "Disabled" from hunger is in scope.)*
   - Feuds passed down to dependents. Births, children, aging.
-  - Technology, industry, academia. Mining, lumber, hunting.
+  - Anything after the barn: farming, technology, industry, academia, mining, hunting.
+  - Community items such as shelter and beds. The data model supports community-wide modifiers, but only "tents" exists in the spike.
   - Random map generation and a rendered map. Tiles, movement and routing.
   - The store, "bucks" and any monetization.
-  - External stressors, weather, seasons, disease.
+  - Weather beyond storms, seasons, disease.
   - Graphics resolution and colour progression.
   - Groups standing in for individuals (late game).
   - Religion, government, crime and justice, property.
-  - Nutrition, food preservation, inventory beyond one colony-wide food number.
-  - Non-slice character fields from the paper-notes schema: bladder, religion, fervor, criminal history, sprite group, and similar.
-  - *(proposed)* React Native and native targets during the slice. The core is kept portable, but no cross-platform tooling.
-  - *(proposed)* Save and load. Each session is a fresh seeded run. If saving is added, it needs a versioned format.
-  - *(proposed)* Any backend or network traffic. Any LLM at runtime.
-  - *(proposed)* Any lever other than crew assignment (no talking to colonists, no punishment, no time off).
-  - *(proposed)* Procedurally generated colonists and randomized compatibility.
-  - *(proposed)* Audio and localization.
+  - Nutrition, food preservation, and inventory beyond one colony-wide food number.
+  - Genders. Attraction is a type match only for now.
+  - Non-slice character fields from the paper-notes schema.
+  - Gossip, witnesses, and grudges that build off-shift (apart from shared rest days).
+  - *(proposed)* React Native and native targets during the slice.
+  - *(proposed)* Save and load. *(proposed)* Any backend, or any LLM at runtime.
+  - *(proposed)* Procedurally generated colonists. *(proposed)* Audio and localization.
 
 ## Alternatives Weighed
 
-- **One relationship-change model alone** (only hidden compatibility, only "time together strengthens whatever is there", or third-party gossip and jealousy as the main driver). Rejected by author: the author chose a mix, with compatibility as the main driver and incidents, shared circumstance and unmet needs as weighted inputs.
-- **Keeping the trait list small to limit tuning work.** Rejected by author: the large trait list is the part of the project the author enjoys. The work goes into making traits cheap to add (data-driven) instead.
-- **A slice with only the three triangle characters.** Rejected by author: the slice needs other colonists to swap in for Rachel and dynamics on other crews.
-- **Telling the player the cause (the trait) in the digest.** Rejected by author: the player should learn *who* is in conflict, never which trait causes it. Profile quotes only hint.
-- **Murder, injury and violence beyond a fight in the slice.** Deferred by author to after the slice.
-- **Treating the seating-chart problem as solved by technology progression.** Author's position for the full game. Reviewers note that it does not hold inside a slice with no technology; still open (see Analysis 5).
-- **Open, not yet decided:**
-  - Traits read directly by incidents, or routed through a few shared pressures.
-  - One per-pair memory model, or separate global drift plus per-relationship modifiers.
-  - Pure emergence, or a pacing "director" that nudges incident rates when the colony has been quiet or chaotic for too long.
-  - One random roll per day, or several smaller interaction rolls per day for smoother trends.
-  - A single relationship number, or several axes (affection, attraction, trust) stored in each direction.
-  - Hand-building the social simulation, or adopting a library such as Ensemble Engine.
-  - An advisor who is always truthful about what they observed, or one who sometimes misreads events. Reviewers suggest always truthful for the slice.
+- **One relationship-change model alone** (only compatibility, only "time together strengthens whatever is there", or gossip as the main driver). Rejected by author in favour of a mix. The design later moved to pressures with trait-set speeds and breaking points (Analysis 16).
+- **Hidden pairwise compatibility.** Dropped by author (2026-12-04). Type-match attraction and everyday friction replace it.
+- **Attraction as a pressure that builds with time together.** Rejected by author: it would make everyone who works together become attracted. Replaced by a fixed type match.
+- **Keeping the trait list small.** Rejected by author: the trait list is the fun part. The design makes traits cheap to add instead.
+- **Merging Grit and Diligence.** Rejected by author: tough-but-lazy characters should be possible.
+- **A slice with only the three triangle characters.** Rejected by author.
+- **Telling the player the cause (the trait).** Rejected by author. Only *who* is shown.
+- **Reporting skipped shifts in the digest.** Rejected by author: the digest reports significant events only.
+- **Visible job preferences.** Rejected by author. Preferences are hidden and revealed through complaints and disobedience.
+- **Sharing food evenly.** Rejected after modelling (Analysis 13). An evenly fed colony on half output can never recover, because the best possible half-output catch is 21 food against a need of 24.
+- **Milder storms (5% per day, half catch).** Rejected after modelling (Analysis 13). They removed every decision. The author's concern was handled by capping storms at 2 days instead (Analysis 15).
+- **Whole-job crews (one fishing crew, one wood crew).** Replaced by the author with four sites and persistent crews (Analysis 19). With two crews, separating colonists did nothing.
+- **Extra sources of visible drama for skilled players** (off-shift grudges, reputations that follow people). Rejected by author: calm, productive workers are the reward for good management.
+- **Starting food of 96 or 144 and up.** At 96, well-played colonies die 10–13% of the time. At 144 and above, good play barely beats doing nothing. 120 was chosen (Analysis 21).
+- **Murder, injury and violence beyond a fight.** Deferred by author.
+- **Still open:**
+  - pure emergence, or a pacing "director";
+  - hand-building the social simulation, or adopting a library such as Ensemble Engine;
+  - an advisor who is always truthful, or one who sometimes misreads events (reviewers suggest always truthful).
 
 ## Key Decisions & Staging for Next Steps
 
-**Decided:**
+**Decided:** everything listed under In-Scope Goals. Also:
 
-- The slice scope, cast size, crews, levers, digest and profile model, and success criteria (a) and (b), as above.
-- The simulation core has no React in it and is shared by the UI and a seeded headless runner. TypeScript, web first.
-- Solo hobby project, built with AI assistance, no deadline.
+- TypeScript, web first.
+- A solo hobby project built with AI assistance, with no deadline.
+- Build order inside the spike:
+  1. economy;
+  2. strain (stage 1);
+  3. grievance and bond (stage 2);
+  4. attraction and relationships (stage 3).
 
-**Open questions for the author (grouped):**
+  Check each step against the headless runner before adding the next.
 
-1. **Measuring (a):** *Partly settled 2026-12-04.* In the test, Sally and Hector start as a couple. Bad outcomes are visible as an output drop, a negative digest entry, or a colonist skipping their job. The test varies starting traits across several setup configurations.
+**Settled earlier open questions:**
 
-   Proposed method for the spread: build the histogram first, then set the pass lines from what it shows. Starting lines: no bucket above 50%, at least 3 buckets above 10%, "nothing happened" below 25%. Also require the buckets to shift when the setup changes.
+- Bucket rules for (a) exist in `spike_stage3.py`.
+- A run ends at the barn or when the colony perishes, typically 30–40 days in.
+- Traits work through pressures, with scars as the feud rule.
+- The food store and its buffer are settled.
+- Crews are 4 persistent sites, and moving someone costs nothing.
+- Players can see site debuffs and mood lines; preferences are hidden.
 
-   Still open: the exact rules for each story bucket.
-2. **Run shape:** How many days is a run? By roughly which day should a named outcome be visible?
-3. **Feedback speed:** How many in-game days after a move should the player see a sign in the digest? Should the headless runner check that number? Should every move produce a reaction line the next morning?
-4. **Player goal and reveal:** What is the player told to aim for? Does an end-of-run screen reveal traits and causes?
-5. **Visibility:** Which of these does the player see: morale (as a word?), crew goals, crew difficulty, starting couples, job preferences?
-6. **Crew rules:** What are the crew size limits? Can a colonist be idle? What makes fishing necessary when farming is comfortable? Does moving someone cost anything?
-7. **Trait wiring:** Direct trait reads, or a few shared pressures? One per-pair memory model, or global drift plus separate modifiers? Is compatibility the same in both directions, and can it ever change?
-8. **Feuds:** Is "feud-worthy" a fixed list of incident types or a threshold? Does it stop healing for good, or just slow it down a lot?
-9. **Loop damping:** Is there a food store? Will you build the three loops in stages with switches in the simulator?
-10. **Off-shift contact:** Do colonists on different crews ever interact?
-11. **Profile quotes:** Do they update as traits drift? How is "strongest trait" chosen, and how do you stop it flipping back and forth between two close traits?
-12. **Reproducibility:** Must a seed reproduce the same story across content edits, or only within one content version? Across web and React Native, or on one engine only?
-13. **Saves:** Is save and resume in the slice?
-14. **Content tone:** How are gender and sexuality modelled in compatibility? What tone will the text use for affairs and harassment?
-15. **Build vs. reuse:** Is adopting a social-simulation library acceptable, or is hand-building the core part of the fun?
-16. **First UI:** Is a terminal text interface acceptable as the first front end before the React web UI?
+**Open questions to carry into `/egm-draft`:**
 
-**Staging toward `/egm-draft`:** First settle open questions 1, 3, 6 and 7. They decide whether (a) can be measured, whether (b) can be learned, and how the data model is shaped. Carry the rest into the draft as open questions.
+1. **Story gaps:** harassment and rejected flirts are rare (0–5%). The gentle cast's flirting that never turns into anything needs a "flirtation" bucket. Runs end around day 30–40, which is short for an affair to be discovered and end in a breakup.
+2. **Mood lines:** what exact rules decide which job or person a mood line names, and when does it change?
+3. **Digest wording** and the tone for affairs and harassment.
+4. **Player goal and end screen:** is the score shown? Is there an end-of-run reveal of traits and causes?
+5. **Reproducibility scope:** within one content version only, or across content edits? Web only, or React Native too?
+6. **Saves:** is save and resume in the slice?
+7. **Build vs. reuse** of a social-simulation library.
+8. **First UI:** a terminal text interface before the React web UI?
+9. **Tuning numbers:** every rate in Analyses 15–21 is a first guess checked only in the Python models. The TypeScript core should re-check them with the same targets.
