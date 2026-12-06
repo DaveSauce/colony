@@ -280,4 +280,130 @@ Each stage is finished only when its runner check passes against the Python mode
 *   An eslint import rule stops `src/core` from importing React, the DOM, Node modules, `src/web` or `src/runner`. `npm test` runs lint first, so the rule cannot be skipped by accident.
 *   A determinism test runs the same seed and orders twice and compares the event logs.
 
+## Alternatives Considered
+
+### Architecture
+
+#### Alternative A: Mutable state plus an event log
+
+One state object is changed in place, phase by phase, in a fixed order, and every change is also recorded as an event.
+
+*   **Pros:** the simplest to write. It is the closest to the Python models, so porting their numbers is direct.
+*   **Cons:** later rules see changes made earlier the same day, so results depend on loop and phase order. Colonists processed first can gain an advantage. Every new rule can interact with every earlier one through order, and those interactions are only found by testing.
+*   **Reason for rejection:** Rejected by author. Fairness between colonists, and keeping the code maintainable as rules are added, matter more than the extra code a frozen-state step needs.
+
+#### Alternative B: Event-sourced simulation
+
+The only stored truth is the seed, the cast and the player's command list. Every view is computed by replaying from those.
+
+*   **Pros:** perfect replay. Saves are tiny. The digest, the labeler and the state can never disagree.
+*   **Cons:** the most machinery. Long runs need snapshots. Any rule change invalidates old saves and recorded runs.
+*   **Reason for rejection:** Rejected by author. The pure step function already gives replay from seed plus orders, and saves are an open question rather than a goal.
+
+#### Alternative C: All content as JSON with an effect vocabulary
+
+Traits, incidents, rates and text all live in JSON. Incident effects are written in a small fixed vocabulary.
+
+*   **Pros:** content can be edited without touching code, and the content files can be hashed to stamp each run.
+*   **Cons:** anything the vocabulary cannot express needs engine changes, and the vocabulary tends to grow into a home-made programming language.
+*   **Reason for rejection:** Rejected by author. Rules such as jealousy need real logic (partners, shared sites, past flirts), and the hybrid keeps that logic in typed code.
+
+#### Alternative D: All content as TypeScript modules
+
+Content is typed objects in `.ts` files, with small functions where formulas are needed.
+
+*   **Pros:** the compiler catches typos as you type. There is no vocabulary to design, and it is easy to edit with AI help.
+*   **Cons:** a stray function in content can hide logic or randomness outside the seeded streams. Tuning numbers can't be swept by the runner without code edits.
+*   **Reason for rejection:** Rejected by author. The hybrid keeps tunable numbers in data the runner can sweep.
+
+#### Alternative E: A workspace monorepo
+
+npm workspaces with separate `core`, `content`, `runner` and `web` packages.
+
+*   **Pros:** the boundary is structural, because `core` cannot resolve React. A later React Native app just adds a package.
+*   **Cons:** more configuration up front, and cross-package wiring that breaks in confusing ways.
+*   **Reason for rejection:** Rejected by author. For a weekend project, setup time costs more than the extra safety. The lint rule enforced by `npm test` covers the boundary.
+
+#### Alternative F: One package with a separate TypeScript project for the core
+
+Like the chosen layout, but `src/core` has its own tsconfig with no DOM or Node types.
+
+*   **Pros:** the compiler rejects `document`, `window` and `fs` inside the core.
+*   **Cons:** it still needs the lint rule to stop React imports, and adds tsconfig fiddling.
+*   **Reason for rejection:** Rejected by author. The lint rule alone covers both cases. This option can still be added later if browser globals leak into the core.
+
+#### Alternative G: The web UI from the start
+
+*   **Pros:** you play the real thing from the beginning, and UI problems show up early.
+*   **Cons:** screens are rebuilt as each core stage adds state, and weekend time goes to layout before the rules have settled.
+*   **Reason for rejection:** Rejected by author. The UI is built once, against a core that already passes its checks.
+
+#### Alternative H: A terminal interface first, then the web UI
+
+*   **Pros:** playable within days, and criterion (b) can be playtested early.
+*   **Cons:** two front ends to maintain, and the risk that the terminal version quietly becomes the game.
+*   **Reason for rejection:** Rejected by author. The runner's single-seed log covers early playtesting, and the web UI is the spike's final stage.
+
+### Game design (from the brainstorm)
+
+#### Alternative I: Hidden pairwise compatibility as the main driver of relationships
+
+*   **Pros:** a simple model, where each pair has a fixed hidden chemistry.
+*   **Cons:** it duplicates what traits already do, and it is invisible to every lever the player has.
+*   **Reason for rejection:** Rejected by author (2026-12-04). Type-match attraction and everyday friction between crew-mates replace it.
+
+#### Alternative J: Attraction that builds with time together
+
+*   **Pros:** colonists' feelings would grow in response to the crews the player sets.
+*   **Cons:** everyone who works together would become attracted.
+*   **Reason for rejection:** Rejected by author. Attraction is a fixed type match (types 1–4, about 25%, no genders).
+
+#### Alternative K: A short trait list, or Grit and Diligence merged
+
+*   **Pros:** less tuning.
+*   **Cons:** less variety, and no tough-but-lazy characters.
+*   **Reason for rejection:** Rejected by author. The trait list is the fun part, so the design makes traits cheap to add instead.
+
+#### Alternative L: Telling the player causes, showing job preferences, or reporting skipped shifts
+
+*   **Pros:** an easier game to read.
+*   **Cons:** it removes the "who, not why" discovery the spike is meant to test, and floods the digest.
+*   **Reason for rejection:** Rejected by author. Only *who* is shown. Preferences come out through complaints and disobedience, and the digest reports significant events only.
+
+#### Alternative M: Sharing food evenly
+
+*   **Pros:** fair and simple.
+*   **Cons:** an evenly fed colony on half output can never recover, because the best half-output catch is 21 food against a need of 24 (Analysis 13).
+*   **Reason for rejection:** Rejected after modelling. Character-driven rationing with a minimum of 1 food and the player's starvation rule replaces it.
+
+#### Alternative N: Milder storms (5% per day, half catch)
+
+*   **Pros:** fewer sudden collapses.
+*   **Cons:** in the models they removed every decision.
+*   **Reason for rejection:** Rejected after modelling. Storms are capped at 2 days instead (Analysis 15).
+
+#### Alternative O: One fishing crew and one wood crew
+
+*   **Pros:** fewer sites to manage.
+*   **Cons:** separating colonists did nothing, because everyone in a job worked together.
+*   **Reason for rejection:** Replaced by author with four sites and persistent crews (Analysis 19).
+
+#### Alternative P: Extra visible drama for skilled players (off-shift grudges, reputations)
+
+*   **Pros:** more story in well-run colonies.
+*   **Cons:** good management stops being rewarded with calm.
+*   **Reason for rejection:** Rejected by author. Calm, productive workers are the reward for good management.
+
+#### Alternative Q: Starting food of 96, or 144 and up
+
+*   **Pros:** 96 is harder; 144 is gentler.
+*   **Cons:** at 96, well-played colonies die 10–13% of the time. At 144 and above, good play barely beats doing nothing.
+*   **Reason for rejection:** Rejected after modelling. 120 was chosen (Analysis 21).
+
+#### Alternative R: A slice with only the three triangle characters
+
+*   **Pros:** the smallest possible cast.
+*   **Cons:** there is no one to swap in, and no other dynamics on other sites.
+*   **Reason for rejection:** Rejected by author. The spike has 8 colonists.
+
 *Drafted with EGM*
