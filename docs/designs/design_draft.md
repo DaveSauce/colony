@@ -73,7 +73,9 @@ The spike exists to show, with a playable build and a measurable test, that each
     *   Couples, flirts, affairs, harassment, jealousy and breakups.
 5.  **"Who, never why" information:**
     *   **Visible:** each site's productivity debuff; a morning digest of significant events (fights, harassment, discovered affairs, breakups, new couples); each colonist's mood and a line in their own words that can name a job or a person.
-    *   **Hidden:** traits, job preferences, attraction and pressure values. No player-facing text names a trait.
+    *   **Hidden:** traits, job preferences, attraction and pressure values. No player-facing text names a trait, until the end-of-run reveal.
+    *   **End of run:** the score with its breakdown, then a full reveal of every colonist's traits, job preference and attraction type, and a timeline of significant incidents with their causes.
+13. **Save and resume.** A run can be saved in the browser and resumed. It can also be exported as a small file that the headless runner can replay.
 
 **Measurable success criteria.** The headless runner checks these, with the triangle scenario where relevant. The triangle: Sally and Hector start as a couple on a fishing site, Rachel joins them, and Hector is attracted to both women.
 
@@ -83,7 +85,7 @@ The spike exists to show, with a playable build and a measurable test, that each
     *   "content" holds less than 25%.
 
     The buckets are content, everyday friction, jealousy, affair, harassment, rejected flirt, and other.
-7.  **(b) Who, not why.** A playtester can say which colonists are in conflict, and that it is costing output, from the site debuffs, digest and mood lines alone. They cannot name the trait causing it. Checked by playtesting, plus an automated check that no player-facing text contains a trait name.
+7.  **(b) Who, not why.** A playtester can say which colonists are in conflict, and that it is costing output, from the site debuffs, digest and mood lines alone. They cannot name the trait causing it. Checked by playtesting, plus an automated check that no player-facing text during play contains a trait name. The end-of-run reveal is exempt by design.
 8.  **(c) The levers matter.** *(Supported by the models; not yet formally accepted by the author.)*
     *   With a random cast, a scripted "detective" player perishes in 5–10% of runs.
     *   A player who never reorganizes perishes clearly more often.
@@ -122,18 +124,14 @@ The spike exists to show, with a playable build and a measurable test, that each
 
 ## Open Questions
 
-*   **Save and resume:** is it in the spike? If it is, the save format needs a version number from day one.
-*   **Build or reuse the social simulation:** hand-build it, or adopt a library such as Ensemble Engine?
-*   **End screen:** is the score shown? Does the end of a run reveal traits and causes?
-*   **Mood lines:** what rules decide which job or person a mood line names, and when it changes?
 *   **Digest:** wording, and the tone for affairs and harassment.
 *   **Story gaps:**
     *   harassment and rejected flirts are rare (0–5% of triangle runs);
     *   the gentle cast's flirting that never turns into anything has no bucket of its own;
     *   runs end about 30–40 days in, which is short for an affair to be discovered and end in a breakup.
-*   **Reproducibility scope:** the same seed must give the same run within one version of the rules. Should it also survive changes to content? Should it hold across JavaScript engines (web now, React Native later)?
-*   **Pacing:** pure emergence, or a "director" that nudges incident rates when the colony has been quiet or chaotic for too long?
-*   **Advisor:** is the digest always truthful? Reviewers suggest it should be for the spike.
+*   **Pacing:** the spike ships with pure emergence. Should a later build add a "director" that nudges incident rates when the colony has been quiet or chaotic for too long?
+*   **Advisor:** the spike's digest is always truthful. Should a later advisor sometimes misread events?
+*   **Untested numbers:** rationing resentment has no tuned value in the Python models. Its first guess is set in stage 2 and tuned there.
 
 ## Critical User Journeys (CUJs)
 
@@ -141,7 +139,7 @@ The spike exists to show, with a playable build and a measurable test, that each
 
 *   **Given**: the player opens the web app. The 8 named colonists are placed on the four sites, with 120 food and no wood.
 *   **When**: the player sets rest days and the starvation rule, adjusts crews when food runs low or a site shows a debuff, and advances day by day.
-*   **Then**: the run ends when 100 wood is reached (the barn is built) or the colony perishes. The player sees the score.
+*   **Then**: the run ends when 100 wood is reached (the barn is built) or the colony perishes. The player sees the score, then the full reveal of traits and causes. The player can save and resume at any point along the way.
 
 ### CUJ 2: Find the trouble-maker
 
@@ -246,6 +244,32 @@ The UI never reads `State` directly. A single function, `playerView(state)`, ret
 
 Traits, job preferences, attraction types and pressure values are not in its return type. An automated test renders every text template and fails if any contains a trait name or a pressure name. This checks success criterion (b) mechanically.
 
+When the run ends, a second function, `revealView(state, log)`, feeds the end screen with:
+
+*   the score breakdown;
+*   every colonist's traits, job preference and attraction type;
+*   a timeline of significant incidents with their causes, taken from the event log.
+
+It is the only player-facing code allowed to read hidden fields. The trait-name test covers every other template.
+
+**Mood lines (strongest pressure wins).** Each colonist's line comes from their largest pressure that is above its floor (`tuning.json`, `mood-line`):
+
+*   **strain:** names the current job if it is disliked ("I'm sick of fishing"), otherwise tiredness (no rest for more than 6 days) or hunger;
+*   **grievance:** names the colonist it is aimed at;
+*   **bond:** names the friend or partner.
+
+If no pressure is above its floor, the line is neutral. The chosen line is kept until the top pressure changes (kind or target) or the colonist is part of a significant event. Ties are broken by pressure kind (grievance, then strain, then bond), then by the target's ID, so no randomness is used.
+
+### Saves and reproducibility
+
+A save holds the seed, the scenario, the orders for every day so far, a snapshot of the current state, and two version stamps: a content hash of the JSON files, and a rules version (`RULES_VERSION`, raised by hand whenever rule code changes behaviour).
+
+*   **Versions match:** the snapshot loads directly. A background check then replays the orders and compares the result with the snapshot. A mismatch is logged as a determinism bug.
+*   **Versions differ:** the snapshot is discarded and the player chooses *replay under the new rules* or *discard*. A replay rebuilds the run from the seed and orders. The screen warns that the story may change.
+*   **Export:** a run (seed, scenario, orders, versions) downloads as a JSON file. `npm run sim -- replay <file>` reproduces it in the runner with the full event log.
+
+The same seed must reproduce the same run within one content and rules version. To keep that true across JavaScript engines (web now, React Native later), the core uses only `+ − × ÷`, `Math.min`, `Math.max`, `Math.floor`, `Math.round`, `Math.abs` and `Math.sqrt`. The results of those are exactly defined in every engine. The lint rule forbids other `Math` functions in `src/core`.
+
 ### Event log and the developer "why" view
 
 Every delta and incident is logged with its rule ID, the colonists involved, and the values that crossed a threshold. The developer view (a separate page, kept out of the player's build) and the runner's single-seed log both read from this log. "Why did Hector and Rachel fight on day 14?" is then answered by filtering the log.
@@ -273,7 +297,7 @@ Each stage is finished only when its runner check passes against the Python mode
 | 1 | Strain, rest, job preference, Surly, skip work, disobey | Strain changes output and perish rate as in `spike_strain.py` |
 | 2 | Grievance, bond, friction, fights, scars, favours, site debuff | Fights occur; separating crews clears the debuff (`spike_sites.py`) |
 | 3 | Attraction, flirts, couples, affairs, jealousy, harassment, breakups | Triangle bucket spread passes criterion (a) |
-| 4 | Web UI: site board, digest, profiles, end screen | CUJs 1–3 playable; trait-name text test passes |
+| 4 | Web UI: site board, orders, digest, profiles, end screen with reveal, saves, export, developer "why" view | CUJs 1–3 playable; trait-name text test passes; save round-trip test passes |
 
 ### Guard rails
 
@@ -405,5 +429,618 @@ Like the chosen layout, but `src/core` has its own tsconfig with no DOM or Node 
 *   **Pros:** the smallest possible cast.
 *   **Cons:** there is no one to swap in, and no other dynamics on other sites.
 *   **Reason for rejection:** Rejected by author. The spike has 8 colonists.
+
+#### Alternative S: Adopt Ensemble Engine for the social simulation
+
+*   **Pros:** a proven model of social actions (from Prom Week's "Comme il Faut"), with authoring tools.
+*   **Cons:** its volition and social-exchange model doesn't match pressures and breaking points, so the tuned numbers wouldn't carry over. It isn't built around seeded random streams or a frozen morning state, and its maintenance status is unverified.
+*   **Reason for rejection:** Rejected by author for the spike. The social simulation is hand-built, and Ensemble Engine is reviewed again after the barn spike (see Future Improvements).
+
+## Non-Functional Requirements
+
+*   **Performance:**
+    *   one simulated day should take under 1 ms;
+    *   a 400-seed runner sweep (about 40 days each) should finish in under 10 seconds on a laptop, in one thread;
+    *   no worker threads are needed in the spike.
+*   **Determinism:** see "Saves and reproducibility". Determinism is a correctness requirement, enforced by tests and lint rules.
+*   **Security and privacy:** none. The game makes no network calls and has no accounts. Saves stay in the player's own browser.
+*   **Rollout:** none. It is a local web build and a command-line tool. Saves from older versions are refused or replayed, never migrated.
+
+## Additional Resources
+
+*   [concepts_brief.md](concepts_brief.md), the brainstorm brief, especially Analyses 10–21.
+*   The Python models in this folder: [spike_econ_sketch.py](spike_econ_sketch.py), [spike_econ_score.py](spike_econ_score.py), [spike_econ_recovery.py](spike_econ_recovery.py), [spike_econ_rationing.py](spike_econ_rationing.py), [spike_strain.py](spike_strain.py), [spike_grievance.py](spike_grievance.py), [spike_sites.py](spike_sites.py), [spike_stage3.py](spike_stage3.py), [spike_tune.py](spike_tune.py). Port from `spike_stage3.py`, which holds the latest constants. Note that its default `start=96` is older than the tuned 120.
+*   [../brainstorm-input.md](../brainstorm-input.md) and [../paper-notes.md](../paper-notes.md), the original vision notes.
+*   Prior work: RimWorld (mood and social fights), Crusader Kings II and III (traits and opinion decay), Prom Week / Comme il Faut / Ensemble Engine, Talk of the Town.
+
+## Future Improvements
+
+*   **Review Ensemble Engine and Comme il Faut** after the barn spike, once it's clear which social actions the full game needs.
+*   **A pacing director** that nudges incident rates after long quiet or chaotic stretches.
+*   **An untruthful advisor**, whose digest sometimes misreads events.
+*   **Random casts in the player's game,** so the end-of-run reveal doesn't spoil the next run.
+*   **A "flirtation" story bucket**, and longer runs so affairs have time to be discovered.
+*   **Save migration** instead of replay-or-discard.
+*   **Parallel sweeps** (worker threads, Latin-hypercube sampling) once sweeps get slow.
+*   **A React Native front end** sharing `src/core`.
+
+## Detailed Implementation Plan
+
+Paths are relative to the repository root. Everything is created new, apart from this design folder, which is left unchanged. Rule IDs in **bold** are the keys shared between `registerRule` and `tuning.json`. Every number comes from `spike_stage3.py` and Analyses 15–21 unless marked *new guess*.
+
+### Target Files to Create/Modify
+
+#### Project setup
+
+##### 1. `package.json` (Create)
+
+*   **Type / Scope:** build configuration.
+*   **Proposed Changes:**
+    *   Dependencies: `react`, `react-dom`, `zod`.
+    *   Dev dependencies: `typescript`, `vite`, `@vitejs/plugin-react`, `vitest`, `fast-check`, `tsx`, `eslint`, `typescript-eslint`, `@types/react`, `@types/react-dom`, `@types/node`.
+    *   Scripts:
+        *   `dev` runs `vite`;
+        *   `build` runs `tsc -b && vite build`;
+        *   `lint` runs `eslint .`;
+        *   `typecheck` runs `tsc -b --noEmit`;
+        *   `test` runs `npm run lint && npm run typecheck && vitest run`, so lint can't be skipped;
+        *   `sim` runs `tsx src/runner/cli.ts`;
+        *   `check` runs `tsx src/runner/cli.ts check --all`.
+    *   `"type": "module"`.
+
+##### 2. `tsconfig.json` (Create)
+
+*   **Type / Scope:** TypeScript configuration.
+*   **Proposed Changes:** strict mode, `noUncheckedIndexedAccess`, `resolveJsonModule`, target ES2022, `jsx: react-jsx`, and includes `src` and `tests`.
+
+##### 3. `vite.config.ts` (Create)
+
+*   **Type / Scope:** build and test configuration.
+*   **Proposed Changes:**
+    *   the React plugin;
+    *   the Vitest `test` block (Node environment; `tests/**/*.test.ts`);
+    *   a `define` for `__DEV_TOOLS__`, true in dev and false in production builds, so the "why" view is removed from the player's build.
+
+##### 4. `eslint.config.js` (Create)
+
+*   **Type / Scope:** lint configuration, and the guard rails.
+*   **Proposed Changes:** for `src/core/**`:
+    *   `no-restricted-imports` blocks `react*`, `node:*`, `fs`, `path`, and anything under `src/web` or `src/runner`;
+    *   `no-restricted-globals` blocks `window`, `document`, `localStorage`, `process` and `Date`;
+    *   `no-restricted-properties` blocks `Math.random` and every `Math` function except `min`, `max`, `floor`, `round`, `abs` and `sqrt`.
+
+    For `src/runner/**`, it blocks `react*` and `src/web`. For `src/web/**`, it blocks `node:*` and `src/runner`.
+
+##### 5. `index.html` (Create)
+
+*   **Type / Scope:** web entry.
+*   **Proposed Changes:** the root `<div id="app">` and a module script pointing to `src/web/main.tsx`.
+
+##### 6. `.gitignore` (Create)
+
+*   **Type / Scope:** repository hygiene.
+*   **Proposed Changes:** ignores `node_modules/`, `dist/` and `runs/` (the runner's output).
+
+##### 7. `README.md` (Create)
+
+*   **Type / Scope:** documentation.
+*   **Proposed Changes:** what Colony is (one paragraph, linking to this design), and how to `npm install`, `npm run dev`, `npm test`, `npm run sim` and `npm run check`. It also states the core's rules: no UI or platform code, and no clock or `Math.random`.
+
+##### 8. `docs/content-guide.md` (Create)
+
+*   **Type / Scope:** documentation.
+*   **Proposed Changes:** how to add a trait (a row in `traits.json`), how to add a rule (a file in `src/core/rules`, a `registerRule` call, and a `tuning.json` block with the same ID), which phase to choose, how to return deltas, how to sweep a number with the runner, and how to read the "why" view. This serves engineering goal 11.
+
+#### Simulation core (`src/core`)
+
+##### 9. `src/core/types.ts` (Create)
+
+*   **Type / Scope:** TypeScript types only.
+*   **Proposed Changes:**
+    *   `State`:
+        *   `day`, `food`, `wood`;
+        *   `weather { stormDaysLeft }`;
+        *   `starvationRule: "workers-first" | "hungriest-first"`;
+        *   `colonists: Colonist[]` (sorted by ID);
+        *   `pairs: Record<PairKey, Pair>`;
+        *   `couples: [Id, Id][]`;
+        *   `affairs: { a, b, since, discovered }[]`;
+        *   `today: DayScratch`, which is cleared each day (who attended, output per site, rations, events that happened);
+        *   `ended: null | "barn" | "perished"`.
+    *   `Colonist`:
+        *   `id`, `name`;
+        *   `traits: Record<TraitId, number>`;
+        *   `prefers: JobId`, `type: 1..4`, `likesType: 1..4`;
+        *   `site: SiteId`, `restDay: 0..6`;
+        *   `strain`, `daysSinceRest`;
+        *   `hunger { shortStreak, fullStreak, noFoodStreak, starvingDays, status: "normal" | "half" | "disabled" }`;
+        *   `benchedOn: number | null`;
+        *   `mood { kind, target }`.
+    *   `Pair`, one-way for each ordered pair: `grievance`, `bond` (kept equal in both directions by its rules), `scar`, `flirts`, `rejections`.
+    *   `Orders`: `{ sites?: Record<Id, SiteId>, restDays?: Record<Id, 0..6>, starvationRule? }`.
+    *   `Delta`, a union:
+        *   `add` (a path, an amount);
+        *   `set` (a path, a value);
+        *   `claim` (an exclusive group, a key, a priority, a value).
+
+        Each delta carries `rule` and `cause` (a record of the values used).
+    *   `Event`: `{ day, type, actors, rule, cause, significant }`.
+    *   `Phase`: `"orders" | "attendance" | "work" | "rationing" | "hunger" | "pressures" | "incidents" | "wrapup"`.
+
+##### 10. `src/core/rng.ts` (Create)
+
+*   **Type / Scope:** deterministic randomness.
+*   **Proposed Changes:**
+    *   `rand(seed, stream, day, ruleId, a = -1, b = -1) → number in [0, 1)`.
+    *   The keys are combined with FNV-1a over the stream and rule ID strings, then mixed with the integers through the murmur3 32-bit finalizer. The result is divided by 2³².
+    *   `randInt(lo, hi, …keys)` and `stochasticRound(x, …keys)`, which ports `sr()`.
+    *   Streams: `cast`, `weather`, `fish`, `social`, `player`.
+
+##### 11. `src/core/content.ts` (Create)
+
+*   **Type / Scope:** content loading.
+*   **Proposed Changes:**
+    *   A zod schema for each JSON file.
+    *   `loadContent(raw) → Content`, which throws a readable error naming the file and field.
+    *   `contentVersion(raw)`: an FNV-1a hash of the files' canonical JSON.
+    *   `withOverrides(content, { "rule.key": value })`, used by the runner's sweeps.
+
+##### 12. `src/core/registry.ts` (Create)
+
+*   **Type / Scope:** the rule registry.
+*   **Proposed Changes:**
+    *   `registerRule(id, phase, fn)`, where `fn(morning: Morning, self: Colonist, tune) → Delta[]`.
+    *   `registerColonyRule(id, phase, fn)` for rules that aren't per colonist (weather, rationing, wrap-up).
+    *   `rulesFor(phase)` returns the rules in registration order. The order doesn't matter, and the shuffle test checks that.
+    *   `checkRegistry(content)` throws if a rule ID has no tuning block, or a tuning block has no rule. A rule with no tunable numbers uses an empty block `{}`.
+    *   `RULES_VERSION`, a constant.
+
+##### 13. `src/core/morning.ts` (Create)
+
+*   **Type / Scope:** a read-only view of the frozen state.
+*   **Proposed Changes:**
+    *   `Morning`, a wrapper around a frozen `State` (deep-frozen in tests).
+    *   Helpers: `trait`, `partnerOf`, `sameSite`, `crewOf`, `attracted(a, b)` (true when `a.likesType === b.type`), `mutual`, `bond`, `grievance`, `scar`, `happened(type, a, b)` (today's events from earlier phases), `isSurly`, `isWorking`, `rand(…)`, which binds the seed, day and rule ID.
+    *   Thresholds as functions:
+        *   `surlyAt` = 4 + 2·grit;
+        *   `skipAt` = 6 + 2·dil;
+        *   `disobeyAt` = 8 + 2·dil;
+        *   the grievance ladder: 4, 6, 8, each minus 2·temper, minus 1.5 more if Surly;
+        *   `favourAt` = 6 − 2·warmth.
+
+##### 14. `src/core/merge.ts` (Create)
+
+*   **Type / Scope:** applying deltas.
+*   **Proposed Changes:** `applyDeltas(state, deltas, ranges) → State`.
+    *   `add` deltas to the same path are summed, then clamped by the `ranges` table (pressures 0–10, food and wood ≥ 0).
+    *   Two different `set` values for one path throw an error, which is a design bug.
+    *   `claim` groups are resolved by the highest priority, with ties broken by the lower pair key.
+        *   `partner`: priority is the mutual bond.
+        *   `whereabouts`: benched (priority 2) beats disobey (priority 1).
+
+##### 15. `src/core/step.ts` (Create)
+
+*   **Type / Scope:** the day loop.
+*   **Proposed Changes:** `step(state, orders, content, seed) → { state, events }`.
+    *   For each phase in order:
+        1.  freeze the state;
+        2.  run every rule in the phase, for every colonist, sorted by ID;
+        3.  collect the deltas and events;
+        4.  apply the deltas with `applyDeltas`, and append the events to `today`.
+    *   At the end, it clears `today` into the returned events and increments `day`.
+    *   Once `ended` is set, it returns the state unchanged.
+
+##### 16. `src/core/init.ts` (Create)
+
+*   **Type / Scope:** run setup.
+*   **Proposed Changes:** `createRun(scenario, content, seed) → State`. It places the cast from the scenario (named cast, or a supplied random cast), sets their sites and rest days, sets food to 120, and puts the scenario's starting couples and bonds in place.
+
+##### 17. `src/core/score.ts` (Create)
+
+*   **Type / Scope:** scoring.
+*   **Proposed Changes:** `score(state) → { total, days, leftoverDays, fedCalm, parts }`. The score is −2 per day, +5 per full 24 food left, and +10 per colonist who ends fed and not Surly. It is 0 if the colony perished.
+
+##### 18. `src/core/playerView.ts` (Create)
+
+*   **Type / Scope:** the player projection.
+*   **Proposed Changes:** `playerView(state, content) → PlayerView`. It contains:
+    *   `day`, `food`, `wood`, `storm`;
+    *   `sites[]`, each with its crew names and `debuffPct`;
+    *   `digest[]` (rendered text);
+    *   `colonists[]`, each with `name`, `site`, `restDay`, `moodWord`, `moodLine`, `status` ("working" / "resting" / "away" / "disabled");
+    *   `starvationRule`.
+
+    The type has no field that could carry traits or pressures.
+
+##### 19. `src/core/revealView.ts` (Create)
+
+*   **Type / Scope:** the end-of-run projection.
+*   **Proposed Changes:** `revealView(state, events, content)`. Only valid when `ended` is set, otherwise it throws. It returns the score parts, each colonist's traits (using `traits.json` labels), job preference and attraction type, and a timeline of significant events with their `cause`, rendered from `text.json` reveal templates.
+
+##### 20. `src/core/moodLine.ts` (Create)
+
+*   **Type / Scope:** mood selection.
+*   **Proposed Changes:** `pickMood(morning, self, tune) → { kind, target, word }`, following the "strongest pressure wins" rule in the Technical Plan.
+    *   Floors (*new guess*): strain 3, grievance 2, bond 4.
+    *   Mood words: Content, Tired, Hungry, Surly, Sore (grievance), Fond (bond), Heartbroken (a breakup in the last 7 days).
+
+    It is registered as the wrap-up rule **mood-line**.
+
+##### 21. `src/core/digest.ts` (Create)
+
+*   **Type / Scope:** the morning digest.
+*   **Proposed Changes:**
+    *   `digest(events, content) → string[]` renders significant events only: fight, harassment, affair discovered, breakup, new couple, storm start, colonist disabled, colonist recovered, barn built.
+    *   It picks between template variants with `rand(seed, "social", day, "digest", eventIndex)`.
+    *   There are at most 6 lines a day, chosen by a fixed priority order.
+
+##### 22. `src/core/replay.ts` (Create)
+
+*   **Type / Scope:** replay.
+*   **Proposed Changes:** `replay({ seed, scenario, orders: Orders[] }, content) → { state, events[] }`. It calls `createRun`, then `step` once per day. The runner and saves both use it.
+
+##### 23. `src/core/save.ts` (Create)
+
+*   **Type / Scope:** the save format (storage itself is in `src/web`).
+*   **Proposed Changes:**
+    *   `SaveFile` zod schema: `{ format: 1, contentVersion, rulesVersion, seed, scenario, orders[], snapshot }`.
+    *   `makeSave(...)`.
+    *   `openSave(file, content) → { kind: "exact", state } | { kind: "stale" }`.
+    *   `verifySave(file, content) → boolean`, which replays and compares deeply.
+    *   `exportRun(file)`, which drops the snapshot.
+
+##### 24. `src/core/rules/index.ts` (Create)
+
+*   **Type / Scope:** rule registration.
+*   **Proposed Changes:** imports every rule file, so the registry is complete. `checkRegistry` runs after it.
+
+##### 25. `src/core/rules/orders.ts` (Create)
+
+*   **Type / Scope:** the orders phase.
+*   **Proposed Changes:**
+    *   **apply-orders** sets sites, rest days and the starvation rule from `Orders`.
+    *   **storm**: with no storm running, a 10% chance (weather stream) starts a storm lasting 1–2 days. While a storm runs, it counts down.
+
+##### 26. `src/core/rules/attendance.ts` (Create)
+
+*   **Type / Scope:** the attendance phase.
+*   **Proposed Changes:**
+    *   **rest-day**: it is the colonist's rest day.
+    *   **benched**: the colonist fought yesterday (a `whereabouts` claim with priority 2).
+    *   **disabled-absent**.
+    *   **skip-work**: strain ≥ `skipAt`, then a 30% chance.
+    *   **disobey**: strain ≥ `disobeyAt`. The colonist works their preferred job at the first site of that job (claim priority 1), and their output counts.
+
+##### 27. `src/core/rules/work.ts` (Create)
+
+*   **Type / Scope:** the work phase.
+*   **Proposed Changes:**
+    *   **fish-catch**: 3–7 per fisher present (fish stream), 0 during a storm.
+    *   **wood-cut**: 2 per worker present.
+    *   Output modifiers:
+        *   **hunger-output**: ×0.5 when status is half;
+        *   **surly-output**: ×0.75;
+        *   **social-output**: a cold shoulder, an argument or a fight in the crew that morning cuts the site's output (values from `spike_sites.py`).
+    *   **site-debuff** records each site's `debuffPct` as (output without social penalties − actual output) ÷ output without social penalties.
+
+##### 28. `src/core/rules/rationing.ts` (Create)
+
+*   **Type / Scope:** the rationing phase.
+*   **Proposed Changes:** **ration** is a single colony rule.
+    1.  Colonists with Greed > 0.7 who are not disabled take 3 each, in order of Greed (highest first, ties by ID).
+    2.  Everyone else gets 1.
+    3.  The remainder tops people up to 3, following the starvation rule: workers first, then by ID; or hungriest first, by `shortStreak` then ID.
+
+    It records each ration in `today`.
+
+##### 29. `src/core/rules/hunger.ts` (Create)
+
+*   **Type / Scope:** the hunger phase.
+*   **Proposed Changes:** **hunger-state** updates the streaks:
+    *   a colonist goes to half output after 2 short days in a row;
+    *   they return to normal after 2 full days in a row;
+    *   they are disabled after 7 starving days, or after 2 days in a row with no food;
+    *   a disabled colonist returns at half output after 2 full days.
+
+##### 30. `src/core/rules/strain.ts` (Create)
+
+*   **Type / Scope:** the pressures phase.
+*   **Proposed Changes:**
+    *   **strain-hunger**: +2 × (1.5 − grit) on a short day.
+    *   **strain-no-rest**: +1.5 × (1.5 − grit) after 6 days without rest.
+    *   **strain-disliked-job**: +1.0 × (1.5 − dil).
+    *   **strain-fade**: −0.5 on a fed day, −2 on a rest day.
+    *   **couple-apart**: +0.3 when partners work at different sites.
+
+##### 31. `src/core/rules/grievance.ts` (Create)
+
+*   **Type / Scope:** the pressures phase.
+*   **Proposed Changes:** each gain is scaled by (0.5 + temper) × (1 − bond/20).
+    *   **grievance-hungry**: +0.3 × (1 + greed) toward fed crew-mates on a short day.
+    *   **grievance-cover**: +1.0 toward a crew-mate who skipped work.
+    *   **friction**: a 25% chance per crew pair per day of +1.0 (social stream).
+    *   **surly-crewmate**: +0.3 toward a Surly crew-mate.
+    *   **rationing-resentment** (*new guess*):
+        *   +0.5 toward each greedy colonist who took a full ration while this colonist got less than 3;
+        *   under workers-first, +0.25 toward each fully fed worker while this colonist got less than 3.
+    *   **grievance-fade**: −(0.05 + 0.15 × forgive) a day, never below `scar`.
+
+##### 32. `src/core/rules/bond.ts` (Create)
+
+*   **Type / Scope:** the pressures phase.
+*   **Proposed Changes:**
+    *   **bond-crew**: +0.15 × (0.5 + warmth) per crew-mate a day.
+    *   **bond-good-catch**: +0.2 for each crew pair on a site whose output is at or above its normal level.
+    *   **bond-shared-rest**: +0.3 for colonists who rest on the same day.
+
+##### 33. `src/core/rules/jealousy.ts` (Create)
+
+*   **Type / Scope:** the pressures phase.
+*   **Proposed Changes:** **jealous-of-rival**, as in the Decision 2 example. When the partner shares a site with someone they are attracted to, and the two have bond ≥ 4 or flirted today, grievance toward that rival rises by 0.4 × jealousy × (0.5 + temper).
+
+##### 34. `src/core/rules/incidents.ts` (Create)
+
+*   **Type / Scope:** the incidents phase.
+*   **Proposed Changes:** for each ordered pair, from morning grievance:
+    *   **cold-shoulder** at ≥ 4;
+    *   **argue** at ≥ 6;
+    *   **fight** at ≥ 8, which benches both colonists tomorrow, sets the scar to 3 in both directions, and is significant.
+
+    Each threshold drops by 2·temper, and by 1.5 more if the colonist is Surly. There is no daily cap: every pair that crosses fights. Then:
+    *   **favour**: at bond ≥ `favourAt`, a crew-mate who skipped is covered, the cover grievance is cancelled, and bond rises by 1.0.
+
+##### 35. `src/core/rules/attraction.ts` (Create)
+
+*   **Type / Scope:** the incidents phase.
+*   **Proposed Changes:**
+    *   **flirt**: when attracted, sharing a site and bond ≥ 4, there is a 20% chance a day. It is multiplied by infidelity if the flirter is partnered, and by (1 − morality) if the target is.
+    *   **flirt-response**: if the attraction is mutual, bond rises. If not, `rejections` rises.
+    *   **harassment**: a second rejection with morality < 0.3. It adds grievance and is significant.
+    *   **couple-form**: mutual attraction, bond ≥ 6, both unpartnered. It is a `partner` claim.
+    *   **affair**: a partnered colonist and their mutual flirt partner reach bond ≥ 6.
+    *   **affair-discovery**: 5% a day, or 20% if the partner shares a site with the affair. It sets a scar and is significant.
+    *   **breakup**: after a discovery, a check against the wronged partner's forgiveness. It is significant.
+
+##### 36. `src/core/rules/wrapup.ts` (Create)
+
+*   **Type / Scope:** the wrap-up phase.
+*   **Proposed Changes:**
+    *   **barn**: wood ≥ 100 ends the run with `"barn"`.
+    *   **perish**: every colonist disabled ends it with `"perished"`.
+    *   **eat** subtracts the rationed food.
+    *   **mood-line** (see file 20).
+
+#### Content (`src/content`)
+
+##### 37. `src/content/traits.json` (Create)
+
+*   **Type / Scope:** data.
+*   **Proposed Changes:** nine rows (Grit, Diligence, Greed, Temper, Forgiveness, Warmth, Jealousy, Infidelity, Morality), each with `id`, `label`, `range [0, 1]` and `hint`. The hints are used only by the reveal.
+
+##### 38. `src/content/tuning.json` (Create)
+
+*   **Type / Scope:** data.
+*   **Proposed Changes:**
+    *   One block per rule ID in files 25–36, holding the constants listed there.
+    *   Global blocks: `economy` (need 3, start food 120, barn 100) and `mood-line` (floors).
+    *   `ranges`, the clamp table.
+
+##### 39. `src/content/jobs.json` and `src/content/sites.json` (Create)
+
+*   **Type / Scope:** data.
+*   **Proposed Changes:**
+    *   Jobs: `fish`, `wood`.
+    *   Sites: `fish1`, `fish2`, `wood1`, `wood2`, each with a display name and its job.
+
+##### 40. `src/content/cast.json` (Create)
+
+*   **Type / Scope:** data.
+*   **Proposed Changes:** 8 named colonists, including Sally, Hector and Rachel, each with traits, preferred job, `type`, `likesType` and a profile quote. The values are copied from the "named" cast in `spike_stage3.py`, so the runner's triangle results match.
+
+##### 41. `src/content/scenarios.json` (Create)
+
+*   **Type / Scope:** data.
+*   **Proposed Changes:**
+    *   `default`: the named cast spread over four sites, with no couples.
+    *   `triangle`: Sally and Hector are a couple on `fish1`, Rachel joins them, Hector is attracted to both, and Rachel's attraction to him is set by the scenario.
+
+##### 42. `src/content/text.json` (Create)
+
+*   **Type / Scope:** data.
+*   **Proposed Changes:** digest templates (2–4 variants per event type), mood-line templates for each kind (strain-job, strain-tired, strain-hungry, grievance, bond, neutral), and reveal templates. Placeholders are `{name}`, `{target}` and `{job}`. No template may contain a trait or pressure name except the reveal templates.
+
+##### 43. `src/content/index.ts` (Create)
+
+*   **Type / Scope:** a loader.
+*   **Proposed Changes:** imports the JSON files and returns `loadContent(...)`. It runs in both the web build and the runner.
+
+#### Headless runner (`src/runner`)
+
+##### 44. `src/runner/cli.ts` (Create)
+
+*   **Type / Scope:** a command-line tool (Node, using `node:util` `parseArgs`).
+*   **Proposed Changes:** these commands:
+    *   `sweep <scenario> --seeds N --player P [--set rule.key=value …] [--cast named|random] [--out runs/x.jsonl]`;
+    *   `log <scenario> --seed S --player P [--why]`;
+    *   `replay <file> [--why]`;
+    *   `check [--stage 0..3 | --all]`.
+
+    The exit code is non-zero if a check fails.
+
+##### 45. `src/runner/players.ts` (Create)
+
+*   **Type / Scope:** scripted players.
+*   **Proposed Changes:** each is `(view: PlayerView, day) → Orders`, so scripted players see only what a human sees.
+    *   `static`: never reorganizes.
+    *   `detective`: ports the Python detective. It splits a crew whose site debuff stays high for 2 days, rests colonists whose mood is Tired or Surly, and moves people to fishing when food drops below 2 days of rations.
+    *   `rush`: all wood, no rest.
+    *   `moveRachel(day)`, for criterion (c).
+
+##### 46. `src/runner/castgen.ts` (Create)
+
+*   **Type / Scope:** random casts (runner only).
+*   **Proposed Changes:** `randomCast(seed)` draws traits uniformly in [0, 1], plus a preferred job, `type` and `likesType`, all from the `cast` stream.
+
+##### 47. `src/runner/labeler.ts` (Create)
+
+*   **Type / Scope:** story labels.
+*   **Proposed Changes:** `label(events) → Bucket` ports `label()` from `spike_stage3.py`. The buckets are content, everyday friction, jealousy, affair, harassment, rejected flirt, and other.
+
+##### 48. `src/runner/report.ts` (Create)
+
+*   **Type / Scope:** output.
+*   **Proposed Changes:** prints a bucket histogram as a text bar chart, the mean and spread of the score, and the perish rate, plus pass or fail against `targets.json`. It also prints the readable day-by-day log for `log` and `replay`: digest lines, plus causes when `--why` is set.
+
+##### 49. `src/runner/targets.json` (Create)
+
+*   **Type / Scope:** data.
+*   **Proposed Changes:** the target range for each stage.
+    *   **Stage 0** (400 seeds, random cast, start 120): detective perish 5–10%, static 10–20%, rush ≥ 60%.
+    *   **Stages 1 and 2:** before stage 1 starts, rerun `spike_strain.py` and `spike_sites.py` at 400 seeds and record their perish rates and fight rates here, with a ±5 percentage-point tolerance.
+    *   **Stage 3:** criterion (a) on the triangle with the static player. Criterion (c) is detective perish 5–10%, static clearly higher, and a changed bucket mix when Rachel is moved by day 5.
+
+#### Web UI (`src/web`)
+
+##### 50. `src/web/main.tsx` and `src/web/App.tsx` (Create)
+
+*   **Type / Scope:** the React entry and layout.
+*   **Proposed Changes:**
+    *   `App` holds `{ state, events, orders[] }` and calls `step` on "Next day".
+    *   Its layout: the digest at the top, the site board in the middle, the orders panel at the side.
+    *   It shows the end screen once `ended` is set.
+    *   It reads only `playerView` and `revealView`, never `State` directly. A lint rule forbids importing `types.ts`'s `State` into components.
+
+##### 51. `src/web/SiteBoard.tsx` (Create)
+
+*   **Type / Scope:** a component.
+*   **Proposed Changes:**
+    *   four site columns showing crew names, the job, and `debuffPct` when it is above 0;
+    *   colonists moved between sites with a select control;
+    *   disabled and resting colonists greyed out.
+
+##### 52. `src/web/OrdersPanel.tsx` (Create)
+
+*   **Type / Scope:** a component.
+*   **Proposed Changes:** a rest-day picker for each colonist, the starvation-rule toggle, food, wood, storm status, and the "Next day" button.
+
+##### 53. `src/web/Digest.tsx` and `src/web/ColonistProfile.tsx` (Create)
+
+*   **Type / Scope:** components.
+*   **Proposed Changes:**
+    *   `Digest` shows today's digest lines.
+    *   `ColonistProfile` is the click-through, showing the name, profile quote, mood word, mood line and status.
+
+##### 54. `src/web/EndScreen.tsx` (Create)
+
+*   **Type / Scope:** a component.
+*   **Proposed Changes:**
+    *   the outcome, and the score breakdown;
+    *   the reveal, as a table of colonists × traits with job preference and attraction type;
+    *   the incident timeline with causes;
+    *   "New run" and "Export run" buttons.
+
+##### 55. `src/web/SaveMenu.tsx` and `src/web/storage.ts` (Create)
+
+*   **Type / Scope:** a component and storage.
+*   **Proposed Changes:**
+    *   `storage.ts` reads and writes one autosave and three named slots in `localStorage`, wrapped in try/catch, and downloads and uploads run files.
+    *   `SaveMenu` is the save, load and export UI:
+        *   when `openSave` returns `"stale"`, it offers "Replay under new rules" or "Discard";
+        *   after an exact load, it runs `verifySave` in the background, which logs to the console and shows a small warning if the check fails.
+
+##### 56. `src/web/dev/WhyView.tsx` (Create)
+
+*   **Type / Scope:** the developer tool. It is only included when `__DEV_TOOLS__` is true, through a dynamic import.
+*   **Proposed Changes:**
+    *   a hidden-state table: traits, pressures, pairs;
+    *   the event log, which can be filtered by colonist, rule and day, with each delta's `cause`.
+
+##### 57. `src/web/styles.css` (Create)
+
+*   **Type / Scope:** styling.
+*   **Proposed Changes:** black-and-white monospace text, without colour, and a layout that works at phone width.
+
+#### Tests (`tests`)
+
+##### 58. `tests/core/rng.test.ts` (Create)
+
+*   **Type / Scope:** unit tests.
+*   **Proposed Changes:** the same keys give the same value; different streams are independent; values are in [0, 1); and a quick check that the value distribution is roughly uniform.
+
+##### 59. `tests/core/merge.test.ts` (Create)
+
+*   **Type / Scope:** unit tests.
+*   **Proposed Changes:** deltas are summed and clamped; conflicting `set` deltas throw; a `partner` claim goes to the higher bond; a bench beats disobedience.
+
+##### 60. `tests/core/shuffle-order.test.ts` (Create)
+
+*   **Type / Scope:** a property test (fast-check).
+*   **Proposed Changes:** for random seeds and days, it runs each phase with its rules and colonists in a random order and checks the state is identical to the normal order.
+
+##### 61. `tests/core/determinism.test.ts` (Create)
+
+*   **Type / Scope:** a property test.
+*   **Proposed Changes:** the same seed and orders give identical event logs across two runs; changing only the social rules leaves the weather events unchanged.
+
+##### 62. `tests/core/registry.test.ts` and `tests/core/content.test.ts` (Create)
+
+*   **Type / Scope:** unit tests.
+*   **Proposed Changes:**
+    *   every rule ID matches a tuning block, and the reverse;
+    *   a broken JSON fixture gives a readable error;
+    *   `withOverrides` changes only the named key.
+
+##### 63. `tests/core/economy.test.ts`, `strain.test.ts`, `grievance.test.ts`, `attraction.test.ts` (Create)
+
+*   **Type / Scope:** rule unit tests with hand-built states.
+*   **Proposed Changes:**
+    *   **economy:** rationing order under both rules, hunger transitions, storm length cap, barn end, perish end.
+    *   **strain:** the thresholds for Surly, skip and disobey.
+    *   **grievance:** the fight ladder, scars stopping fade, one colonist fighting two people on the same day, favours.
+    *   **attraction:** flirt odds, couple claims, affair discovery, breakup.
+
+##### 64. `tests/core/views.test.ts` (Create)
+
+*   **Type / Scope:** unit tests.
+*   **Proposed Changes:**
+    *   no key in `playerView` is a trait or pressure name;
+    *   every non-reveal template in `text.json`, rendered with every colonist, contains no trait or pressure name;
+    *   `revealView` throws before the run ends;
+    *   the mood line picks the strongest pressure and stays put until it changes.
+
+##### 65. `tests/core/save.test.ts` (Create)
+
+*   **Type / Scope:** unit tests.
+*   **Proposed Changes:**
+    *   a save round-trips to the exact state;
+    *   a changed content version returns `stale`;
+    *   replaying an export gives the same state as the snapshot;
+    *   `verifySave` catches a tampered snapshot.
+
+##### 66. `tests/runner/labeler.test.ts` (Create)
+
+*   **Type / Scope:** unit tests.
+*   **Proposed Changes:** one hand-built event log per bucket gives the expected label.
+
+#### Unchanged
+
+##### 67. `docs/designs/spike_*.py` and `docs/designs/concepts_brief.md` (No change)
+
+*   **Type / Scope:** reference.
+*   **Proposed Changes:** none. They are kept as the source of the numbers being ported, and are referenced by `targets.json`.
+
+### Verification Plan
+
+*   **Compilation/Build:** `npm run build`.
+*   **Unit and property tests:** `npm test`, which runs lint, type-checking and Vitest. It must pass at every stage.
+*   **Static analysis:** `npm run lint`, including the core guard rails.
+*   **Design checks:** `npm run check -- --stage N` must pass before stage N+1 starts. `npm run check -- --all` runs at the end of stage 3 and again after any tuning change.
+*   **Test coverage:** no percentage target. Each rule file has at least one unit test that triggers it, and one that shows it staying quiet.
+*   **Manual playtest (stage 4):**
+    *   play CUJs 1–3 in `npm run dev`;
+    *   save mid-run, reload the page and resume;
+    *   change a number in `tuning.json` and confirm the save offers a replay;
+    *   export a run and replay it with `npm run sim -- replay`.
+    *   Then a playtester tries CUJ 2 cold and reports who they think is in conflict. That answer is checked against the "why" view.
 
 *Drafted with EGM*
