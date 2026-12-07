@@ -1,5 +1,7 @@
 # Goldfish Annotated Review Report
 
+Status: resolved (2026-12-07). Author decisions: D2 replay-only saves; D3 random names and traits every run, in the runner and the web game; A5 criterion (c) accepted, with the Rachel check stated as "moving the trouble-maker cuts Rachel-centred drama by ≥ 20 pp". All other PROPOSE FIX items were applied. D5 and A31 (the "why" view) were contested and kept. A32 and the remaining A31 items were declined. D4 deviated from the suggestion: emergency fishing is a player food rule (part of lever 3) instead of scripted-player crew moves, because Python keeps crews in place and only switches the job.
+
 **Target:** `docs/designs/barn_spike.md` (full file, L1–1049)
 **Findings source:** [consolidated_review_report.md](consolidated_review_report.md) (decisions D1–D6, actions A1–A32), with details from [implementation_readiness_report.md](implementation_readiness_report.md) (R1–R27) and the stage reports.
 
