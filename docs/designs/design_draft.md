@@ -72,7 +72,7 @@ The spike exists to show, with a playable build and a measurable test, that each
     *   Scars from fights and discovered affairs, which do not fade.
     *   Couples, flirts, affairs, harassment, jealousy and breakups.
 5.  **"Who, never why" information:**
-    *   **Visible:** each site's productivity debuff; a morning digest of significant events (fights, harassment, discovered affairs, breakups, new couples); each colonist's mood and a line in their own words that can name a job or a person.
+    *   **Visible:** where each colonist is today: a work site, or a leisure spot (the beach, the woods, their tent) when resting or skipping work. Nothing labels a skip as a skip. Also visible: each site's productivity debuff; a morning digest of significant events (fights, harassment, discovered affairs, breakups, new couples); each colonist's mood and a line in their own words that can name a job or a person.
     *   **Hidden:** traits, job preferences, attraction and pressure values. No player-facing text names a trait, until the end-of-run reveal.
     *   **End of run:** the score with its breakdown, then a full reveal of every colonist's traits, job preference and attraction type, and a timeline of significant incidents with their causes.
 13. **Save and resume.** A run can be saved in the browser and resumed. It can also be exported as a small file that the headless runner can replay.
@@ -647,7 +647,7 @@ Paths are relative to the repository root. Everything is created new, apart from
     *   `day`, `food`, `wood`, `storm`;
     *   `sites[]`, each with its crew names and `debuffPct`;
     *   `digest[]` (rendered text);
-    *   `colonists[]`, each with `name`, `site`, `restDay`, `moodWord`, `moodLine`, `status` ("working" / "resting" / "away" / "disabled");
+    *   `colonists[]`, each with `name`, `site`, `restDay`, `moodWord`, `moodLine`, and `whereabouts`: a site ID, a leisure spot ID (`beach`, `woods`, `tent`), or `"disabled"`. Resting and skipping colonists both show a leisure spot, and the view has no field that says which;
     *   `starvationRule`.
 
     The type has no field that could carry traits or pressures.
@@ -709,6 +709,7 @@ Paths are relative to the repository root. Everything is created new, apart from
     *   **benched**: the colonist fought yesterday (a `whereabouts` claim with priority 2).
     *   **disabled-absent**.
     *   **skip-work**: strain ≥ `skipAt`, then a 30% chance.
+    *   **leisure-spot**: a resting or skipping colonist goes to a leisure spot, chosen with `rand(seed, "social", day, "leisure-spot", id)` from `places.json`. Only the spot is shown to the player.
     *   **disobey**: strain ≥ `disobeyAt`. The colonist works their preferred job at the first site of that job (claim priority 1), and their output counts.
 
 ##### 27. `src/core/rules/work.ts` (Create)
@@ -825,12 +826,13 @@ Paths are relative to the repository root. Everything is created new, apart from
     *   Global blocks: `economy` (need 3, start food 120, barn 100) and `mood-line` (floors).
     *   `ranges`, the clamp table.
 
-##### 39. `src/content/jobs.json` and `src/content/sites.json` (Create)
+##### 39. `src/content/jobs.json`, `src/content/sites.json` and `src/content/places.json` (Create)
 
 *   **Type / Scope:** data.
 *   **Proposed Changes:**
     *   Jobs: `fish`, `wood`.
     *   Sites: `fish1`, `fish2`, `wood1`, `wood2`, each with a display name and its job.
+    *   Places: `beach`, `woods`, `tent`, the leisure spots, each with a display name.
 
 ##### 40. `src/content/cast.json` (Create)
 
@@ -916,7 +918,8 @@ Paths are relative to the repository root. Everything is created new, apart from
 *   **Proposed Changes:**
     *   four site columns showing crew names, the job, and `debuffPct` when it is above 0;
     *   colonists moved between sites with a select control;
-    *   disabled and resting colonists greyed out.
+    *   a fifth "Around camp" column listing colonists at leisure spots ("Hector: the beach"), with no rest-or-skip label;
+    *   disabled colonists greyed out.
 
 ##### 52. `src/web/OrdersPanel.tsx` (Create)
 
@@ -1003,7 +1006,7 @@ Paths are relative to the repository root. Everything is created new, apart from
 
 *   **Type / Scope:** unit tests.
 *   **Proposed Changes:**
-    *   no key in `playerView` is a trait or pressure name;
+    *   no key in `playerView` is a trait or pressure name, and nothing in it tells a skip apart from a rest;
     *   every non-reveal template in `text.json`, rendered with every colonist, contains no trait or pressure name;
     *   `revealView` throws before the run ends;
     *   the mood line picks the strongest pressure and stays put until it changes.
