@@ -1,210 +1,172 @@
-# Stage 7: Critic Review
+# Stage 7: Critic Review (round 2)
 
-**Target:** `docs/designs/barn_spike.md`, FeatureRange L1–466
-**Mode:** uninterrupted, single pass (no review loop)
-**Standards:** `feature-spec-standard` (design, structural); none for style
+**Target:** `docs/designs/barn_spike.md`, FeatureRange L1–525 (revised 2026-12-07).
+**Mode:** uninterrupted, single pass. Standards: `feature-spec-standard` (design, structural); none for style.
 
-## Reviewer Status
+| Reviewer | Status | Verdict |
+| --- | --- | --- |
+| `egm-design` (D) | completed | Revise before build: 0 Blocker, 7 Major, 6 Nit |
+| `egm-structural` (St) | completed | Needs revision: 0 Blocker, 4 Major, 8 Nit |
+| `egm-style` (Sy) | completed | 0 Blocker, 6 Major, 17 Nit |
 
-| Reviewer | Status |
-| --- | --- |
-| `egm-design` | completed (verdict: NOT READY) |
-| `egm-structural` | completed (verdict: not a pass) |
-| `egm-style` | completed |
+What held up, according to the reviewers:
+- the 14-step day matches `spike_stage3.py`'s loop order;
+- the earlier round's fixes are in;
+- the heading hierarchy, tables and links are well-formed;
+- the build-order summaries match the gate table.
 
-The lens column gives which reviewer reported a finding: D = design, St = structural, Sy = style. Findings that two or more reviewers reported are merged into one entry.
+## Major
 
----
+### D-M1. Frozen input breaks the chained steps 7–9, and the single-set rule throws on legal states
+**Where:** L181, L216–220, L228–240, L346.
 
-## 🔴 Blockers
+**The chain problem.** Step 8 is a chain: flirt → response → harassment → couple/affair. Every link reads the one before:
+- the couple check reads the bond after today's +1;
+- harassment counts today's rejection;
+- affair formation reads `partner[]`.
 
-### K1. Criterion (a) is measured on a different game from the one the player plays (D)
-**Where:** L82–87, 122, 150–154, 281, 461.
+With frozen input, couples form a day or more late, and harassment needs a third rejection. That moves the triangle buckets.
 
-In `spike_stage3.py`, each seed draws fresh traits and Rachel's preferred type at random, so the 400-seed spread comes from 400 different casts. The player game uses one fixed cast, so only the social dice vary between runs. That fixed cast could put 80% of runs in one bucket and still pass (a). CUJ 3's "depending on hidden traits" cannot happen with fixed traits. After the first end-of-run reveal, every later run is spoiled (L461 admits this). For criterion (b), the only playtester is the author, who wrote the traits.
+**Throws on legal states.** "A second set throws" fires in two cases the game allows:
+- a colonist who fights two crew-mates gets `benched` set twice;
+- two affairs involving the same partner, discovered on the same day, set `partner = null` twice.
 
-**Fix:** Either draw each named colonist's traits per run from ranges the author sets, or add a criterion (a′) that runs the shipped cast over 400 seeds with its own thresholds. State which scenario the web UI ships with. (Same issue as Stage 5 B2 and M7.)
+**Fix:**
+- Split steps 8 and 9 into explicit sub-steps (8a rolls, 8b responses, 8c harassment, 8d couples/affairs; then discovery, then breakup). Alternatively, state that they run in sequence within the step.
+- Allow idempotent sets, or give each field a combine rule (`benched` = set-if-any, `scar` = max).
+- Add both cases to the fairness test.
 
-### K2. The tuned numbers depend on an emergency fishing rule and policy settings the spec never states (D)
-**Where:** L63–66, 89–91, 196–203, 292–296.
+*(The Stage 9 style reviewer raised the same issue from the implementation side, as B1.)*
 
-In `spike_stage3.py` (L57–58), every site switches to fishing for every player, static included, when food falls below the reserve of 48. The model also assumes 5 starting fishers. The spec fixes site jobs, allows "only these" three levers, and gives no starting crew split. A faithful build of the spec will have a much deadlier static baseline, and goal 9 fails with no explanation.
+### D-M2. The criterion (c) bands sit at the edge of the Python reference
+**Where:** L104, L338.
 
-**Fix:** Decide whether emergency fishing is an engine rule (threshold in `tuning.json`), a fourth lever, or dropped with the Python models re-run. Specify the starting crew split, the crew-size limits (Analysis 18: 3 or fewer per crew), and whether a site's job can change. (Same issue as Stage 5 C4.)
+The detective's Python reference is 9.5%, inside a 5–10% band, with a standard error of about 1.5 pp at 400 seeds. A faithful port fails about a third of the time. The +7.3 pp gap clears its threshold by about 1 SE. The 5–10% band came from Analysis 21, which used the old emergency mode.
 
----
+**Fix:** make the bands SE-based, or raise the seed count to about 2,000. Keep 5–10% as a reported design target, and state the seed count. *(The inventive catalyst raised this as F1.)*
 
-## 🟡 Major
+### D-M3. Python is no longer a like-for-like oracle, and goal 10's escape hatch lets gates drift
+**Where:** L43, L106–108, L341–353.
 
-### K3. Goal numbering is broken, and other sections cite goals by number (D, St, Sy)
-**Where:** L49–101; references at L287, 292, 532.
+The deviations change behaviour but aren't sized:
+- frozen input;
+- favour matching, which caps receivers at one gift (a cap, not just a reordering);
+- Greed ordering;
+- hungriest-first;
+- keyed RNG.
 
-The goals run 1–5, 13, 6–9 (also labelled (a)–(c), but 9 has no letter), then 10–12.
+Nothing tells a porting bug apart from an intended deviation.
 
-**Fix:** Renumber "Save and resume" as 6 and the rest as 7–13. Update the references at L287 and L292 to "goal 10", and at L532 to "goal 12". Use one labelling scheme for the criteria.
+**Fix:** add these deviations to `spike_stage3.py` as options and re-measure the gates before Stage 0. After that, only gaps with a named cause may move a target. Also correct L347 ("favours are capped").
 
-### K4. Alternative B's rejection contradicts Goal 13 (D, St, Sy)
-**Where:** L325 vs L78, 263–271, 300.
+### D-M4. The detective's only clue, the mood line, loses the complaint signal
+**Where:** L280–290, L318–324.
 
-The rejection reason "Saves are an open question rather than a goal" is out of date. The Con "rule changes invalidate saves" applies equally to the chosen design.
+The mood line names the job only when strain is the top pressure. The sticky rule also keeps an old strain line after a complaint is revealed, and Heartbroken hides it for 7 days. So the TypeScript detective is less informed than Python's, which reads `known` directly.
 
-**Fix:** "The pure step function already replays from seed and orders. Snapshots plus the order list give fast loads without making the event stream the only source of truth." Drop the Con.
+**Fix:** either a complaint refreshes or overrides the mood line, or (from the Stage 5 catalyst, F2) give it a structured, persistent `grumbledAbout` field in `playerView`. Record it as a deviation.
 
-### K5. Criteria (b) and (c) cannot be measured (D, Sy, St N4)
-**Where:** L88–92, 287, 299.
+### D-M5. Two of the three levers have no check that they matter
+**Where:** L68–73, L104–105, L349.
 
-Criterion (b) has no tester count, scenario or success rate, and its tester knows the answers. Criterion (c) says "clearly more often" and "changes the story mix", gives no numbers, and is "not yet formally accepted" even though it gates stage 3.
+No player varies rest days or the starvation rule. Hungriest-first was never modelled and might cause a spiral, by feeding disabled colonists before workers.
 
-**Fix:** Give numbers, for example "static perish rate ≥ detective + 5 pp" and "moving Rachel on day 5 shifts one bucket by ≥ 20 pp". Accept (c), or move it to Open Questions. Bring back the brief's digest-only bot (Analysis 2) as the automated check for (b).
+**Fix:** add reported runner comparisons (workers-first versus hungriest-first; default rest versus one alternative). Put any problems in Open Questions.
 
-### K6. The goal 9 escape hatch makes every gate unfalsifiable (D)
-**Where:** L95, 292.
+### D-M6. The automated check for criterion (b) is weaker than claimed
+**Where:** L102, L270.
 
-**Fix:** Set a numeric tolerance for each metric, for example perish rate within ±3 points at 400 seeds. Require any change to a target to be written down here, with the model run that backs it.
+- The whole-word match misses adjective forms (jealous, greedy, forgiving…).
+- Profile quotes and mood lines may not be rendered by an event-template test.
 
-### K7. Criterion (a) passes only because "other" counts as a story, and the labeler is undefined (D)
-**Where:** L82–87, 286.
+**Fix:** use a lemma deny-list for each trait, run the test over every play-time string table, and reword "checks mechanically" to "guards against leaks".
 
-At 120 food the buckets are friction 30%, jealousy 30% and other 22%. The bucket rules and their priority order exist only in `label()`.
+### D-M7 / St-M1. The Risks & Mitigations content is missing
+**Where:** document structure.
 
-**Fix:** Require at least 3 *named* buckets above 10%, or split "other" into named buckets. Put the labeler's rules and priority order in the spec. (Same issue as Stage 6 finding 1.)
+The standard says "must". The earlier round declined it (A31), and both reviewers say that should go back to the author. These risks are unaddressed:
+- gate flakiness;
+- oracle drift;
+- a forgotten `RULES_VERSION` bump making a replay differ silently;
+- localStorage loss;
+- scope creep.
 
-### K8. Floating-point deltas summed in shuffled order break the shuffle test (D)
-**Where:** L211–213, 220.
+**Fix:** add a table of at most 5 rows. For the version bump, the cheap mitigation is a small checksum of the final state (food, wood, day, event count) stored in the save and checked after replay.
 
-**Fix:** Sort the deltas before summing them, or store pressures as integers. Add a fast-check property test for NaN and out-of-range values. (Same issue as Stage 5 C1.)
+### St-M2 / Sy-M2. Wrong or opaque "file N" cross-references
+**Where:** L101 ("file 47" should be file 51), L317 ("file 45" should be file 50). The "file N" scheme is also unexplained before its first use (L94).
 
-### K9. The keyed random function has no draw index (D)
-**Where:** L226, 271.
+**Fix:** correct the numbers, and cite the path alongside each number.
 
-The affair gate, the catch with stochastic rounding, and the storm each need two draws under one key. A single shared value turns the affair gate into `Morality < u < Infidelity`, which is a different distribution from the tuned one.
-
-**Fix:** Add a `drawIndex` parameter, name the hash, and allow `Math.imul` and the bitwise operators in the RNG. (Same issue as Stage 5 C2 and N5.)
-
-### K10. The output rounding rule is unspecified (D)
-**Where:** L56, 202.
-
-The model uses `sr()` (stochastic rounding). Surly wood output is 1.5, which floors to 1 but averages 1.5 under `sr()`.
-
-**Fix:** State the rounding rule and the random stream it draws from.
-
-### K11. The hunger state machine is incomplete (D)
-**Where:** L59–61, 205.
-
-Recovery from disabled is missing. It is not said whether the 7 starving days must be consecutive, or whether disabled colonists eat.
-
-**Fix:** Add a table of states, transitions and counter resets. (Same issue as Stage 6 findings 5 and 8.)
-
-### K12. Disobedience is defined wrongly (D, Sy)
-**Where:** L197–201, 214–216.
-
-The model's colonist works their preferred job, the output counts, and they are removed from every crew. The spec lists disobeying under "does not work".
-
-**Fix:** Use the model's definition, say which site the colonist goes to and the effect on crew and debuff, and state that skip is checked first. (Same issue as Stage 6 finding 3.)
-
-### K13. Frozen per-phase snapshots change the model's timing, and more outcomes need merge rules (D)
-**Where:** L168, 194–207, 214–216, 317.
-
-Favours now come after Hunger, and cold shoulders affect output the next day. The claim that "only two outcomes need merges" is false. These are also exclusive: fight vs argument, couple vs affair, one discovery per affair, a giver's two favours, and the cold-shoulder penalty.
-
-**Fix:** List every exclusive outcome with its merge rule. State the timing change for each rule. Re-run `spike_stage3.py` with the ported phase timing. (Same issue as Stage 5 B1 and C3.)
-
-### K14. Rationing tie-breaks bring back "lowest ID wins" (D)
-**Where:** L62, 194, 203, 215.
-
-**Fix:** Break ties with a seeded random draw, or state plainly that ID order is acceptable. (Same issue as Stage 5 C5.)
-
-### K15. The scripted players do not match the model, and stage 0 has no reference numbers (D)
-**Where:** L282–285, 296.
-
-"Rush: all wood" is certain death, while the model's rush keeps 1 fisher. The detective reads hidden strain, which breaks "who, not why". The model's detective instead rotates rest days and swaps one colonist at a time with a 2-day cooldown. Stage 0 has no personalities, so there is nothing to detect.
-
-**Fix:** Define each player in enough detail to port it from `run()`. Generate the stage 0 targets with the economy-only model at 120 food. (Same issue as Stage 5 M2.)
-
-### K16. The playerView contract contradicts goal 5, and the trait-name test is weak (D, Sy)
-**Where:** L75, 88, 207, 237–245.
-
-playerView leaves out whereabouts and hunger or disabled status. The digest is written from the full state, so a template can print a cause. The brief's observable-event layer (Analysis 7) was dropped without discussion. The trait-name test flags harmless words such as "temper" and "jealous", and misses leaks that use no trait name.
-
-**Fix:** Add the missing fields. Build the digest and mood lines from an observable-event projection. Define the deny-list: case, whole-word matching, derived forms, and where it lives.
-
-### K17. Showing whereabouts reveals skipped shifts (D)
-**Where:** L75.
-
-This reverses Analysis 18, and the model's players never had this information.
-
-**Fix:** Hide leisure spots on workdays, or add this information to the model's detective and re-run.
-
-### K18. The open question on rationing resentment is wrong (D)
-**Where:** L134.
-
-The model already has it (`G_HUNGRY = 0.3*(1+greed)`, `spike_stage3.py` L10 and L104).
-
-**Fix:** Port the modelled value and close the question.
-
-### K19. Goal 11 contradicts Decision 2, and traits have no defined link to rules (D, Stage 5 N3)
-**Where:** L100, 169, 228–233, 389.
-
-**Fix:** Reword goal 11 as "traits and tuning are data; incidents are code". Specify the schema that maps trait weights to pressures.
-
-### K20. The score formula does not match the model (D)
-**Where:** L51–54.
-
-**Fix:** Use `max(0, 150 − 2·days) + 5·food/24 + 10·happy`. Define happy (full ration and full output). A perished colony scores 0. Add a 150-day cap. (Same issue as Stage 5 M3.)
-
-### K21. Save versioning is manual, and the save is missing data it needs (D)
-**Where:** L265–269.
-
-**Fix:** Hash `src/core` at build time instead of bumping a version by hand. Let the replay win on a mismatch. Rebuild the event log for `revealView`. Include tuning overrides in exports. Validate imports with zod. (Same issue as Stage 5 M4 and C6.)
-
-### K22. There is no Risks & Mitigations section (St, D)
-**Fix:** Add `## Risks & Mitigations` between Alternatives Considered and Non-Functional Requirements, as a table with columns Risk | Likelihood/Impact | Mitigation. Cover: drift from the Python models, cross-engine determinism, the 5 failure modes from The Problem, untuned new-guess values, localStorage failure, frozen-morning violations, and scope creep.
-
-### K23. Rejections are attributed to the author without links, and some rationales only restate the choice (St, D)
-**Where:** L317–437 (about 16 entries).
-
-J (L383), K (L389), P (L419) and R (L431) give no real trade-off. No alternatives are listed for the RNG design, the save scheme or the digest's event layer.
-
-**Fix:** Lead each rejection with its trade-off and link the relevant analysis in `concepts_brief.md`. Add the missing alternatives.
-
-### K24. The performance targets contradict each other (D, Sy; Stage 5 C9)
-**Where:** L441–444.
-
-400 seeds × 40 days at 1 ms per day is 16 s, which breaks the 10 s target.
-
-**Fix:** Set the budget at 0.5 ms per day or below, name a reference machine, use "must", and stream logs to the labeler during sweeps.
-
-### K25. Some claims are stated more strongly than the evidence supports (Sy)
-- **L43:** "The spike exists to show… that each is avoided." Change to "tests whether each is avoided".
-- **L406:** "Removed every decision." Change to "one fixed split (5 fishers, no reserve) won every run (Analyses 13, 15)".
-- **L424:** "Good play barely beats doing nothing." Cite 2.7% vs 4% at 144 food.
-- **L323:** "Perfect replay", "can never disagree". **L435:** "a proven model".
-- **L271:** "Exactly defined in every engine." Change to "per the ECMAScript specification".
-- **L304:** "Cannot be skipped by accident." Running `vitest` directly skips lint.
-
----
-
-## 🟢 Nits
-
-- **Section names** (St N1): rename to "Problem Statement" and "Proposed Architecture (Technical Plan)".
-- **Goals subsection labels** (St N2): bold labels → `###` headings.
-- **"Visible" bullet** (St N5): split it into sub-bullets.
-- **Alternatives' shape** (St N6): give G–S a one-line description, like A–F.
-- **Duplicate items** (St N7): Open Questions and Future Improvements both list the pacing director and the untruthful advisor.
-- **Undefined term** (St N8): "gentle cast" (L130).
-- **`step` signature** (St N9): it does not match file 15 (L168, 181 vs L624).
-- **Runner command** (St N10): L279 is missing the `sweep` subcommand.
-- **Content file list** (St N11): L230 leaves out `sites.json`, `places.json` and `cast.json`.
-- **Code fence** (St N12): L177 has no language tag.
-- **Bold label colons** (St N13): placement is inconsistent.
-- **Prior work** (St N14): add links for RimWorld, CK, CiF, Ensemble and Talk of the Town.
-- **Figurative wording** (Sy 11): L37–40, 220, 348, 368 ("cliff or cakewalk", "honest", "quietly becomes the game").
-- **Line 202** (Sy 13): "argue and cold-shoulder states" gives no sizes.
-- **Terminology** (Sy 14): death rate vs perish rate. The heading "Why now" never answers "why now".
-- **Repetition** (Sy 15): the rationing rule appears three times; filler at L224 and L452.
-- **Quirks in `spike_stage3.py`** (D N3): `or True` at L145, arguments that cost only wood, and the wrong script name in the header. Decide whether to replicate or fix each.
-- **CUJ 2 and mood lines** (D N4): does Surly count toward the debuff? Is the debuff based on the actual catch or the expected one? Where does the mood word come from?
-
----
-
-**Next step (uninterrupted mode):** no resolution pass was run. Findings carry forward to the consolidated report.
+*(The comprehension report raised the same as C1, and also found L686 "file 38", which should be 43.)*
+
+### St-M3. Rejections credited to "the author" have no linked decision record
+**Where:** Alternatives, L370–500.
+
+Sixteen of the twenty say "Rejected by author" with no link. Alternatives I and K restate the decision instead of the trade-off.
+
+**Fix:** link the brief's analysis headings or the review reports, or drop "by author" and state the trade-off.
+
+### St-M4. The rejection lines use seven different label forms
+**Fix:** use one form, for example `<trade-off>. Decided: <date>, <link>.`
+
+### Sy-M1. Mechanics terms are not defined in the FeatureRange
+Surly, cold shoulder, favour, benched, scar and short-day streak are used but not defined. The score formula depends on "Surly".
+
+**Fix:** a short glossary. *(The comprehension report raised the same as C2.)*
+
+### Sy-M3. "Both women" contradicts "no genders"
+**Where:** L94.
+
+**Fix:** "Hector's preferred type matches both Sally's and Rachel's."
+
+### Sy-M4. A garbled sentence in CUJ 1
+**Where:** L154, "adjusts crews or a site shows a debuff". *(Also raised by St-N8 and D-N6.)*
+
+### Sy-M5. Criterion (b) has no pass threshold in the Goals
+The playtest half has no protocol in the Goals. The Verification Plan defines one, but the goal doesn't point to it.
+
+### Sy-M6. Unverified performance claims
+**Where:** "A 150-day replay takes milliseconds" (L300) justifies replay-only saves. "Under 10 seconds on a laptop" (L504) names no machine.
+
+**Fix:** state each as a bound with a gate, and name the Node version.
+
+## Nit
+
+- **D-N1:** criterion (a) passes only because "other" is one of its 3 buckets. This is already an Open Question; settle it before Stage 3.
+- **D-N2:** same-day resters shown at different leisure spots still bond or flirt, which could mislead CUJ 2. Either give same-day resters the same spot, or say that spots are cosmetic.
+- **D-N3 / Sy-N11:** "7 short days in a row while at half output" is ambiguous; Python counts the whole streak. "Higher mutual bond" is undefined.
+- **D-N4:**
+  - what a greedy colonist gets with fewer than 3 food left (0, and skipped by the 1-food pass);
+  - a tie-break for equal Greed;
+  - the favour tie-break;
+  - canonical (min, max) RNG keys for unordered pairs.
+- **D-N6:**
+  - the barn condition is a wood stock of at least 100, not "cut 100";
+  - the mapping from hunger states to condition words;
+  - `contentVersion` should hash canonical JSON.
+- **St-N2:** the Goals use bold pseudo-headings and two numbering schemes (7–10 and (a)–(c)). *(Also Sy-N8.)*
+- **St-N3:** the `playerView` and `registerRule` signatures disagree (L197 vs L261, L255 vs L684). *(Also comprehension C5.)*
+- **St-N4:** the data-flow diagram's connector is misaligned, and the fence has no `text` info string.
+- **St-N5:** the alternative entries don't follow one template, and H, L, M and R each bundle several options.
+- **St-N6:** Open Questions sits mid-document and overlaps Future Improvements.
+- **St-N7:** the "Analysis N" references are unlinked.
+- **St-N8:** inconsistent bullet punctuation in Goal 5. Additional Resources omits the other review reports.
+- **Sy-N1–N17:**
+  - the detective 5–10% figure: is it a gate or an observation?
+  - the goal 10 heading overclaims;
+  - the "calm workers" rationale appears twice;
+  - redundancy at L20;
+  - a genre generalization at L31;
+  - "partly answered" at L37;
+  - "cliff or cakewalk";
+  - the "content" bucket name collides with the content layer;
+  - L73 wording;
+  - "fails loudly";
+  - "*new guess*";
+  - "every engine" should be "every ECMAScript-conformant engine";
+  - hyperbole in the Alternatives ("perfect replay", "just adds", "fiddling");
+  - absolute modelling claims that should quote numbers;
+  - "proven model";
+  - "the fun part";
+  - "Security and privacy: none".
