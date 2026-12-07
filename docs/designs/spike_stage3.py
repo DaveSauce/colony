@@ -25,7 +25,7 @@ class C:
         s.state=NORMAL; s.short=0; s.full=0; s.zero=0; s.strain=0.0; s.since_rest=0
     def surly(s): return s.strain>=4+2*s.grit
     def dislikes(s,j): return s.likes is not None and s.likes!=j
-def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.5, move_rachel_on=None, fishers=5, reserve=48, storm_p=0.10, storm_max=2, start=96, days=150):
+def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.5, move_rachel_on=None, fishers=5, reserve=48, storm_p=0.10, storm_max=2, start=96, days=150, emergency_mode="job"):
     # separate random streams so the same seed gives the same cast, weather and catches whatever the player does
     rc,rw,rf,rs,rp=(random.Random(f'{seed}-{x}') for x in ('cast','weather','fish','social','player'))
     cs=[C(rc,cast) for _ in range(N)]
@@ -45,6 +45,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
         crews=[[SALLY,HECTOR,RACHEL],[others[0],others[1]],others[2:4],others[4:]]
     wood=0; food=start; storm=0
     ev=dict(cold=0,fight=0,argue=0,favour=0,skip=0,disobey=0,swaps=0,debuff_site_days=0,flirt_ok=0,rejected=0,harass=0,couple=0,affair=0,discovered=0,breakup=0)
+    moved_home={}
     def swap(a,b):
         ca=next(k for k in range(4) if a in crews[k]); cb=next(k for k in range(4) if b in crews[k])
         crews[ca][crews[ca].index(a)]=b; crews[cb][crews[cb].index(b)]=a; ev['swaps']+=1
@@ -54,7 +55,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
         stormy=storm>0
         if stormy: storm-=1
         resting={i for i in range(N) if (i+d)%7==0}
-        emergency = food<reserve
+        emergency = food<reserve and emergency_mode=="job"   # "move": the player moves wood crews onto the fishing sites instead
         site_job=[FISH if (emergency or SITE_JOB[k]==FISH) else WOOD for k in range(4)]
         crew_of={i:k for k in range(4) for i in crews[k]}
         # --- work
@@ -200,6 +201,17 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
         # --- player reorganizes for tomorrow
         if move_rachel_on is not None and d+1==move_rachel_on and RACHEL in crews[0]:
             swap(RACHEL, crews[1][0])
+        if emergency_mode=="move":   # all players: wood crews join the fishing crews below the reserve, and return once food is back at it
+            if food<reserve and not moved_home:
+                for k,fk in ((2,0),(3,1)):
+                    for i in crews[k]: moved_home[i]=k
+                    crews[fk]+=crews[k]; crews[k]=[]
+            elif food>=reserve and moved_home:
+                for i,k in moved_home.items():
+                    fk=next((kk for kk in (0,1) if i in crews[kk]),None)
+                    if fk is not None: crews[fk].remove(i); crews[k].append(i)
+                moved_home.clear()
+            crew_of={i:k for k in range(4) for i in crews[k]}
         if player=="static": continue
         # (a) move one colonist with a revealed preference to a site of the job they like
         for i in range(N):

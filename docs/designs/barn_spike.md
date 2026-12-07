@@ -17,7 +17,7 @@ This document designs the **barn-building spike**, the smallest playable build t
 
 **The spike in one paragraph.** 8 shipwrecked colonists start with 120 food. Their goal is to cut 100 wood and build a barn. They work at four sites (2 fishing, 2 wood) in crews that stay together until the player reorganizes them. Each colonist needs 3 food a day. Storms sometimes stop all fishing. Hunger cuts output, and colonists who go without food long enough are disabled. A run ends when the barn is built, or when every colonist is disabled and the colony perishes.
 
-Every run draws a fresh cast: new names, and new hidden traits. Each colonist has hidden traits, a hidden job preference, and an attraction type. Three pressures (strain, grievance, bond) build and fade, and the traits decide when a pressure turns into an incident: a sulk, a skipped shift, an argument, a fight, a flirt, an affair. The player never controls feelings directly. They can only move people between sites, schedule rest days, and set the colony's food rules. They learn *who* is in conflict from what they can see, never *why*, until the end of the run reveals everything.
+Every run draws a fresh cast: new names, and new hidden traits. Each colonist has hidden traits, a hidden job preference, and an attraction type. Three pressures (strain, grievance, bond) build and fade, and the traits decide when a pressure turns into an incident: a sulk, a skipped shift, an argument, a fight, a flirt, an affair. The player never controls feelings directly. They can only move people between sites, schedule rest days, and set a general starvation rule. They learn *who* is in conflict from what they can see, never *why*, until the end of the run reveals everything.
 
 The spike has two front ends on one simulation core:
 
@@ -68,9 +68,9 @@ The spike exists to test, with a playable build and measurable checks, whether e
 3.  **Three player levers, and only these:**
     *   **Crews:** which site each colonist works at (2 fishing sites, 2 wood sites). Crews persist until the player changes them.
     *   **Rest days:** each colonist's weekly rest day.
-    *   **Food rules:** a general policy for when food runs short.
-        *   *Starvation rule:* top up the workers first, or the hungriest first.
-        *   *Emergency fishing:* when on, every site fishes while the store is below 2 days of rations (48 food). It is on by default.
+    *   **Starvation rule:** when food runs short, top up the workers first, or the hungriest first.
+
+    Sites never change job. To fish more when food runs low, the player moves people onto the two fishing sites, and the bigger crews put new people together.
 4.  **The hidden personality model from the brief** (Analyses 16–20):
     *   Nine traits: Grit, Diligence, Greed, Temper, Forgiveness, Warmth, Jealousy, Infidelity, Morality.
     *   A hidden job preference for each colonist: fishing, wood, or neither.
@@ -93,7 +93,7 @@ The spike exists to test, with a playable build and measurable checks, whether e
 
 **Measurable success criteria.** The headless runner checks these; the gate table in file 49 gives the exact numbers. The *triangle* scenario: Sally and Hector start as a couple on fishing site 1, Rachel joins their crew, and Hector is attracted to both women. All three have random traits.
 
-7.  **(a) Story spread.** Across 400 seeded triangle runs (random traits, a player who never reorganizes):
+7.  **(a) Story spread.** Across 400 seeded triangle runs (random traits, a player who only makes the low-food move):
     *   no story bucket holds more than 50% of runs;
     *   at least 3 buckets hold more than 10%;
     *   "content" holds less than 25%.
@@ -101,7 +101,7 @@ The spike exists to test, with a playable build and measurable checks, whether e
     The buckets are listed in file 47.
 8.  **(b) Who, not why.** A playtester can say which colonists are in conflict, and that it is costing output, from what is visible alone. They cannot name the trait causing it. This is checked by playtesting, and by an automated check that no text shown during play contains a trait or pressure name. The end-of-run reveal is exempt by design.
 9.  **(c) The levers matter.**
-    *   **Reorganizing helps:** with random casts, a player who never reorganizes perishes at least 5 percentage points more often than the scripted "detective" player. The detective perishes in 5–10% of runs.
+    *   **Reorganizing helps:** with random casts, a player who only makes the low-food move perishes at least 5 percentage points more often than the scripted "detective" player. The detective perishes in 5–10% of runs.
     *   **Removing a trouble-maker helps:** in the triangle, moving Rachel off the couple's site after day 5 cuts the share of runs that end in a Rachel-centred drama (jealousy, affair, harassment, or rejected flirt) by at least 20 percentage points.
 10. **The TypeScript core reproduces the model results.**
     *   The same seed and the same player orders give the same run every time.
@@ -151,7 +151,7 @@ The spike exists to test, with a playable build and measurable checks, whether e
 ### CUJ 1: Play a run to the barn
 
 *   **Given**: the player opens the web app and starts a new run. 8 colonists with fresh names and hidden traits are placed on the four sites, with 120 food and no wood.
-*   **When**: the player sets rest days and food rules, adjusts crews when food runs low or a site shows a debuff, and advances day by day. They can close the tab and come back later.
+*   **When**: the player sets rest days and the starvation rule, moves woodcutters onto the fishing sites when food runs low, adjusts crews or a site shows a debuff, and advances day by day. They can close the tab and come back later.
 *   **Then**: the run ends at the barn, when the colony perishes, or at day 150. The player sees the score, then the full reveal of traits and causes.
 
 ### CUJ 2: Find the trouble-maker
@@ -195,7 +195,7 @@ Stack: TypeScript 5.6+, Vite, Vitest, tsx (for the runner), zod (schemas), fast-
  Scenario + seed ──► createRun ──► State ──► step(state, orders, content, seed) ──► new State + day's Events
                                               ▲                    │
             Orders (crews, rest days,         │                    ├──► playerView(state, dayEvents) ──► web UI
-            food rules)                       │                    ├──► Event log ──► "why" view, revealView
+            starvation rule)                  │                    ├──► Event log ──► "why" view, revealView
                                               │                    └──► Labeler ──► story bucket
             scripted player (runner) ─────────┘                                  │
             or human (web UI)                                                    ▼
@@ -208,9 +208,9 @@ The day runs these steps in order. Each step reads the state left by the step be
 
 | # | Step | What happens |
 |---|------|--------------|
-| 1 | Orders | The player's orders from last evening take effect: crews, rest days, food rules. |
+| 1 | Orders | The player's orders from last evening take effect: crews, rest days, the starvation rule. |
 | 2 | Storm | With no storm running, a 10% roll starts one lasting 1–2 days. A storm day counts down by one. |
-| 3 | Attendance | Each colonist's whereabouts for the day, by precedence: rest day > disabled > benched (fought yesterday) > skips work > disobeys. A colonist who skips or rests goes to a leisure spot. A disobeying colonist works their preferred job on their own, away from any crew. If emergency fishing is on and food is below 48, every site fishes today. |
+| 3 | Attendance | Each colonist's whereabouts for the day, by precedence: rest day > disabled > benched (fought yesterday) > skips work > disobeys. A colonist who skips or rests goes to a leisure spot. A disobeying colonist works their preferred job on their own, away from any crew. |
 | 4 | Work | Each present colonist's output, with hunger, Surly and cold-shoulder multipliers. Site debuffs are recorded. |
 | 5 | Rationing | Food is shared out, and then favours are given. |
 | 6 | Pressures | Grievance and bond gain and fade for every ordered pair. |
@@ -260,8 +260,8 @@ The core has no clock and no `Math.random`, and a lint rule forbids both in `src
 
 The UI never reads `State` directly. `playerView(state, dayEvents, content)` returns only what the player may see:
 
-*   day, food, wood, storm, and the food rules;
-*   each site's job today, its crew in order, who is present, and its debuff;
+*   day, food, wood, storm, and the starvation rule;
+*   each site's job, its crew in order, who is present, and its debuff;
 *   the colonists who are around camp, and at which leisure spot;
 *   the colonists working on their own (disobeying);
 *   each colonist's name, profile quote, rest day, condition, mood word and mood line;
@@ -315,9 +315,11 @@ Every incident is logged as an event with its type, the colonists involved, the 
 
 *   **Scenarios:** `standard` (random cast) and `triangle` (file 41).
 *   **Scripted players:** ported from `run()` in `spike_stage3.py` (file 45).
-    *   *static* never reorganizes;
+    *   *static* never reorganizes, apart from the low-food move;
     *   *detective* moves colonists whose job complaints are known, and splits debuffed crews one swap at a time;
-    *   *rush* puts 1 fisher on and turns emergency fishing off.
+    *   *rush* puts 1 fisher on and never moves anyone to fishing.
+
+    The static and detective players both move the wood crews onto the fishing sites when food drops below 48, and back when it recovers.
 
     All three read only `playerView`.
 *   **The labeler**, which sorts each triangle run into one story bucket from its event log.
@@ -345,7 +347,7 @@ Any constant or rule not listed here is ported unchanged from `spike_stage3.py`.
 *   **Favours** are matched as described above, instead of Python's loop order.
 *   **Rationing order:** greedy colonists are served in order of Greed, highest first, and the 1-food pass follows the starvation rule's order. Python uses list order for both.
 *   **Hungriest-first top-up:** the order is (longest short streak first, then ID). Python's stage-3 model only implemented workers-first.
-*   **Emergency fishing** is a player food rule, on by default. In Python it is always on.
+*   **Low-food fishing changes crews.** In the original Python model, every site switched to fishing below 48 food and crews stayed put. Here sites never change job. The scripted players move the wood crews onto the fishing sites instead, so crews mix. The Python models gained an `emergency_mode="move"` option that does the same, and the stage 2 and 3 gates were measured with it.
 *   **Wood never goes below 0** after an argument.
 *   **Visible whereabouts:** skips show as a leisure spot, and disobedience shows as working alone. Python's player could not see either. This is a deliberate clue: skips aren't hidden, but they're never labelled.
 *   **New, with no Python counterpart:** names, profile quotes, mood lines, the digest, the end-of-run reveal, and saves.
@@ -621,7 +623,7 @@ Paths are relative to the repository root. Every file below is new. The design f
     *   **`JobId`:** `"fish" | "wood"`.
     *   **`State`:**
         *   `day`, `food`, `wood`, `stormDaysLeft`;
-        *   `foodRules: { starvation: "workers-first" | "hungriest-first", emergencyFishing: boolean }`;
+        *   `starvation: "workers-first" | "hungriest-first"`;
         *   `crews: Record<SiteId, Id[]>`, ordered lists;
         *   `colonists: Colonist[]`, indexed by ID;
         *   `pairs: Record<PairKey, Pair>`, where `PairKey` is `` `${from}|${to}` `` for every ordered pair;
@@ -639,12 +641,11 @@ Paths are relative to the repository root. Every file below is new. The design f
     *   **`Pair`:** `grievance`, `bond`, `scar`, `rejections`, and `flirted: boolean` (any accepted flirt or rejection during the run).
     *   **`Today`**, rebuilt each day:
         *   `whereabouts: Record<Id, { kind: "site", site } | { kind: "spot", spot } | { kind: "alone", job } | { kind: "disabled" }>`;
-        *   `siteJob: Record<SiteId, JobId>`;
         *   `output: Record<Id, number>`, `catch`;
         *   `debuff: Record<SiteId, number>`;
         *   `rations: Record<Id, number>`;
         *   `skipped: Id[]`, `resting: Id[]`.
-    *   **`Orders`:** `{ crews?: Record<SiteId, Id[]>, restDays?: Record<Id, 0..6>, foodRules? }`. When `crews` is given, it must list every colonist exactly once.
+    *   **`Orders`:** `{ crews?: Record<SiteId, Id[]>, restDays?: Record<Id, 0..6>, starvation? }`. When `crews` is given, it must list every colonist exactly once.
     *   **`Effect`:** `{ field: FieldRef, op: "add" | "set", value, rule }`. `FieldRef` is a typed union:
         *   `{ colony: "food" | "wood" | … }`;
         *   `{ colonist: Id, key: keyof Colonist }`;
@@ -721,7 +722,7 @@ Paths are relative to the repository root. Every file below is new. The design f
 ##### 17. `src/core/init.ts` (Create; stage 0)
 
 *   **Type / Scope:** run setup.
-*   **Proposed Changes:** `createRun(scenarioId, content, seed) → State`. It calls `castgen` (file 18), applies the scenario overlay and starting crews (file 41), and sets food to 120. Rest days default to `restDay = (7 − id % 7) % 7`, which matches Python's rule that colonist *i* rests when `(i + day) % 7 == 0`. Emergency fishing starts on, with workers-first.
+*   **Proposed Changes:** `createRun(scenarioId, content, seed) → State`. It calls `castgen` (file 18), applies the scenario overlay and starting crews (file 41), and sets food to 120. Rest days default to `restDay = (7 − id % 7) % 7`, which matches Python's rule that colonist *i* rests when `(i + day) % 7 == 0`. The starvation rule starts as workers-first.
 
 ##### 18. `src/core/castgen.ts` (Create; stage 0)
 
@@ -776,8 +777,8 @@ Paths are relative to the repository root. Every file below is new. The design f
 
 *   **Type / Scope:** the player projection.
 *   **Proposed Changes:** `playerView(state, dayEvents, content) → PlayerView`, with:
-    *   `day`, `food`, `wood`, `storm`, `foodRules`;
-    *   `sites[]`: `{ id, name, jobToday, crew: name[] in order, present: name[], debuffPct }`;
+    *   `day`, `food`, `wood`, `storm`, `starvation`;
+    *   `sites[]`: `{ id, name, job, crew: name[] in order, present: name[], debuffPct }`;
     *   `aroundCamp[]`: `{ name, spot }`;
     *   `alone[]`: `{ name, job }`;
     *   `colonists[]`: `{ id, name, quote, restDay, condition: "fine" | "hungry" | "weak" | "disabled", moodWord, moodLine }`. *Hungry* means a short day today; *weak* means half output;
@@ -818,7 +819,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 ##### 27. `src/core/steps/orders.ts` (Create; stage 0)
 
 *   **Type / Scope:** step 1.
-*   **Proposed Changes:** **apply-orders** `{}`. It validates the orders (each colonist in exactly one crew) and sets crews, rest days and food rules.
+*   **Proposed Changes:** **apply-orders** `{}`. It validates the orders (each colonist in exactly one crew) and sets crews, rest days and the starvation rule.
 
 ##### 28. `src/core/steps/storm.ts` (Create; stage 0)
 
@@ -840,7 +841,6 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 
     Also:
     *   **leisure-spot** `{}`: `pick(places, "social", day, "leisure-spot", id)`.
-    *   **emergency-fishing** `{ reserve = 48 }`: with emergency fishing on and food < reserve, every site's `jobToday` is fish. Otherwise each site keeps its own job.
 
 ##### 30. `src/core/steps/work.ts` (Create; stage 0, cold shoulder added in stage 2)
 
@@ -1070,7 +1070,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 ##### 49. `src/runner/targets.json` (Create; grows each stage)
 
 *   **Type / Scope:** data: the gates.
-*   **Proposed Changes:** one row per gate, with fields `stage`, `scenario`, `cast`, `player`, `seeds`, `metric` and `pass`. The values below come from running the Python models at 120 food and 400 seeds, on 2026-12-07. Rates are percentages of runs.
+*   **Proposed Changes:** one row per gate, with fields `stage`, `scenario`, `cast`, `player`, `seeds`, `metric` and `pass`. The values below come from running the Python models at 120 food and 400 seeds, on 2026-12-07. Stages 2 and 3 use `emergency_mode="move"`, where low food moves the wood crews onto the fishing sites. Rates are percentages of runs.
 
 | Stage | Scenario / cast | Player | Metric | Python | Pass |
 |-------|-----------------|--------|--------|--------|------|
@@ -1078,15 +1078,15 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 | 0 | standard / random | rush | perish rate | 40.0% (same call, `base_k=1, reserve=0`) | 35–45% |
 | 1 | standard / random | static | perish rate | 10.3% (`spike_strain.run(s, start=120)`) | 5–15% |
 | 1 | standard / random | static | mean Surly colonist-days per run | 26.8 | 20–34 |
-| 2 | standard / random | static | perish rate | 14.0% (`spike_sites.run(s, player="static", start=120)`) | 9–19% |
-| 2 | standard / random | detective | perish rate | 9.0% | 4–14% |
-| 2 | standard / random | static | runs with at least one fight | 10.8% | 6–16% |
-| 2 | standard / random | detective vs static | mean debuffed site-days | 4.6 vs 24.1 | detective ≤ 50% of static |
-| 3 | standard / random | detective | perish rate (criterion c) | 8.8% (`spike_stage3.run(s, player="detective", start=120)`) | 5–10% |
-| 3 | standard / random | static − detective | perish rate gap (criterion c) | +6.5 pp | ≥ +5 pp |
-| 3 | triangle / random | static | criterion (a) | max 30%, 3 buckets > 10%, content 8% | max ≤ 50%, ≥ 3 buckets > 10%, content < 25% |
-| 3 | triangle / random | static | each bucket matches Python (goal 10) | content 8, friction 30, jealousy 30, affair 9, harassment 0, rejected 1, other 22 | each ± 5 pp |
-| 3 | triangle / random | static, then static with Rachel moved after day 5 | Rachel-drama share: jealousy + affair + harassment + rejected (criterion c) | 40% → 0% | drops by ≥ 20 pp |
+| 2 | standard / random | static | perish rate | 15.8% (`spike_sites.run(s, player="static", start=120, emergency_mode="move")`) | 11–21% |
+| 2 | standard / random | detective | perish rate | 9.3% | 4–14% |
+| 2 | standard / random | static | runs with at least one fight | 13.5% | 9–19% |
+| 2 | standard / random | detective vs static | mean debuffed site-days | 7.4 vs 24.9 | detective ≤ 50% of static |
+| 3 | standard / random | detective | perish rate (criterion c) | 9.5% (`spike_stage3.run(s, player="detective", start=120, emergency_mode="move")`) | 5–10% |
+| 3 | standard / random | static − detective | perish rate gap (criterion c) | +7.3 pp (static 16.8%) | ≥ +5 pp |
+| 3 | triangle / random | static | criterion (a) | max 32%, 3 buckets > 10%, content 7% | max ≤ 50%, ≥ 3 buckets > 10%, content < 25% |
+| 3 | triangle / random | static | each bucket matches Python (goal 10) | content 7, friction 31, jealousy 32, affair 6, harassment 1, rejected 1, other 22 | each ± 5 pp |
+| 3 | triangle / random | static, then static with Rachel moved after day 5 | Rachel-drama share: jealousy + affair + harassment + rejected (criterion c) | 39% → 0% | drops by ≥ 20 pp |
 
 *   At stage 0, the detective behaves exactly like static, because there are no debuffs or complaints yet. Its stage-0 rows are therefore omitted.
 *   The stage 0 Python model rotates fishers daily and halves fish with `//2`. Small differences from that are expected, which is what the ±5 pp tolerance absorbs.
@@ -1095,9 +1095,12 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 
 *   **Type / Scope:** scripted players, ported from the end of `run()` in `spike_stage3.py`. Each is `(view: PlayerView, memory) → Orders`. `memory` is the player's own notes, kept between days.
 *   **Proposed Changes:** none of them change rest days, so the defaults from file 17 always apply.
-    *   **static:** emergency fishing on, workers-first, and no crew changes.
-    *   **rush:** starting crews of 1 fisher (`fish1`) and 7 woodcutters (`wood1` 4, `wood2` 3), with emergency fishing off. No changes after that.
-    *   **detective:** static's food rules, plus these steps each evening:
+    *   **Low-food move** (static and detective, `reserve = 48`, a player setting rather than a game rule):
+        *   when food ends the day below 48 and no one has been moved yet, every `wood1` member is appended to `fish1`, and every `wood2` member to `fish2`. Each moved colonist's home site is remembered;
+        *   when food ends the day at 48 or more, every remembered colonist still on a fishing site returns to the end of their home crew. The list is then cleared.
+    *   **static:** workers-first, the low-food move, and no other crew changes.
+    *   **rush:** starting crews of 1 fisher (`fish1`) and 7 woodcutters (`wood1` 4, `wood2` 3). No low-food move, and no changes after that.
+    *   **detective:** static's behaviour, plus these steps each evening, after the low-food move:
         1.  **Preference move:** remember every colonist whose mood line has named a job, meaning they dislike that job. The lowest-ID complainer who is still crewed at a site of that job is swapped with a colonist at a site of the other job. Candidates are ordered by (has complained, ID), and the first is taken. Only one such move is made per day.
         2.  **Crew splitting:** for each site in order (`fish1`, `fish2`, `wood1`, `wood2`), the site is eligible if:
             *   its `debuffPct > 0` today;
@@ -1147,7 +1150,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 
 *   **Type / Scope:** a component.
 *   **Proposed Changes:**
-    *   four site columns, each with its job today, the crew in order (absent members dimmed), and the debuff when it is above 0;
+    *   four site columns, each with its job, the crew in order (absent members dimmed), and the debuff when it is above 0;
     *   an "Around camp" column ("Hector: the beach");
     *   an "On their own" column ("Sally: fishing alone");
     *   moving a colonist to another site appends them to the end of that crew.
@@ -1157,7 +1160,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 *   **Type / Scope:** a component.
 *   **Proposed Changes:**
     *   a rest-day picker for each colonist;
-    *   the starvation-rule toggle and the emergency-fishing toggle;
+    *   the starvation-rule toggle;
     *   food, wood and storm status;
     *   the "Next day" button.
 
