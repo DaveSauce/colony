@@ -1,123 +1,162 @@
-# Stage 8: Intermediate Zoom Out
+# Stage 8: Intermediate Zoom Out (round 2)
 
-**Target:** `docs/designs/barn_spike.md` (full file, L1–1049), not edited since Stages 5–7.
-**Inputs:** `zoom_out_report.md`, `comprehension_report.md`, `critic_report.md`, and the GoldfishContext.
+**Target:** `docs/designs/barn_spike.md` (L1–1282), full file plus GoldfishContext. The reviewer also audited `zoom_out_report.md`, `comprehension_report.md` and `critic_report.md`.
 
-| Reviewer | Status |
-| --- | --- |
-| `egm-zoom-out` | completed |
+**Reviewer:** `egm-zoom-out` with `zoom-out-standard`, direct dispatch.
 
 ## Verdict
+**Revise, with a much smaller change set than Stages 6 and 7 add up to.** 0 Blocker, 7 Major, 5 Nit.
 
-The document is **not buildable as written**, but it needs far less than Stages 6 and 7 propose. Applied together, those fixes would roughly double the spec. They would also harden the machinery that Stage 5 flagged for removal. Three Blockers stand in the way: phase timing, the cast under criterion (a), and emergency fishing with the starting crews. Most other findings shrink to a one-line rule or a pointer to `spike_stage3.py`.
+Applying every recommendation from Stages 5–7 would mean about 40 edits, including:
+- three competing save-version mechanisms;
+- two competing detective clue designs;
+- per-field merge rules;
+- four new sub-steps;
+- a lemma deny-list;
+- a Python rewrite;
+- a Risks table;
+- relabelling all 20 Alternatives;
+- extra metrics and extra players.
 
-The main conflict is between stages. Stage 5 says to remove the frozen-snapshot and merge engine and the snapshot saves. Stage 7 proposes fixes that keep both and make them bigger. Settle these two questions first, and about ten later findings go away.
+Most of these are symptoms of four root problems:
+1. The Python oracle doesn't follow the same rules as the build it gates.
+2. A generic effect layer is more general than 14 fixed steps need.
+3. The clue layer (the debuff and the mood line) is lossy, and the scripted players depend on it.
+4. Save versioning relies on hand-maintained stamps.
 
----
+## Findings
 
-## Part 1: Stage 5 findings that later stages contradicted or made obsolete
+### ZO-1 (Major). One root problem behind eight gate findings: split the gates, and don't port the deviations back into Python
+**Merges:** Z-M3, Z-M4, Z-M5, F1, D-M2, D-M3, Sy-N1, C7.
 
-### 🔴 X1. Stage 5 B1/M5 vs Stage 7 K13, C3 and K8: phase engine
-K13 (a merge list), C3 (rules declare which events they read) and K8 (sort deltas) all patch problems that the frozen-phase design itself creates. Together they grow the home-made rules engine that the document rejects as Alternative C (L333).
+The author has already accepted that frozen input moves results (L346). So "matches Python ±5 pp" can't be the real test. Adding frozen input to Python would mean writing the simulation twice.
 
-**Recommendation:** Adopt B1. Each phase becomes an ordered list of sub-steps in the same order as `spike_stage3.py`'s day:
+**Recommendation:**
+- **Design gates** are hard gates: criteria (a) and (c), plus the detective's 5–10% band.
+  - Run them at 2,000 seeds.
+  - Measure the (c) gap as a paired difference on the same seeds.
+- **Port checks** are the stage 0–3 rows. They are bug detectors, not hard gates.
+  - Re-measure them once from `spike_stage3.py`, with cheap `if stage >= n` switches and `emergency_mode="move"`.
+  - Set each band to ±3·√(p(1−p)/n).
+  - A miss triggers an investigation with `log --why`, not a target edit.
+- **Drop:**
+  - D-M3's Python rewrite;
+  - Z-M4's disjoint seed blocks;
+  - Z-M3(b).
+- **Reword goal 10:** deviations explain port-check misses, and design gates move only by author decision.
+- **Non-functional requirements:** state 2,000 seeds and about 50 s per sweep.
+- **Escalate:** this changes goal 10 and A5.
 
-1. work (cold shoulder computed from current grievance)
-2. rationing and favours
-3. grievance and bond
-4. fights and arguments
-5. flirts
-6. couples, affairs and harassment
-7. discovery and breakup
-8. jealousy and strain from being apart
-9. hunger and strain
-10. end checks
+### ZO-2 (Major). The generic effect layer causes Z-M2 and D-M1: shrink it instead of patching it
+**Merges:** Z-M2, Z-N1, D-M1 (the throw cases), St-N3, C5.
 
-Inside each sub-step, compute every colonist's result from the step's input, then apply all the results together. That keeps fairness between colonists. Delete the claim groups in `merge.ts`, the shuffle test (file 60), the path-string `Delta` (file 9) and K13's merge list. Do not add C3's read declarations. Keep the determinism test (file 61).
+The `Effect`/`FieldRef`/`applyEffects` layer and the `kind` dispatch are left over from the rejected Alternative E. Three current Majors are contract bugs in this layer, not game bugs. Order dependence arises only where several subjects write one field:
+- the food and wood totals;
+- fight benching;
+- harassment and discovery grievance;
+- favours.
 
-**Author decision:** This is close to Alternative A, which the author rejected (L317). The stated reason was fairness between colonists, and this approach keeps it. Put the choice to the author explicitly.
+**Recommendation:**
+- Each step is a plain function `(snapshot, tune, rand) → { state, events }`. It computes each subject's result from the frozen snapshot and writes the results in canonical ID order. A shared `clamp` applies the ranges and the scar floor.
+- Drop `Effect`, `FieldRef`, `applyEffects` (file 15) and `kind`.
+- Keep `registerRule` only as the index from rule ID to tuning block.
+- The fairness test stays as it is.
+- Author decision 1 (frozen input, applied together) holds.
 
-### 🟡 X2. Stage 5 M4 vs Stage 7 K4 and K21: saves
-Replaying 40 days takes milliseconds. Replay-only saves make K21's "replay wins" rule and its rebuilt event log free.
+*(This matches the Stage 9 consensus, B2: one `run` function per step.)*
 
-**Recommendation:** Adopt M4.
-- Drop the snapshot, `verifySave`, the exact/stale split, `RULES_VERSION`, the code hash and the golden-seed hash.
-- Keep the zod import check. Keep `contentVersion` only to show a "story may change" warning.
-- Keep one autosave plus export/import.
-- Rewrite Alternative B to say that replay from orders is already chosen. Do not use K4's wording.
+### ZO-3 (Major). Recommend against D-M1's sub-step split
+The doc already chains each pair's own links inside one rule:
+- "a rejection takes the count to ≥ 2" (L923);
+- "including today's +1" (L927).
 
-### 🟡 X3. Stage 5 M6 vs Stage 6 #4/#19 and Stage 7 K10/K11/K20: numbers in the text
-The Stage 6 reviewer had no access to the Python files. Its "missing amounts" findings come from that isolation.
+Discovery and the breakup that follows are also in one rule. What frozen input changes is visibility *across* pairs, which is the deviation the author chose.
 
-**Recommendation:** Add one sentence: "Unstated constants are the `spike_stage3.py` values; `tuning.json` is the single source." Write a number into the document only where it differs from Python (the M1 deviations).
+**Recommendation:** add one sentence. A pair's own chain (flirt → response → harassment → couple/affair) is evaluated inside its rule; other pairs see only the frozen input. List the effect across pairs under the frozen-input deviation.
 
-### 🟡 X4. Stage 5 M7 vs Stage 7 K1's option (a′): cast
-**Recommendation:** Use fixed names with traits from `randomCast(seed)` in both the runner and the web game. This also solves K1's problem with criterion (b), since the author no longer knows the traits. Delete the false named-cast claim (L840). Keep Rachel's attraction as a 50% roll. Drop the non-goal at L122 and the future item at L461.
+### ZO-4 (Major). The information-layer fixes overlap: take two structural changes
+**Merges:** Z-M6, Z-M7, F2, F5, D-M4, Sy-M5, C4, C12.
 
-### 🟢 X5. Stage 5 N3 vs Stage 7 K19: traits and rules
-K19's trait-to-pressure schema brings back Alternative C's effect vocabulary. Make only the rewording: "traits and tuning are data; rules are code".
+**Recommendation:**
+- **Take Z-M6.** The debuff becomes a per-site count of cold shoulders, or a yes/no flag. This removes the counterfactual output.
+- **Take F2.** Add `grumbledAbout: JobId[]` to `playerView`, and have the detective read it. Add it to Goal 5's visible list.
+- **Drop:**
+  - D-M4's alternative;
+  - Z-M7 items 2–3. The mood line is off the critical path for (c) once the detective doesn't parse text.
+- **Rewrite C4** once, against Python L217–221, with the target filter restored.
+- **F5:** have `sim log` print the `playerView` each day; no new component. Keep Z-M7 item 1 (read logs without `--why` at stages 1–2).
+- **C12:** use triangle seeds for the criterion (b) playtest.
 
-### 🟢 X6. Duplicates and open items
-- Stage 5 N6 duplicates K3.
-- Stage 5 M2 and C4 duplicate K15.
-- Stage 5 N8 is still open: `docs/designs/design_draft.md` still duplicates the document.
+### ZO-5 (Major, missed by Stage 5). One replay fingerprint instead of two version stamps
+**Merges:** F3, Z-N3, D-M7 (checksum), D-N6 (canonical JSON), Sy-M6.
 
-### 🟢 X7. Stage 6 #7 rests on a partly wrong premise
-Moving a rest day later in the week already makes a gap of more than 6 days. The only real gap is the rush player's "no rest", which is solved by defining rush as the model does. `restDay` does not need to be nullable.
+Replay takes milliseconds, so the cheapest exact check is to replay and compare.
 
----
+**Recommendation:**
+- The save stores `{ format, seed, scenario, orders[], fingerprint }`, where the fingerprint is `day`, `food`, `wood` and an FNV hash of the event log.
+- On load, replay and compare:
+  - on a match, resume;
+  - on a mismatch or an early end, show the existing "replay under new rules / discard" prompt;
+  - on a throw, offer discard.
+- The runner's `replay` warns on a mismatch.
+- Drop `contentVersion`, `RULES_VERSION`, `checkVersions`, F3's stored diffs and D-N6's canonical JSON.
 
-## Part 2: Proposed additions, sorted by need
+### ZO-6 (Major). Rulings on conflicting recommendations
+**Z-M3(b) against C10, D-N3 and D-N4.** Take Z-M3(a): Python wins unless a deviation is listed. Keep the prose, which is needed for the frozen-input semantics. Then:
+- apply C9 (one `need`), C10 (`gritBase`) and D-N4 (tie-breaks);
+- fix Z-M3's two drifts.
 
-### Necessary (small)
+**F4 against D-N4.** Drop F4, since a rotating tie-break adds a deviation. Reword L228 to "nobody gains from processing order"; ID tie-breaks are deterministic and documented.
 
-| ID | Severity | Change |
-| --- | --- | --- |
-| N-K2 | 🔴 | Author decides whether emergency fishing below 48 food is (a) an engine rule with `reserve: 48` in tuning or (b) a scripted-player behaviour shared by all three players. Option (b) keeps "three levers" true. Put the starting crews (5 fishers, 3 wood) in `scenarios.json`. Cut K2's crew-size limits, which the model does not enforce. |
-| N-K12 | 🟡 | Disobey = works their preferred job, output counts, leaves the crew for the day; skip is checked first (Python L68). Fix L201 to match. |
-| N-K11, S6 #5/#8 | 🟡 | No glossary and no state table. Rewrite Goal 2's hunger bullet in two sentences: short < 3 food, full = 3, none = 0. Disabled after 2 no-food days in a row, or 7 short days in a row while at half output. Disabled colonists are still rationed and return at half output after 2 full days. Surly = strain ≥ 4 + 2·grit. "Ends fed" = Python's `happy`. |
-| N-K20 | 🟡 | Port `max(0, 150 − 2·days) + 5·food/24 + 10·happy` exactly. **New gap:** there is no day cap, so a run where everyone fishes never ends. Add "the run ends at day 150, scoring 0". |
-| N-K18 | 🟡 | **Cut, don't port.** Python's `G_HUNGRY` is already ported as `grievance-hungry` (L760). `rationing-resentment` (L764–766) counts the same grievance twice. Delete it and the Open Question at L134. |
-| N-K9, C2 | 🟡 | Give each separate draw inside a rule its own key (affair-infid / affair-moral, `sr` after `randInt`, storm start and length). Exempt `rng.ts` from the Math whitelist for `Math.imul` and the bitwise operators. Optional: ban `**` and add golden-output tests. |
-| N-K10 | 🟡 | One line: output uses `sr()` on the fish stream (Python L83–84). |
-| N-K15, M2 | 🟡 | Players port `run()`: rush = 1 fisher with reserve 0. The detective uses the preference swap plus rotation out of a debuffed crew, with a 2-day cooldown. Remove "rests strained colonists" (L284, L877). Stage 0 targets come from `spike_econ_rationing.py` at start=120 with a 2-day storm cap. |
-| N-K5, K6, S6 #9 | 🟡 | Criterion (c): static perish rate ≥ detective + 5 pp, and moving Rachel by day 5 shifts one bucket by ≥ 10 pp. Apply the ±5 pp tolerance at L901 to every target. **Cut:** the digest-only bot (marked *proposed* in brief L84; defer it) and K6's process for recording target changes. |
-| N-K7, S6 #1 | 🟡 | One sentence on `label()` precedence: affair > harassment > rejected-then-fight/breakup > jealousy-acting-out > content > everyday friction > other. Use Python's bucket names. **Do not** change criterion (a) to "3 named buckets", because the author accepted the current target (brief L665). Raise it as an Open Question instead. |
-| N-K17 | 🟡 | Author decision only: hide leisure spots on workdays, or accept that they reveal skipped shifts and note the difference from the model. |
-| N-K16 | 🟡 | Make the playerView list (L239–243) match file 18: add whereabouts and hunger/disabled status. Templates get the event type, actors and job, never `cause`. Deny-list = trait labels and pressure names, case-insensitive, whole word. **Cut** the separate projection layer and the matching of derived word forms. |
-| N-K3 | 🟢 | Renumber the goals and fix the references at L287, L292 and L532. |
+### ZO-7 (Major). Narrow or drop the process-only and scope-adding items
+- **D-M5: narrow it.** Use one `--starvation hungriest-first` sweep comparison, because the spiral risk is real. Move the rest-day comparison to Open Questions.
+- **D-M6: narrow it.** Scan the play-time sections of `text.json` (not reveal) for trait and pressure stems (`jealous`, `greed`, `forgiv`, `temper`, `moral`…). Reword "checks mechanically" to "guards against leaks".
+- **D-M7/St-M1: author call** (declined earlier as A31). If it's mandatory, use at most 5 rows that point to existing mitigations.
+- **St-M4: drop it.**
+- **St-M3: narrow it.** Link analyses only where one exists; fix Alternatives I and K.
+- **Sy-M6:** restate "milliseconds" as an estimate; no per-claim gates.
+- **Sy-N1–N17:** keep only the items that change meaning (N1, the "content" bucket name, "ECMAScript-conformant"). Drop the rest.
 
-### Cut or defer
+## Nit
+- **N1.** Cite file paths instead of "file N" everywhere. The numbering has drifted three times.
+- **N2.** The glossary is the six terms only, placed in Overview. Define the debuff after ZO-4.
+- **N3 (missed).** The detective omits Python's L220 target filter. Fix it in the C4 rewrite.
+- **N4 (missed).** Same-day resters all count as "near" for bonding, but each draws a leisure spot on their own. Put same-day resters at the same spot, so that the visible information tells the truth. (This is the reverse of D-N2's "say spots are cosmetic" option.)
+- **N5.** A null preference dislikes no job, so the colonist never disobeys or complains (`spike_stage3.py` L27). This settles C3.
 
-- **K22 Risks section:** cut it, or keep 3 rows at most (Python drift, determinism, new-guess values), each pointing to the mechanism that already covers it.
-- **K23 trade-offs, links and new alternatives:** cut. This is documentation work with no effect on the build.
-- **K13, C3 and K8:** made unnecessary by X1. If the author keeps frozen phases, K8 alone is required.
-- **K21 code hash, C6 golden-seed hash, overrides in exports:** made unnecessary by X2.
-- **K19 schema:** cut (X5).
-- **K24 reference machine and streamed logs:** cut. Delete the 1 ms/day figure and keep the 10 s sweep target.
-- **K14 and C5 tie-breaks:** one line, either `rand(seed,"social",day,"ration",id)` or "ID order is acceptable". The author chooses.
-- **Stage 5 N1 web "why" view:** defer. `log --why` covers the need.
-- **Stage 5 N2 registry:** becomes a typed array plus a key check against `tuning.json`, once X1 is adopted.
-- **Stage 5 M1 deviations table:** keep, but list only the deviations the author actually wants.
-- **Cosmetic nits** (section names, headings, colons, code-fence tag, links, figurative wording, "why now"): defer.
-- **K25 overclaims:** fix only L43 and L304.
-- **Stage 6 #12, #13, #14 and Stage 5 N4:** one-line syncs. For the App/State lint conflict, exempt `App.tsx`.
-- **Stage 6 #15, #16, #17, #21:** a parenthetical each at most. PairKey can be dropped.
-
----
-
-## Part 3: Smallest set of changes that makes the document buildable
-
-1. **Phases:** ordered sub-steps in `spike_stage3.py`'s day order, applied to all colonists at once within each step. Delete claims and merges and the shuffle test. **Confirm with the author** (Alternative A).
-2. **Constants:** `spike_stage3.py` values by default, with `tuning.json` as the single source. Add a short list of deliberate deviations.
-3. **Cast:** random traits per seed everywhere, Rachel's attraction as a 50% roll, and remove the false named-cast claim.
-4. **Food and crews:** decide emergency fishing. Put the starting crews in the scenario.
-5. **Players:** port them from `run()`. Take the stage 0 targets from the economy model at 120 food.
-6. **Hunger and score:** two-sentence hunger and Surly definitions, the exact score formula, and an end at day 150.
-7. **Gates:** numbers for criterion (c), ±5 pp on every target, and the labeler's precedence.
-8. **Rules:** fix disobey, delete `rationing-resentment`, and use `sr()` rounding.
-9. **RNG:** a separate key per draw, and an `imul`/bitwise exemption for `rng.ts`.
-10. **Saves:** replay-only, with Alternative B rewritten to match.
-11. **Leisure spots:** one author decision.
-12. **Views:** make playerView match file 18, keep templates free of `cause`, and define the deny-list.
-13. **Numbering:** renumber the goals and fix their cross-references.
+## Recommended minimal change set
+1. **Gates (ZO-1):**
+   - design gates versus port checks;
+   - 2,000 seeds and a paired (c) gap;
+   - stage switches in `spike_stage3.py`;
+   - goal 10 reworded;
+   - escalate to the author.
+2. **Steps (ZO-2, ZO-3):**
+   - steps write their own results;
+   - drop the effect layer;
+   - add one sentence on the chain within a pair.
+3. **Clue layer (ZO-4):**
+   - the debuff becomes a cold-shoulder flag or count;
+   - `grumbledAbout` in `playerView`;
+   - the detective's target filter restored;
+   - `sim log` prints the `playerView`.
+4. **Saves (ZO-5):** a replay fingerprint.
+5. **Small fixes:**
+   - the labeler whitelist;
+   - "Python wins" plus its two drifts;
+   - C9, C10 and D-N4;
+   - C1 (as paths), C2, Sy-M3 and Sy-M4;
+   - N4 and N5.
+6. **Narrowed:** D-M5 and D-M6.
+7. **Dropped or deferred to the author:**
+   - D-M3's rewrite;
+   - Z-M4's blocks;
+   - Z-M3(b);
+   - F3's diffs;
+   - F4;
+   - D-M4's alternative;
+   - Z-M7 items 2–3;
+   - the rest-day comparison;
+   - St-M4;
+   - most of St-M3, Sy-M6 and the Sy nits;
+   - D-M7, unless the standard forces it.
