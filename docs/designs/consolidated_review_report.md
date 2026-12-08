@@ -51,6 +51,29 @@ These touch decisions you already made, or are judgement calls:
 
    The reviewers recommend the first.
 
+### Author answers (2026-12-08)
+
+1. **Gates:** the Python-match rows now warn instead of failing, and "matches" means a close band (Python ± 3 standard errors). Later improvements are expected to move them. Only criteria (a) and (c) are hard gates, run on 2,000 seeds. The detective's 5–10% band is a difficulty target that warns. **Applied** to goals 9–10, the build order, the non-functional requirements, the verification plan and the file 49 table.
+2. **Temper sign:** a quick temper giving *fewer* incidents is a bug, in both the design (cold shoulders) and the Python models (fights and arguments). Drop "hot-headed" as a label and use "quick temper". **Applied now:**
+   - one `heat(a, b) = g + 2·temper + 1.5·Surly` helper for cold shoulders, arguments and fights;
+   - sign tests;
+   - the Quick temper trait label, with a naming rule against heat and cold metaphors;
+   - the `quick-tempered` cast;
+   - the clash fix in `spike_grievance.py`, `spike_sites.py` and `spike_stage3.py`;
+   - a dated note in `concepts_brief.md`;
+   - the stage 2–3 gate numbers re-measured at 2,000 seeds. Fights rose from 13.5% to 38% of static runs, and the reorganizing gap from +7.3 to +9.4 pp. Criteria (a) and (c) still pass in Python.
+
+   This closes R1.
+3. **Risks & Mitigations:** the author asked what kind of risks. The standard means risks to the project (the build, the measurements, the schedule), not risks to the characters. Still open.
+4. **Leisure spots are real.** Colonists who share a spot spend the day together, and colonists who dislike each other don't choose the same spot. More rest days cool people down, and the spots show the player who gets along. **Applied:**
+   - a leisure-spot rule in attendance: a keyed order, a grudge at `g ≥ 3` closes a spot, and the colonist joins the spot with the highest bond, otherwise their tent;
+   - bonding and flirting at leisure need the same shared spot;
+   - an entry in the deviations list;
+   - tests;
+   - a line in Goal 5.
+
+   Still open: whether a colonist can have more than one rest day a week.
+
 ## Action items
 
 ### 🔴 Blocker

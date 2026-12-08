@@ -15,7 +15,7 @@ class C:
     def __init__(s,r,cast):
         R=r.random
         s.grit,s.dil,s.greed,s.temper,s.forgive,s.warmth=R(),R(),R(),R(),R(),R()
-        if cast=="hothead": s.temper,s.forgive,s.warmth=0.6+0.4*R(),0.4*R(),0.4*R()
+        if cast=="quick_temper": s.temper,s.forgive,s.warmth=0.6+0.4*R(),0.4*R(),0.4*R()
         if cast=="gentle":  s.temper,s.forgive,s.warmth=0.4*R(),0.6+0.4*R(),0.6+0.4*R()
         s.likes=r.choice([FISH,WOOD,None]); s.known=False
         s.state=NORMAL; s.short=0; s.full=0; s.zero=0; s.strain=0.0; s.since_rest=0
@@ -56,12 +56,14 @@ def run(seed, player="detective", cast="random", fishers=5, reserve=48, storm_p=
             if c.strain>=8+2*c.dil and c.dislikes(j): j=c.likes; ev['disobey']+=1; c.known=True; k=None
             did[i]=j; at[i]=k
         same=lambda a,b: a in at and b in at and at[a] is not None and at[a]==at[b]
+        # Heat: grievance plus quick temper plus Surly. Higher heat means a cold shoulder, argument or fight comes sooner.
+        heat=lambda a,b: G[a][b]+2*cs[a].temper+(1.5 if cs[a].surly() else 0)
         mult={}; debuff=[False]*4
         for i,j in did.items():
             m=0.5 if cs[i].state==HALF else 1.0
             if cs[i].surly(): m*=0.75
             for o in did:
-                if o!=i and same(i,o) and G[i][o]>=COLD-2*cs[i].temper-(1.5 if cs[i].surly() else 0):
+                if o!=i and same(i,o) and heat(i,o)>=COLD:
                     m*=0.9; ev['cold']+=1; debuff[at[i]]=True; known_pairs.add(frozenset((i,o))); break
             mult[i]=m
         ev['debuff_site_days']+=sum(debuff)
@@ -105,7 +107,7 @@ def run(seed, player="detective", cast="random", fishers=5, reserve=48, storm_p=
         for a in did:
             for b in did:
                 if a<b and same(a,b):
-                    top=max(G[a][b]-2*cs[a].temper-(1.5 if cs[a].surly() else 0), G[b][a]-2*cs[b].temper-(1.5 if cs[b].surly() else 0))
+                    top=max(heat(a,b), heat(b,a))
                     if top>=FIGHT:
                         ev['fight']+=1; benched[a]=benched[b]=d+1; known_pairs.add(frozenset((a,b)))
                         for x,y in ((a,b),(b,a)): scar[x][y]=max(scar[x][y],3); G[x][y]=max(scar[x][y],G[x][y]-3)
@@ -182,7 +184,7 @@ def run(seed, player="detective", cast="random", fishers=5, reserve=48, storm_p=
     return 0,ev,False
 if __name__=="__main__":
     print("4 sites (2 fishing, 2 wood), persistent crews; 5 fishers, reserve 48; 200 seeds")
-    for cast in ("gentle","random","hothead"):
+    for cast in ("gentle","random","quick_temper"):
         for p in ("static","detective","detective+moods","omniscient"):
             res=[run(s,player=p,cast=cast) for s in range(200)]
             ev={e:st.mean(x[1][e] for x in res) for e in res[0][1]}

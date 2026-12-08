@@ -18,7 +18,7 @@ class C:
     def __init__(s,r,cast):
         R=r.random
         s.grit,s.dil,s.greed,s.temper,s.forgive,s.warmth=R(),R(),R(),R(),R(),R()
-        if cast=="hothead": s.temper,s.forgive,s.warmth=0.6+0.4*R(),0.4*R(),0.4*R()
+        if cast=="quick_temper": s.temper,s.forgive,s.warmth=0.6+0.4*R(),0.4*R(),0.4*R()
         if cast=="gentle":  s.temper,s.forgive,s.warmth=0.4*R(),0.6+0.4*R(),0.6+0.4*R()
         s.likes=r.choice([FISH,WOOD,None]); s.known=False
         s.type,s.pref=r.randint(1,4),r.randint(1,4); s.infid,s.moral,s.jealous=R(),R(),R()
@@ -69,12 +69,14 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
             if c.strain>=8+2*c.dil and c.dislikes(j): j=c.likes; ev['disobey']+=1; c.known=True; k=None
             did[i]=j; at[i]=k
         same=lambda a,b: a in at and b in at and at[a] is not None and at[a]==at[b]
+        # Heat: grievance plus quick temper plus Surly. Higher heat means a cold shoulder, argument or fight comes sooner.
+        heat=lambda a,b: G[a][b]+2*cs[a].temper+(1.5 if cs[a].surly() else 0)
         mult={}; debuff=[False]*4
         for i,j in did.items():
             m=0.5 if cs[i].state==HALF else 1.0
             if cs[i].surly(): m*=0.75
             for o in did:
-                if o!=i and same(i,o) and G[i][o]>=COLD-2*cs[i].temper-(1.5 if cs[i].surly() else 0):
+                if o!=i and same(i,o) and heat(i,o)>=COLD:
                     m*=0.9; ev['cold']+=1; debuff[at[i]]=True; known_pairs.add(frozenset((i,o))); pe.add(('cold',i,o)); break
             mult[i]=m
         ev['debuff_site_days']+=sum(debuff)
@@ -118,7 +120,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
         for a in did:
             for b in did:
                 if a<b and same(a,b):
-                    top=max(G[a][b]-2*cs[a].temper-(1.5 if cs[a].surly() else 0), G[b][a]-2*cs[b].temper-(1.5 if cs[b].surly() else 0))
+                    top=max(heat(a,b), heat(b,a))
                     if top>=FIGHT:
                         ev['fight']+=1; benched[a]=benched[b]=d+1; known_pairs.add(frozenset((a,b))); pe.add(('fight',a,b)); pe.add(('fight',b,a))
                         for x,y in ((a,b),(b,a)): scar[x][y]=max(scar[x][y],3); G[x][y]=max(scar[x][y],G[x][y]-3)
@@ -266,7 +268,7 @@ if __name__=="__main__":
     rows=[("static player, Rachel 50% into Hector",dict(player="static")),
           ("static, Rachel always into Hector",dict(player="static",rachel_mutual=1.0)),
           ("static, Rachel never into Hector",dict(player="static",rachel_mutual=0.0)),
-          ("static, hot-headed cast",dict(player="static",cast="hothead")),
+          ("static, quick-tempered cast",dict(player="static",cast="quick_temper")),
           ("static, gentle cast",dict(player="static",cast="gentle")),
           ("static, player moves Rachel away on day 5",dict(player="static",move_rachel_on=5)),
           ("detective player",dict(player="detective"))]

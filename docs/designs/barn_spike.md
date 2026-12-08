@@ -72,7 +72,7 @@ The spike exists to test, with a playable build and measurable checks, whether e
 
     Sites never change job. To fish more when food runs low, the player moves people onto the two fishing sites, and the bigger crews put new people together.
 4.  **The hidden personality model from the brief** (Analyses 16–20):
-    *   Nine traits: Grit, Diligence, Greed, Temper, Forgiveness, Warmth, Jealousy, Infidelity, Morality.
+    *   Nine traits: Grit, Diligence, Greed, Quick temper, Forgiveness, Warmth, Jealousy, Infidelity, Morality.
     *   A hidden job preference for each colonist: fishing, wood, or neither.
     *   Attraction by type: each colonist has a type (1–4) and a preferred type (1–4). A is attracted to B when B's type is A's preferred type, which happens about 25% of the time. There are no genders.
     *   Three pressures (strain, grievance, bond), each with breaking points.
@@ -81,7 +81,7 @@ The spike exists to test, with a playable build and measurable checks, whether e
     *   A fresh random cast every run, with new names and new traits.
 5.  **"Who, never why" information:**
     *   **Visible:**
-        *   where each colonist is today: a work site; a leisure spot (the beach, the woods, their tent) when resting or skipping work; or "fishing on their own" / "cutting wood on their own" when they disobey. Nothing labels a skip as a skip;
+        *   where each colonist is today: a work site; a leisure spot (the beach, the woods, their tent) when resting or skipping work. Colonists who share a spot really spend the day together, and colonists who dislike each other don't choose the same spot, so the spots show who gets along; or "fishing on their own" / "cutting wood on their own" when they disobey. Nothing labels a skip as a skip;
         *   each colonist's condition (fine, hungry, weak, disabled);
         *   each site's productivity debuff;
         *   a morning digest of significant events (fights, harassment, discovered affairs, breakups, new couples, storms, colonists disabled or recovering, the barn);
@@ -101,11 +101,12 @@ The spike exists to test, with a playable build and measurable checks, whether e
     The buckets are listed in file 47.
 8.  **(b) Who, not why.** A playtester can say which colonists are in conflict, and that it is costing output, from what is visible alone. They cannot name the trait causing it. This is checked by playtesting, and by an automated check that no text shown during play contains a trait or pressure name. The end-of-run reveal is exempt by design.
 9.  **(c) The levers matter.**
-    *   **Reorganizing helps:** with random casts, a player who only makes the low-food move perishes at least 5 percentage points more often than the scripted "detective" player. The detective perishes in 5–10% of runs.
+    *   **Reorganizing helps:** with random casts, a player who only makes the low-food move perishes at least 5 percentage points more often than the scripted "detective" player, measured on the same 2,000 seeds. The detective perishing in about 5–10% of runs is a difficulty target: it warns when missed, but doesn't fail the build.
     *   **Removing a trouble-maker helps:** in the triangle, moving Rachel off the couple's site after day 5 cuts the share of runs that end in a Rachel-centred drama (jealousy, affair, harassment, or rejected flirt) by at least 20 percentage points.
-10. **The TypeScript core reproduces the model results.**
+10. **The TypeScript core stays close to the model results.**
     *   The same seed and the same player orders give the same run every time.
-    *   The runner's results land inside the gate ranges. If they don't, the gap is explained, and either the rule or the target is changed on purpose and recorded under "Intentional deviations".
+    *   **Design gates** (criteria (a) and (c)) are hard pass/fail checks, run on 2,000 seeds. They move only by an author decision.
+    *   **Port checks** compare each stage with the Python models. A result outside the close band (Python ± 3 standard errors) is a *warning*, not a failure. It is investigated with `log --why`, and once it's explained, the cause goes under "Intentional deviations". Later improvements to the rules are expected to move these numbers.
 
 **Engineering goals.**
 
@@ -328,7 +329,7 @@ Every incident is logged as an event with its type, the colonists involved, the 
 
 ### Build order
 
-A stage is finished only when its gates in `targets.json` pass, or when a gap is explained and recorded as a deviation (goal 10). The exact gates are in file 49.
+A stage is finished when its design gates pass and every port-check warning is explained (goal 10). The exact gates are in file 49.
 
 | Stage | Adds | Gate (summary) |
 |-------|------|----------------|
@@ -349,6 +350,7 @@ Any constant or rule not listed here is ported unchanged from `spike_stage3.py`.
 *   **Hungriest-first top-up:** the order is (longest short streak first, then ID). Python's stage-3 model only implemented workers-first.
 *   **Low-food fishing changes crews.** In the original Python model, every site switched to fishing below 48 food and crews stayed put. Here sites never change job. The scripted players move the wood crews onto the fishing sites instead, so crews mix. The Python models gained an `emergency_mode="move"` option that does the same, and the stage 2 and 3 gates were measured with it.
 *   **Wood never goes below 0** after an argument.
+*   **Leisure spots are real.** In Python, every pair resting on the same day counted as together. Here only colonists at the same shared spot do, and colonists with a grudge avoid each other (file 29, leisure-spot). Skipping and benched colonists choose spots too. With the default rest days only colonists 0 and 7 share a rest day, so the stage 0–3 numbers barely move. The effect grows when the player gives colonists the same rest day.
 *   **Visible whereabouts:** skips show as a leisure spot, and disobedience shows as working alone. Python's player could not see either. This is a deliberate clue: skips aren't hidden, but they're never labelled.
 *   **New, with no Python counterpart:** names, profile quotes, mood lines, the digest, the end-of-run reveal, and saves.
 
@@ -501,7 +503,7 @@ The save holds the full current state alongside the orders, and loads it directl
 
 ## Non-Functional Requirements
 
-*   **Performance:** a 400-seed runner sweep (about 40 days each) finishes in under 10 seconds on a laptop, in one thread. No worker threads are needed in the spike.
+*   **Performance:** a 2,000-seed runner sweep (about 40 days each) finishes in under a minute on a laptop, in one thread (an estimate: the Python models take about 30 seconds). No worker threads are needed in the spike.
 *   **Determinism:** see "Saves and reproducibility". Determinism is a correctness requirement, enforced by tests and lint rules.
 *   **Security and privacy:** none. The game makes no network calls and has no accounts. Saves stay in the player's own browser.
 *   **Rollout:** none. It is a local web build and a command-line tool. Saves from older versions are replayed under the new rules or discarded, never migrated.
@@ -695,7 +697,7 @@ Paths are relative to the repository root. Every file below is new. The design f
     *   `sameSite(a, b)`: both present at the same site;
     *   `resting(i)`, `attracted(a, b)` (b's type is a's preferred type);
     *   `g(a, b)`, `bond(a, b)`, `scar(a, b)`;
-    *   `ladder(a, b, level)`: true when `g(a, b) − 2·temper(a) − (isSurly(a) ? 1.5 : 0) ≥ level`, where the levels are cold 4, argue 6 and fight 8;
+    *   `heat(a, b)` = `g(a, b) + 2·temper(a) + (isSurly(a) ? 1.5 : 0)`. A cold shoulder needs heat ≥ 4, an argument ≥ 6, a fight ≥ 8. Every term adds: a quicker temper or a Surly mood always makes an incident *more* likely, never less. (A shared helper with the opposite sign was a bug in the round-2 draft and in the Python models; both were fixed on 2026-12-08.)
     *   `rand(ruleId, a, b, draw)`, with the seed and day bound in.
 
 ##### 15. `src/core/apply.ts` (Create; stage 0)
@@ -730,7 +732,7 @@ Paths are relative to the repository root. Every file below is new. The design f
 *   **Proposed Changes:** `randomCast(seed, content, flavour = "random")`. All draws come from the `cast` stream.
     *   **Names:** 8 names picked without repeats from `names.json`.
     *   **Traits:** each one uniform in [0, 1].
-    *   **Flavours:** `hothead` (temper in [0.6, 1], forgiveness and warmth in [0, 0.4]) and `gentle` (the reverse), as in Python.
+    *   **Flavours:** `quick-tempered` (temper in [0.6, 1], forgiveness and warmth in [0, 0.4]) and `gentle` (the reverse), as in Python.
     *   **Preference:** fish, wood or null, equally likely.
     *   **Attraction:** `type` and `likesType`, each a whole number from 1 to 4.
     *   **Quote:** `quoteKey` is the trait farthest from 0.5, and the side it falls on, for example `temper.high`.
@@ -840,7 +842,13 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
     5.  **disobey** `{ base = 8, dil = 2 }`: strain ≥ base + dil·diligence, and the colonist dislikes today's job at their site. They work their preferred job "alone", away from any crew. `complained` is set, and a `disobey` event is logged.
 
     Also:
-    *   **leisure-spot** `{}`: `pick(places, "social", day, "leisure-spot", id)`.
+    *   **leisure-spot** `{ avoidAt = 3 }`: resolved after everyone's whereabouts are known, over every colonist at leisure today (resting, skipping or benched).
+        1.  Shuffle them with a keyed draw on the social stream for this day, so no ID goes first by default.
+        2.  In that order, each colonist i considers the two shared spots, the beach and the woods. A spot is closed to i if anyone already there has `g ≥ avoidAt` toward i, or i has `g ≥ avoidAt` toward them.
+        3.  Of the open spots, i joins the one where the sum of `bond(i, o)` over the colonists already there is highest. An empty spot scores 0. Ties go to the beach.
+        4.  If both shared spots are closed, i stays in their tent, alone.
+
+        The choice reads only the frozen grievance and bond values. Spots are real: only colonists at the same shared spot count as together for bonding and flirting.
 
 ##### 30. `src/core/steps/work.ts` (Create; stage 0, cold shoulder added in stage 2)
 
@@ -852,7 +860,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
         *   wood: `sr(2 × mult)`.
 
         The same draws are also used to compute the output without the cold-shoulder factor, for the debuff.
-    *   **cold-shoulder** `{ factor = 0.9 }`: the colonist has `ladder(i, o, cold)` toward at least one present crew-mate. The factor applies at most once. A `cold` event is logged for the first such crew-mate by ID.
+    *   **cold-shoulder** `{ factor = 0.9 }`: the colonist has `heat(i, o) ≥ cold` toward at least one present crew-mate. The factor applies at most once. A `cold` event is logged for the first such crew-mate by ID.
     *   **site-debuff** `{}`: `debuffPct` = 100 × (output without cold shoulders − actual output) ÷ output without cold shoulders, for each site. It is 0 when no one is present.
     *   The total catch is added to food, and wood is added to the wood store.
 
@@ -890,14 +898,14 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
     *   **Bond** (asymmetric; each colonist's warmth drives their own bond):
         *   **bond-crew** `{ amt = 0.15, warmthBase = 0.5 }`: sameSite(a, b) gives +amt × (0.5 + warmth(a)).
         *   **bond-good-catch** `{ amt = 0.2, perFisher = 5 }`: sameSite(a, b), a fished, and today's catch ≥ 5 × the number of fishers.
-        *   **bond-shared-rest** `{ amt = 0.3 }`: both resting, and not sameSite.
+        *   **bond-shared-rest** `{ amt = 0.3 }`: both at the same shared leisure spot (beach or woods).
         *   **bond-fade** `{ amt = 0.05 }`: neither of the above (apart), so −0.05, with a floor of 0. Bond is capped at 10.
 
 ##### 33. `src/core/steps/clashes.ts` (Create; stage 2)
 
 *   **Type / Scope:** step 7, run once per unordered pair at the same site with both present.
 *   **Proposed Changes:**
-    *   The pair's level is `top` = the higher of the two directions of `g − 2·temper − (Surly ? 1.5 : 0)`.
+    *   The pair's level is `top` = max(`heat(a, b)`, `heat(b, a)`).
     *   **fight** `{ level = 8, scar = 3, relief = 3, strain = 1 }`: top ≥ 8.
         *   Both colonists are benched tomorrow.
         *   Each direction's scar becomes max(scar, 3), and its grievance becomes max(scar, g − 3).
@@ -913,7 +921,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 
 *   **Type / Scope:** step 8, run for every ordered pair (a, b).
 *   **Proposed Changes:**
-    *   *Near* means sameSite(a, b), or both resting.
+    *   *Near* means sameSite(a, b), or both at the same shared leisure spot.
     *   **flirt** `{ bondMin = 4, chance = 0.2 }`:
         *   needs near, attracted(a, b), bond(a, b) ≥ 4, and b is not a's partner;
         *   the chance is p = 0.2, × infidelity(a) if a is partnered, × (1 − morality(a)) if b is partnered;
@@ -1011,7 +1019,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 ##### 42. `src/content/traits.json` (Create; stage 0)
 
 *   **Type / Scope:** data.
-*   **Proposed Changes:** nine rows (Grit, Diligence, Greed, Temper, Forgiveness, Warmth, Jealousy, Infidelity, Morality). Each row has `id`, `label`, `range: [0, 1]` and `hint`. The hints are used only by the reveal.
+*   **Proposed Changes:** nine rows (Grit, Diligence, Greed, Quick temper, Forgiveness, Warmth, Jealousy, Infidelity, Morality). Each row has `id`, `label`, `range: [0, 1]` and `hint`. Every trait is named so that a high value means *more* of the named behaviour: high temper (`id: temper`, label "Quick temper") flares up sooner. Avoid labels built on heat or cold metaphors (such as "hot-headed" or "cool-headed"), which invite sign mistakes. The hints are used only by the reveal.
 
 ##### 43. `src/content/tuning.json` (Create; grows each stage)
 
@@ -1021,7 +1029,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
     *   Global blocks:
         *   `economy { startFood: 120, need: 3 }`;
         *   `surly { base: 4, grit: 2 }`;
-        *   `ladder { cold: 4, argue: 6, fight: 8, temper: 2, surly: 1.5 }`;
+        *   `heat { cold: 4, argue: 6, fight: 8, temper: 2, surly: 1.5 }`;
         *   `ranges { pressure: [0, 10] }`;
         *   `score { base: 150, perDay: 2, perRationDay: 5, perHappy: 10 }`.
 
@@ -1060,7 +1068,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 
 *   **Type / Scope:** a command-line tool, using `node:util` `parseArgs` with `allowPositionals`, and `--set` marked `multiple`.
 *   **Proposed Changes:** these commands:
-    *   `sweep <scenario> --seeds N --player P [--cast random|hothead|gentle] [--move-rachel DAY] [--set rule.key=value …] [--out runs/x.jsonl]`;
+    *   `sweep <scenario> --seeds N --player P [--cast random|quick-tempered|gentle] [--move-rachel DAY] [--set rule.key=value …] [--out runs/x.jsonl]`;
     *   `log <scenario> --seed S --player P [--why]`;
     *   `replay <file> [--why]`;
     *   `check [--stage N | --all]`. Passing both flags is an error.
@@ -1070,26 +1078,29 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 ##### 49. `src/runner/targets.json` (Create; grows each stage)
 
 *   **Type / Scope:** data: the gates.
-*   **Proposed Changes:** one row per gate, with fields `stage`, `scenario`, `cast`, `player`, `seeds`, `metric` and `pass`. The values below come from running the Python models at 120 food and 400 seeds, on 2026-12-07. Stages 2 and 3 use `emergency_mode="move"`, where low food moves the wood crews onto the fishing sites. Rates are percentages of runs.
+*   **Proposed Changes:** one row per gate, with fields `stage`, `kind` (`design` or `port`), `scenario`, `cast`, `player`, `seeds`, `metric` and `pass`. `check` exits non-zero only when a design gate fails. A port check outside its band prints a warning.
+*   **Seeds** are 0 to 1,999 for every row.
+*   **Python values** were measured on 2026-12-08, after the heat fix, at 120 food, with `emergency_mode="move"` for stages 2 and 3 (low food moves the wood crews onto the fishing sites). Rates are percentages of runs.
+*   **Port-check bands** are Python ± 3 standard errors of the difference between two 2,000-seed samples, rounded outward. The stage 0–1 rows still come from the older economy-only and strain-only models at 400 seeds, and are re-measured when `spike_stage3.py` gains stage switches.
 
-| Stage | Scenario / cast | Player | Metric | Python | Pass |
-|-------|-----------------|--------|--------|--------|------|
-| 0 | standard / random | static | perish rate | 3.8% (`spike_econ_rationing.run(s, "workers", g, start=120, base_k=5, reserve=48, storm_max=2)`, with g = the number of colonists whose greed is above 0.7) | 0–9% |
-| 0 | standard / random | rush | perish rate | 40.0% (same call, `base_k=1, reserve=0`) | 35–45% |
-| 1 | standard / random | static | perish rate | 10.3% (`spike_strain.run(s, start=120)`) | 5–15% |
-| 1 | standard / random | static | mean Surly colonist-days per run | 26.8 | 20–34 |
-| 2 | standard / random | static | perish rate | 15.8% (`spike_sites.run(s, player="static", start=120, emergency_mode="move")`) | 11–21% |
-| 2 | standard / random | detective | perish rate | 9.3% | 4–14% |
-| 2 | standard / random | static | runs with at least one fight | 13.5% | 9–19% |
-| 2 | standard / random | detective vs static | mean debuffed site-days | 7.4 vs 24.9 | detective ≤ 50% of static |
-| 3 | standard / random | detective | perish rate (criterion c) | 9.5% (`spike_stage3.run(s, player="detective", start=120, emergency_mode="move")`) | 5–10% |
-| 3 | standard / random | static − detective | perish rate gap (criterion c) | +7.3 pp (static 16.8%) | ≥ +5 pp |
-| 3 | triangle / random | static | criterion (a) | max 32%, 3 buckets > 10%, content 7% | max ≤ 50%, ≥ 3 buckets > 10%, content < 25% |
-| 3 | triangle / random | static | each bucket matches Python (goal 10) | content 7, friction 31, jealousy 32, affair 6, harassment 1, rejected 1, other 22 | each ± 5 pp |
-| 3 | triangle / random | static, then static with Rachel moved after day 5 | Rachel-drama share: jealousy + affair + harassment + rejected (criterion c) | 39% → 0% | drops by ≥ 20 pp |
+| Stage | Kind | Scenario / cast | Player | Metric | Python | Band or pass |
+|-------|------|-----------------|--------|--------|--------|------|
+| 0 | port | standard / random | static | perish rate | 3.8% (`spike_econ_rationing.run(s, "workers", g, start=120, base_k=5, reserve=48, storm_max=2)`, with g = the number of colonists whose greed is above 0.7; 400 seeds) | 0–9% |
+| 0 | port | standard / random | rush | perish rate | 40.0% (same call, `base_k=1, reserve=0`) | 35–45% |
+| 1 | port | standard / random | static | perish rate | 10.3% (`spike_strain.run(s, start=120)`; 400 seeds) | 5–15% |
+| 1 | port | standard / random | static | mean Surly colonist-days per run | 26.8 | 20–34 |
+| 2 | port | standard / random | static | perish rate | 17.6% (`spike_sites.run(s, player="static", start=120, emergency_mode="move")`) | 14–22% |
+| 2 | port | standard / random | detective | perish rate | 9.4% | 7–12% |
+| 2 | port | standard / random | static | runs with at least one fight | 37.8% | 33–43% |
+| 2 | port | standard / random | detective vs static | mean debuffed site-days | 7.9 vs 25.1 | detective ≤ 50% of static |
+| 3 | port | standard / random | detective | perish rate (difficulty target) | 9.3% (`spike_stage3.run(s, player="detective", start=120, emergency_mode="move")`) | 5–10% |
+| 3 | **design** | standard / random | static − detective, paired on the same seeds | perish rate gap (criterion c) | +9.4 pp (static 18.8%), standard error 0.7 | ≥ +5 pp |
+| 3 | **design** | triangle / random | static | criterion (a) | largest bucket 35%, 3 buckets > 10%, content 8% (`spike_stage3.histogram(2000, player="static", start=120, emergency_mode="move")`) | largest ≤ 50%, ≥ 3 buckets > 10%, content < 25% |
+| 3 | port | triangle / random | static | each bucket | content 8, friction 35, jealousy 29, affair 6, harassment 1, rejected 3, other 17 | each ± 5 pp |
+| 3 | **design** | triangle / random | static, then static with Rachel moved after day 5 | Rachel-drama share: jealousy + affair + harassment + rejected (criterion c) | 39% → 0% (`move_rachel_on=5`) | drops by ≥ 20 pp |
 
 *   At stage 0, the detective behaves exactly like static, because there are no debuffs or complaints yet. Its stage-0 rows are therefore omitted.
-*   The stage 0 Python model rotates fishers daily and halves fish with `//2`. Small differences from that are expected, which is what the ±5 pp tolerance absorbs.
+*   The heat fix (file 14) made fights much more common than in the round-2 draft's numbers (13.5% → 38% of static runs), and widened the reorganizing gap (+7.3 → +9.4 pp).
 
 ##### 50. `src/runner/players.ts` (Create; stage 0, detective logic in stages 1–2)
 
@@ -1232,11 +1243,11 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 
 *   **Type / Scope:** rule unit tests, one file for each of files 27–40.
 *   **Proposed Changes:** each rule has a case where it fires and a case where it doesn't. Required cases:
-    *   **attendance:** the precedence order, and a disobeying colonist working alone;
-    *   **work:** the multipliers combined, and the cold shoulder applied only once;
+    *   **attendance:** the precedence order, a disobeying colonist working alone, two colonists with a grudge choosing different leisure spots, and friends at leisure choosing the same spot;
+    *   **work:** the multipliers combined, the cold shoulder applied only once, and the heat sign: with temper 1, Surly and g = 0.5, heat is 4 and the cold shoulder fires, while with temper 0, not Surly and the same g it doesn't;
     *   **rationing:** both starvation rules with short food, a greedy colonist getting 0, and favour matching;
     *   **pressures:** hungry grievance toward every fed colonist, and the bond cap and fade;
-    *   **clashes:** one colonist fighting two crew-mates on the same day, and the scar floor;
+    *   **clashes:** one colonist fighting two crew-mates on the same day, the scar floor, and a quick-tempered colonist fighting at a lower grievance than a calm one;
     *   **flirting:** competing couple candidates;
     *   **hunger:** every transition, in order;
     *   **end check:** perished and barn on the same day gives `perished`, and the day cap.
@@ -1270,7 +1281,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 *   **Compilation/Build:** `npm run build`.
 *   **Unit and property tests:** `npm test`, which runs lint, type-checking and Vitest. It must pass at every stage.
 *   **Static analysis:** `npm run lint`, including the core guard rails.
-*   **Stage gates:** `npm run check -- --stage N` must pass before stage N+1 starts. `npm run check -- --all` runs at the end of stage 3, and again after any tuning change.
+*   **Stage gates:** `npm run check -- --stage N` must pass its design gates, with every warning explained, before stage N+1 starts. `npm run check -- --all` runs at the end of stage 3, and again after any tuning change.
 *   **Test coverage:** no percentage target. Each rule has a test where it fires and a test where it doesn't (file 64).
 *   **Manual playtest (stage 4):**
     *   play CUJs 1–3 with `npm run dev`;

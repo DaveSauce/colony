@@ -44,6 +44,8 @@ The player learns *who* is in conflict, never *why*.
 
 ## Analysis
 
+> **Note (2026-12-08):** the fight and argument rule in `spike_grievance.py`, `spike_sites.py` and `spike_stage3.py` had a sign bug: a quicker temper made a colonist *less* likely to fight. It has been fixed, and the cast once called "hot-headed" is now called "quick-tempered". The tables below were measured before the fix and are kept as a record; fight counts in particular are now higher. Current numbers are in `barn_spike.md` (file 49).
+
 How to read this section:
 
 - **Sections 1–9** are the original Goldfish review (2026-11-29) of the first version of the concept. Several of their objections were later resolved. See Key Decisions.

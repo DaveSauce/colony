@@ -17,7 +17,7 @@ class C:
         R=r.random
         s.grit,s.dil,s.greed=R(),R(),R()
         s.temper,s.forgive,s.warmth=R(),R(),R()
-        if cast=="hothead": s.temper,s.forgive,s.warmth=0.6+0.4*R(),0.4*R(),0.4*R()
+        if cast=="quick_temper": s.temper,s.forgive,s.warmth=0.6+0.4*R(),0.4*R(),0.4*R()
         if cast=="gentle":  s.temper,s.forgive,s.warmth=0.4*R(),0.6+0.4*R(),0.6+0.4*R()
         s.likes=r.choice([FISH,WOOD,None]); s.known=False
         s.state=NORMAL; s.short=0; s.full=0; s.zero=0; s.strain=0.0; s.since_rest=0
@@ -118,7 +118,7 @@ def run(seed, stage2=True, policy="workers", separate=True, learn_prefs=True, ca
                 for b in did:
                     if a<b and same(a,b):
                         ga=G[a][b]+0; lower=2*cs[a].temper+(1.5 if cs[a].surly() else 0)
-                        top=max(G[a][b]-lower, G[b][a]-2*cs[b].temper-(1.5 if cs[b].surly() else 0))
+                        top=max(G[a][b]+lower, G[b][a]+2*cs[b].temper+(1.5 if cs[b].surly() else 0))  # heat: a quicker temper fights sooner (sign fixed 2026-12-08)
                         if top>=FIGHT:
                             ev['fight']+=1; benched[a]=benched[b]=d+1; split.add(frozenset((a,b)))
                             for x,y in ((a,b),(b,a)): scar[x][y]=max(scar[x][y],3); G[x][y]=max(scar[x][y],G[x][y]-3)
@@ -167,8 +167,8 @@ if __name__=="__main__":
            ("stage 2, random cast, workers-first, separate fighters", dict()),
            ("stage 2, random cast, workers-first, NO separating", dict(separate=False)),
            ("stage 2, random cast, hungriest-first", dict(policy="hungriest")),
-           ("stage 2, hothead cast (high temper, low forgive/warmth)", dict(cast="hothead")),
-           ("stage 2, hothead cast, NO separating", dict(cast="hothead",separate=False)),
+           ("stage 2, quick-tempered cast (high temper, low forgive/warmth)", dict(cast="quick_temper")),
+           ("stage 2, quick-tempered cast, NO separating", dict(cast="quick_temper",separate=False)),
            ("stage 2, gentle cast", dict(cast="gentle")),
            ("stage 2, random cast, prefs never learned", dict(learn_prefs=False))]
     for name,kw in cases:
