@@ -67,7 +67,7 @@ The spike exists to test, with a playable build and measurable checks, whether e
     *   **Rationing:** greedy colonists take a full ration first. Everyone else gets 1 food. Leftovers top colonists up to a full ration, in the order set by the player's starvation rule.
 3.  **Three player levers, and only these:**
     *   **Crews:** which site each colonist works at (2 fishing sites, 2 wood sites). Crews persist until the player changes them.
-    *   **Rest days:** each colonist's weekly rest day.
+    *   **Rest days:** which days of the week each colonist rests, from 0 to 7. A rest day lowers strain, which makes the colonist happier: by a lot for a lazy colonist, and by little or nothing for one who loves to work (low or high Diligence). Each rest day costs that colonist's output.
     *   **Starvation rule:** when food runs short, top up the workers first, or the hungriest first.
 
     Sites never change job. To fish more when food runs low, the player moves people onto the two fishing sites, and the bigger crews put new people together.
@@ -265,7 +265,7 @@ The UI never reads `State` directly. `playerView(state, dayEvents, content)` ret
 *   each site's job, its crew in order, who is present, and its debuff;
 *   the colonists who are around camp, and at which leisure spot;
 *   the colonists working on their own (disobeying);
-*   each colonist's name, profile quote, rest day, condition, mood word and mood line;
+*   each colonist's name, profile quote, rest days, condition, mood word and mood line;
 *   the digest for the day just finished.
 
 Traits, job preferences, attraction types and pressure values are not in its return type. Text templates receive only an event's type, the names of the colonists involved, and a job, never its `cause`. An automated test renders every play-time template for every event type, and fails if the output contains a trait label or pressure name (whole word, case-insensitive). This checks criterion (b) mechanically.
@@ -350,7 +350,8 @@ Any constant or rule not listed here is ported unchanged from `spike_stage3.py`.
 *   **Hungriest-first top-up:** the order is (longest short streak first, then ID). Python's stage-3 model only implemented workers-first.
 *   **Low-food fishing changes crews.** In the original Python model, every site switched to fishing below 48 food and crews stayed put. Here sites never change job. The scripted players move the wood crews onto the fishing sites instead, so crews mix. The Python models gained an `emergency_mode="move"` option that does the same, and the stage 2 and 3 gates were measured with it.
 *   **Wood never goes below 0** after an argument.
-*   **Leisure spots are real.** In Python, every pair resting on the same day counted as together. Here only colonists at the same shared spot do, and colonists with a grudge avoid each other (file 29, leisure-spot). Skipping and benched colonists choose spots too. With the default rest days only colonists 0 and 7 share a rest day, so the stage 0–3 numbers barely move. The effect grows when the player gives colonists the same rest day.
+*   **Leisure spots are real.** In Python, every pair resting on the same day counted as together. Here only colonists at the same shared spot do, and colonists with a grudge avoid each other (file 29, leisure-spot). Skipping and benched colonists choose spots too. With the default rest days only colonists 0 and 7 share a rest day, so the stage 0–3 numbers barely move. The effect grows when the player gives colonists the same rest days.
+*   **Rest days per week are 0–7,** not Python's fixed one. The default is still one, on Python's day. Rest relief depends on Diligence (file 38, strain-fade); its average over a random cast equals Python's flat −2.
 *   **Visible whereabouts:** skips show as a leisure spot, and disobedience shows as working alone. Python's player could not see either. This is a deliberate clue: skips aren't hidden, but they're never labelled.
 *   **New, with no Python counterpart:** names, profile quotes, mood lines, the digest, the end-of-run reveal, and saves.
 
@@ -524,6 +525,7 @@ The save holds the full current state alongside the orders, and loads it directl
 *   **Save migration** instead of replay-or-discard.
 *   **Parallel sweeps** (worker threads, Latin-hypercube sampling) once sweeps get slow.
 *   **A React Native front end** sharing `src/core`.
+*   **Off-day activities:** colonists do something on rest days (make art, and so on), so a colonist resting all 7 days could be a full-time artist.
 
 ## Detailed Implementation Plan
 
@@ -623,6 +625,7 @@ Paths are relative to the repository root. Every file below is new. The design f
     *   **`SiteId`:** `"fish1" | "fish2" | "wood1" | "wood2"`.
     *   **`SpotId`:** `"beach" | "woods" | "tent"`.
     *   **`JobId`:** `"fish" | "wood"`.
+    *   **`Weekday`:** a number from 0 to 6, `day % 7`.
     *   **`State`:**
         *   `day`, `food`, `wood`, `stormDaysLeft`;
         *   `starvation: "workers-first" | "hungriest-first"`;
@@ -635,7 +638,7 @@ Paths are relative to the repository root. Every file below is new. The design f
     *   **`Colonist`:**
         *   identity: `id`, `name`, `quoteKey`;
         *   hidden attributes: `traits: Record<TraitId, number>`, `prefers: JobId | null`, `type: 1..4`, `likesType: 1..4`;
-        *   schedule and pressures: `restDay: 0..6`, `strain`, `daysSinceRest`;
+        *   schedule and pressures: `restDays: Weekday[]` (0 to 7 distinct values in 0..6, sorted), `strain`, `daysSinceRest`;
         *   hunger: `shortStreak`, `fullStreak`, `noFoodStreak`, `level: "normal" | "half" | "disabled"`;
         *   flags: `complained: boolean`, `benchedOn: number | null`;
         *   relationships: `partner: Id | null`, `lastBreakup: { day, ex } | null`;
@@ -647,7 +650,7 @@ Paths are relative to the repository root. Every file below is new. The design f
         *   `debuff: Record<SiteId, number>`;
         *   `rations: Record<Id, number>`;
         *   `skipped: Id[]`, `resting: Id[]`.
-    *   **`Orders`:** `{ crews?: Record<SiteId, Id[]>, restDays?: Record<Id, 0..6>, starvation? }`. When `crews` is given, it must list every colonist exactly once.
+    *   **`Orders`:** `{ crews?: Record<SiteId, Id[]>, restDays?: Record<Id, Weekday[]>, starvation? }`. When `crews` is given, it must list every colonist exactly once. A `restDays` entry may hold 0 to 7 distinct weekdays; a colonist with all 7 never works.
     *   **`Effect`:** `{ field: FieldRef, op: "add" | "set", value, rule }`. `FieldRef` is a typed union:
         *   `{ colony: "food" | "wood" | … }`;
         *   `{ colonist: Id, key: keyof Colonist }`;
@@ -724,7 +727,7 @@ Paths are relative to the repository root. Every file below is new. The design f
 ##### 17. `src/core/init.ts` (Create; stage 0)
 
 *   **Type / Scope:** run setup.
-*   **Proposed Changes:** `createRun(scenarioId, content, seed) → State`. It calls `castgen` (file 18), applies the scenario overlay and starting crews (file 41), and sets food to 120. Rest days default to `restDay = (7 − id % 7) % 7`, which matches Python's rule that colonist *i* rests when `(i + day) % 7 == 0`. The starvation rule starts as workers-first.
+*   **Proposed Changes:** `createRun(scenarioId, content, seed) → State`. It calls `castgen` (file 18), applies the scenario overlay and starting crews (file 41), and sets food to 120. Rest days default to one day, `restDays = [(7 − id % 7) % 7]`, which matches Python's rule that colonist *i* rests when `(i + day) % 7 == 0`. The starvation rule starts as workers-first.
 
 ##### 18. `src/core/castgen.ts` (Create; stage 0)
 
@@ -783,7 +786,7 @@ Paths are relative to the repository root. Every file below is new. The design f
     *   `sites[]`: `{ id, name, job, crew: name[] in order, present: name[], debuffPct }`;
     *   `aroundCamp[]`: `{ name, spot }`;
     *   `alone[]`: `{ name, job }`;
-    *   `colonists[]`: `{ id, name, quote, restDay, condition: "fine" | "hungry" | "weak" | "disabled", moodWord, moodLine }`. *Hungry* means a short day today; *weak* means half output;
+    *   `colonists[]`: `{ id, name, quote, restDays, condition: "fine" | "hungry" | "weak" | "disabled", moodWord, moodLine }`. *Hungry* means a short day today; *weak* means half output;
     *   `digest: string[]`;
     *   `ended`.
 
@@ -835,7 +838,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 
 *   **Type / Scope:** step 3. Whereabouts are resolved per colonist, by precedence.
 *   **Proposed Changes:**
-    1.  **rest-day** `{}`: `day % 7 == restDay`. The colonist goes to a leisure spot.
+    1.  **rest-day** `{}`: `day % 7` is in `restDays`. The colonist goes to a leisure spot.
     2.  **disabled-absent** `{}`.
     3.  **benched** `{}`: `benchedOn == day`. This counts as a skip for cover grievance, and the colonist goes to a leisure spot.
     4.  **skip-work** `{ base = 6, dil = 2, chance = 0.3 }`: strain ≥ base + dil·diligence, then a roll on the social stream below `chance`. The colonist goes to a leisure spot and a `skip` event is logged; it is not significant.
@@ -983,7 +986,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
         *   **strain-no-rest** `{ amt = 1.5, days = 6 }`: when `daysSinceRest > 6`, +1.5 × (1.5 − grit).
         *   **strain-disliked-job** `{ amt = 1.0, dilBase = 1.5 }`: for working a disliked job (at a site or alone), +1.0 × (1.5 − diligence).
         *   **strain-grudge** `{ amt = 0.1 }`: +0.1 per present crew-mate o with g(i, o) ≥ 4.
-    *   **strain-fade** `{ fed = 0.5, rest = 2 }`: −0.5 on a full ration, −2 on a rest day. Strain is clamped to 0–10.
+    *   **strain-fade** `{ fed = 0.5, rest = 4 }`: −0.5 on a full ration, and −4 × (1 − diligence) on a rest day. A lazy colonist (diligence near 0) loses up to 4, one who loves to work (near 1) loses almost nothing, and the average over a random cast is Python's −2. Strain is clamped to 0–10.
     *   **job-complaint** `{}`: if the colonist is Surly (using this step's result) and worked a disliked job, `complained` is set, and a `complaint` event is logged; it is not significant.
 
 ##### 39. `src/core/steps/endcheck.ts` (Create; stage 0)
@@ -1170,7 +1173,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 
 *   **Type / Scope:** a component.
 *   **Proposed Changes:**
-    *   a rest-day picker for each colonist;
+    *   seven weekday toggles for each colonist's rest days (0 to 7 may be on);
     *   the starvation-rule toggle;
     *   food, wood and storm status;
     *   the "Next day" button.
@@ -1180,7 +1183,7 @@ Each step file below lists its rules and their numbers, ported from `spike_stage
 *   **Type / Scope:** components.
 *   **Proposed Changes:**
     *   `Digest` shows the latest digest lines.
-    *   `ColonistProfile` is the click-through, showing name, quote, condition, mood word, mood line and rest day.
+    *   `ColonistProfile` is the click-through, showing name, quote, condition, mood word, mood line and rest days.
 
 ##### 58. `src/web/EndScreen.tsx` (Create)
 

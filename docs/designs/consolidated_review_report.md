@@ -64,7 +64,7 @@ These touch decisions you already made, or are judgement calls:
    - the stage 2–3 gate numbers re-measured at 2,000 seeds. Fights rose from 13.5% to 38% of static runs, and the reorganizing gap from +7.3 to +9.4 pp. Criteria (a) and (c) still pass in Python.
 
    This closes R1.
-3. **Risks & Mitigations:** the author asked what kind of risks. The standard means risks to the project (the build, the measurements, the schedule), not risks to the characters. Still open.
+3. **Risks & Mitigations:** the author decided to omit the table (it confirms the round-1 decision, A31). The project risks the reviewers named are covered elsewhere: flaky gates by the warning bands, Python drift by the deviations list, replay changes by the save prompt, and storage loss by export.
 4. **Leisure spots are real.** Colonists who share a spot spend the day together, and colonists who dislike each other don't choose the same spot. More rest days cool people down, and the spots show the player who gets along. **Applied:**
    - a leisure-spot rule in attendance: a keyed order, a grudge at `g ≥ 3` closes a spot, and the colonist joins the spot with the highest bond, otherwise their tent;
    - bonding and flirting at leisure need the same shared spot;
@@ -72,7 +72,13 @@ These touch decisions you already made, or are judgement calls:
    - tests;
    - a line in Goal 5.
 
-   Still open: whether a colonist can have more than one rest day a week.
+   **Rest days are 0–7 per week (author, 2026-12-08). Applied:**
+   - a `restDays` weekday set on each colonist, in the orders and in `playerView`;
+   - seven toggles in the web UI;
+   - the default is still one day;
+   - rest relief is −4 × (1 − Diligence), so it is large for lazy colonists, about zero for those who love to work, and averages Python's −2;
+   - an entry in the deviations list;
+   - off-day activities (art, full-time artists) added to Future Improvements.
 
 ## Action items
 
