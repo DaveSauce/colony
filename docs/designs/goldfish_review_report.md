@@ -1,5 +1,7 @@
 # Goldfish Annotated Review Report (round 2)
 
+**Status: resolved (2026-12-08).** The author worked through the items one at a time. Items 1–3 and 5–21 were accepted and applied to `barn_spike.md`, with two additions: a "close" story bucket (item 3) and a full-game save plan (item 6), both in Future Improvements. Item 4 was skipped, so its edits were not applied. The 3 DECLINE items were left as they are. Counts: 20 accepted, 1 skipped, 3 declined, 0 contested, 0 escalated.
+
 **Target:** `docs/designs/barn_spike.md` (full file, L1–1297, as of commit ec896f7)
 **Findings list:** the action items in `consolidated_review_report.md` (R1–R17, N-a–N-h), which merge every raw finding from Stages 5–9. That report's traceability matrix maps each raw finding ID to an item here.
 **Round 1:** see git history for the earlier report.

@@ -25,7 +25,8 @@ class C:
         s.state=NORMAL; s.short=0; s.full=0; s.zero=0; s.strain=0.0; s.since_rest=0
     def surly(s): return s.strain>=4+2*s.grit
     def dislikes(s,j): return s.likes is not None and s.likes!=j
-def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.5, move_rachel_on=None, fishers=5, reserve=48, storm_p=0.10, storm_max=2, start=96, days=150, emergency_mode="job"):
+def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.5, move_rachel_on=None, fishers=5, reserve=48, storm_p=0.10, storm_max=2, start=96, days=150, emergency_mode="job", stage=3):
+    # stage switches (2026-12-08): 0 = economy only, 1 = + strain, 2 = + grievance/bond/clashes/favours, 3 = + romance
     # separate random streams so the same seed gives the same cast, weather and catches whatever the player does
     rc,rw,rf,rs,rp=(random.Random(f'{seed}-{x}') for x in ('cast','weather','fish','social','player'))
     cs=[C(rc,cast) for _ in range(N)]
@@ -44,7 +45,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
         others=[i for i in range(N) if i>2]; rc.shuffle(others)
         crews=[[SALLY,HECTOR,RACHEL],[others[0],others[1]],others[2:4],others[4:]]
     wood=0; food=start; storm=0
-    ev=dict(cold=0,fight=0,argue=0,favour=0,skip=0,disobey=0,swaps=0,debuff_site_days=0,flirt_ok=0,rejected=0,harass=0,couple=0,affair=0,discovered=0,breakup=0)
+    ev=dict(surly_days=0,cold=0,fight=0,argue=0,favour=0,skip=0,disobey=0,swaps=0,debuff_site_days=0,flirt_ok=0,rejected=0,harass=0,couple=0,affair=0,discovered=0,breakup=0)
     moved_home={}
     def swap(a,b):
         ca=next(k for k in range(4) if a in crews[k]); cb=next(k for k in range(4) if b in crews[k])
@@ -55,6 +56,9 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
         stormy=storm>0
         if stormy: storm-=1
         resting={i for i in range(N) if (i+d)%7==0}
+        if player=="rush":   # one fisher: the lowest-ID colonist not resting today, re-picked daily
+            f=min(i for i in range(N) if i not in resting); rest_w=[i for i in range(N) if i!=f]
+            crews=[[f],[],rest_w[0::2],rest_w[1::2]]
         emergency = food<reserve and emergency_mode=="job"   # "move": the player moves wood crews onto the fishing sites instead
         site_job=[FISH if (emergency or SITE_JOB[k]==FISH) else WOOD for k in range(4)]
         crew_of={i:k for k in range(4) for i in crews[k]}
@@ -76,7 +80,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
             m=0.5 if cs[i].state==HALF else 1.0
             if cs[i].surly(): m*=0.75
             for o in did:
-                if o!=i and same(i,o) and heat(i,o)>=COLD:
+                if stage>=2 and o!=i and same(i,o) and heat(i,o)>=COLD:
                     m*=0.9; ev['cold']+=1; debuff[at[i]]=True; known_pairs.add(frozenset((i,o))); pe.add(('cold',i,o)); break
             mult[i]=m
         ev['debuff_site_days']+=sum(debuff)
@@ -95,12 +99,12 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
             if food>=1: got[i]=1; food-=1
         for i in sorted(rest_, key=lambda i:(i not in did, cs[i].state, i)):
             if got[i]==1 and food>=2: got[i]=NEED; food-=2
-        for a in range(N):
+        for a in (range(N) if stage>=2 else ()):
             for b in range(N):
                 if a!=b and got[a]==NEED and got[b]<NEED and B[a][b]>=6-2*cs[a].warmth:
                     got[a]-=1; got[b]+=1; B[b][a]+=B_FAVOUR; G[b][a]=max(0,G[b][a]-1); ev['favour']+=1
         # --- grievance and bond
-        for a in range(N):
+        for a in (range(N) if stage>=2 else ()):
             for b in range(N):
                 if a==b: continue
                 gain=0.0
@@ -117,7 +121,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
                 elif a in resting and b in resting: B[a][b]+=B_REST
                 else: B[a][b]=max(0,B[a][b]-0.05)
                 B[a][b]=min(10,B[a][b])
-        for a in did:
+        for a in (did if stage>=2 else ()):
             for b in did:
                 if a<b and same(a,b):
                     top=max(heat(a,b), heat(b,a))
@@ -132,7 +136,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
                             if did[x]==WOOD: wood-=1
         # --- stage 3: flirting, couples, affairs, harassment, jealousy
         near=lambda a,b: same(a,b) or (a in resting and b in resting)
-        for a in range(N):
+        for a in (range(N) if stage>=3 else ()):
             for b in range(N):
                 if a==b or not near(a,b) or not att(a,b) or B[a][b]<FLIRT_BOND or partner[a]==b: continue
                 p=FLIRT_P
@@ -166,7 +170,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
                     if rs.random()>cs[p_].forgive:
                         partner[p_]=partner[x]=None; ev['breakup']+=1; pe.add(('breakup',p_,x))
                     affairs.discard(pair); break
-        for p_ in range(N):
+        for p_ in (range(N) if stage>=3 else ()):
             q=partner[p_]
             if q is None: continue
             if not same(p_,q) and p_ in did and q in did: cs[p_].strain=min(10,cs[p_].strain+APART_STRAIN)
@@ -187,6 +191,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
             elif c.state==DISABLED and c.full>=2: c.state=HALF; c.full=0
             elif c.state==HALF and c.full>=2: c.state=NORMAL
             c.since_rest=0 if i in resting else c.since_rest+1
+            if stage<1: continue
             s=c.strain
             if got[i]<NEED: s+=2*(1.5-c.grit)
             if c.since_rest>6: s+=1.5*(1.5-c.grit)
@@ -196,6 +201,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
             if i in resting: s-=2
             c.strain=min(10,max(0,s))
             if c.surly() and i in did and c.dislikes(did[i]): c.known=True
+        ev['surly_days']+=sum(1 for c in cs if c.surly())
         if all(c.state==DISABLED for c in cs): return 0,ev,True,pe
         if wood>=100:
             happy=sum(1 for c in cs if c.short==0 and c.state==NORMAL and not c.surly())
@@ -203,7 +209,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
         # --- player reorganizes for tomorrow
         if move_rachel_on is not None and d+1==move_rachel_on and RACHEL in crews[0]:
             swap(RACHEL, crews[1][0])
-        if emergency_mode=="move":   # all players: wood crews join the fishing crews below the reserve, and return once food is back at it
+        if emergency_mode=="move" and player!="rush":   # all players: wood crews join the fishing crews below the reserve, and return once food is back at it
             if food<reserve and not moved_home:
                 for k,fk in ((2,0),(3,1)):
                     for i in crews[k]: moved_home[i]=k
@@ -214,7 +220,7 @@ def run(seed, player="detective", cast="random", scenario=None, rachel_mutual=0.
                     if fk is not None: crews[fk].remove(i); crews[k].append(i)
                 moved_home.clear()
             crew_of={i:k for k in range(4) for i in crews[k]}
-        if player=="static": continue
+        if player in ("static","rush"): continue
         # (a) move one colonist with a revealed preference to a site of the job they like
         for i in range(N):
             k=crew_of[i]
