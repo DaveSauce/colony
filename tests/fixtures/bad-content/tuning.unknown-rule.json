@@ -1,0 +1,64 @@
+{
+ "economy": {
+  "startFood": 120
+ },
+ "surly": {
+  "base": 4,
+  "grit": 2
+ },
+ "heat": {
+  "cold": 4,
+  "argue": 6,
+  "fight": 8,
+  "temper": 2,
+  "surly": 1.5
+ },
+ "ranges": {
+  "pressure": [
+   0,
+   10
+  ]
+ },
+ "score": {
+  "base": 150,
+  "perDay": 2,
+  "perRationDay": 5,
+  "perHappy": 10
+ },
+ "apply-orders": {},
+ "storm": {
+  "chance": 0.1,
+  "maxDays": 2
+ },
+ "rest-day": {},
+ "disabled-absent": {},
+ "benched": {},
+ "leisure-spot": {
+  "avoidAt": 3
+ },
+ "work-output": {
+  "fishMin": 3,
+  "fishMax": 7,
+  "wood": 2,
+  "half": 0.5,
+  "surlyMult": 0.75
+ },
+ "site-debuff": {},
+ "ration": {
+  "need": 3,
+  "greedAbove": 0.7
+ },
+ "hunger-state": {
+  "halfAfterShort": 2,
+  "disableAfterShort": 7,
+  "disableAfterNoFood": 2,
+  "recoverAfterFull": 2
+ },
+ "end-check": {
+  "barnWood": 100,
+  "dayCap": 150
+ },
+ "not-a-rule": {
+  "x": 1
+ }
+}

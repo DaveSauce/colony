@@ -1,0 +1,40 @@
+# Colony
+
+An island colony sim in which the economy and a hidden soap opera are one system. You assign work crews and rest
+days; the colonists' hidden traits, grudges, friendships and romances decide how that plays out. The first slice is
+the "barn spike": eight colonists must build a barn before they starve. The design is in
+[docs/designs/barn_spike.md](docs/designs/barn_spike.md).
+
+## Running it
+
+```bash
+npm install
+npm test                 # lint, type-check, then unit and property tests
+npm run sim -- sweep standard --seeds 2000 --player static
+npm run sim -- log standard --seed 3 --player static --why
+npm run check -- --stage 0
+npm run dev              # web UI (stage 4; a placeholder until then)
+```
+
+`npm run check` runs the gate table in `src/runner/targets.json`. Design gates must pass. Port checks compare
+against the Python model (`docs/designs/spike_stage3.py`) and only warn; each warning must be explained.
+
+## Layout
+
+*   `src/core`: the simulation. A pure `step(state, orders, content, seed)` made of 14 ordered steps.
+*   `src/content`: traits, tuning numbers, names and text, as JSON checked with zod.
+*   `src/runner`: the headless runner, scripted players and gates.
+*   `src/web`: the React UI (stage 4).
+
+## Rules for the core
+
+*   No UI or platform code: no React, DOM, Node modules, or imports from `src/web` or `src/runner`.
+*   No clock and no `Math.random`. All randomness comes from the keyed generator in `src/core/rng.ts`.
+*   Only `Math.min`, `max`, `floor`, `round`, `abs` and `sqrt`, so every JavaScript engine gives the same run.
+
+Lint enforces all three. `npm test` runs lint first.
+
+## Build status
+
+Stage 0 (economy: storms, rest days, leisure spots, work, rationing, hunger, end check, score, runner) is built.
+Stages 1–4 add strain, grudges and friendships, romance, and the web UI.

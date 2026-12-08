@@ -1,0 +1,60 @@
+// Runner output. See docs/designs/barn_spike.md, file 52.
+import type { PlayerView } from "../core/playerView";
+import type { GameEvent, State } from "../core/types";
+import type { RunSummary } from "./game";
+import type { GateResult } from "./targets";
+
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+const sd = (xs: number[]) => {
+  const m = mean(xs);
+  return Math.sqrt(mean(xs.map((x) => (x - m) ** 2)));
+};
+const pct = (n: number, d: number) => `${((100 * n) / Math.max(1, d)).toFixed(1)}%`;
+
+export function sweepReport(label: string, runs: readonly RunSummary[]): string {
+  const n = runs.length;
+  const count = (e: RunSummary["ended"]) => runs.filter((r) => r.ended === e).length;
+  const scores = runs.map((r) => r.score);
+  const barnDays = runs.filter((r) => r.ended === "barn").map((r) => r.day);
+  return [
+    `${label}: ${n} runs`,
+    `  barn ${pct(count("barn"), n)}   perished ${pct(count("perished"), n)}   timeout ${pct(count("timeout"), n)}`,
+    `  score mean ${mean(scores).toFixed(1)} (sd ${sd(scores).toFixed(1)})   barn day mean ${barnDays.length ? mean(barnDays).toFixed(1) : "–"}`,
+  ].join("\n");
+}
+
+export function gateReport(results: readonly GateResult[]): string {
+  return results
+    .map(({ target: t, value, passed }) => {
+      const want = t.pass.range ? `${t.pass.range[0]}–${t.pass.range[1]}` : [t.pass.min !== undefined ? `≥ ${t.pass.min}` : "", t.pass.max !== undefined ? `≤ ${t.pass.max}` : ""].join(" ").trim();
+      const verdict = passed ? "PASS" : t.kind === "design" ? "FAIL" : "WARN";
+      const python = t.python === undefined ? "" : `  (Python ${t.python})`;
+      const note = !passed && t.note ? `\n      note: ${t.note}` : "";
+      return `${verdict.padEnd(4)}  stage ${t.stage}  ${t.kind.padEnd(6)}  ${t.id.padEnd(22)}  ${t.metric} = ${value.toFixed(1)}  want ${want}${python}${note}`;
+    })
+    .join("\n");
+}
+
+export function dayReport(view: PlayerView, events: readonly GameEvent[], state: State, why: boolean): string {
+  const lines: string[] = [];
+  const ended = view.ended ? `   ENDED: ${view.ended}` : "";
+  lines.push(`Day ${view.day - 1}: food ${view.food}, wood ${view.wood}${view.storm ? ", storm" : ""}${ended}`);
+  for (const s of view.sites) {
+    const present = new Set(s.present.map((p) => p.id));
+    const crew = s.crew.map((c) => (present.has(c.id) ? c.name : `(${c.name})`)).join(", ") || "–";
+    lines.push(`  ${s.name} [${s.job}]: ${crew}${s.debuffPct > 0 ? `   debuff ${s.debuffPct.toFixed(0)}%` : ""}`);
+  }
+  if (view.aroundCamp.length) lines.push(`  Around camp: ${view.aroundCamp.map((c) => `${c.name} (${c.spot})`).join(", ")}`);
+  if (view.alone.length) lines.push(`  On their own: ${view.alone.map((c) => `${c.name} (${c.job})`).join(", ")}`);
+  const unwell = view.colonists.filter((c) => c.condition !== "fine");
+  if (unwell.length) lines.push(`  Unwell: ${unwell.map((c) => `${c.name} ${c.condition}`).join(", ")}`);
+  for (const d of view.digest) lines.push(`  > ${d}`);
+  if (why) {
+    for (const e of events) {
+      const who = e.actors.map((a) => state.colonists[a]?.name ?? a).join(" → ");
+      const cause = Object.entries(e.cause).map(([k, v]) => `${k} ${Number.isInteger(v) ? v : v.toFixed(2)}`).join(", ");
+      lines.push(`    why: ${e.type} ${who} [${e.rule}] ${cause}`);
+    }
+  }
+  return lines.join("\n");
+}

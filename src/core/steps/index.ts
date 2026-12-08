@@ -1,0 +1,23 @@
+// Every step function, by name. Importing this file also declares every rule. See docs/designs/barn_spike.md, file 26.
+import type { Snapshot } from "../snapshot";
+import type { StepResult } from "../types";
+import { attendanceStep } from "./attendance";
+import { endcheckStep } from "./endcheck";
+import { hungerStep } from "./hunger";
+import { ordersStep } from "./orders";
+import { rationingStep } from "./rationing";
+import { stormStep } from "./storm";
+import { workStep } from "./work";
+
+export type StepFn = (snap: Snapshot) => StepResult;
+
+/** The step functions built so far. Steps not listed here are added in later stages. */
+export const STEP_FNS: Partial<Record<string, StepFn>> = {
+  orders: ordersStep,
+  storm: stormStep,
+  attendance: attendanceStep,
+  work: workStep,
+  rationing: rationingStep,
+  hunger: hungerStep,
+  endcheck: endcheckStep,
+};

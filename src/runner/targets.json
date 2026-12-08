@@ -1,0 +1,51 @@
+[
+  {
+    "id": "s0-static-perish",
+    "stage": 0,
+    "kind": "port",
+    "runs": {
+      "a": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "static",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "perishRate",
+    "python": 4.9,
+    "pass": {
+      "range": [
+        3,
+        7
+      ]
+    }
+  },
+  {
+    "id": "s0-rush-perish",
+    "stage": 0,
+    "kind": "port",
+    "runs": {
+      "a": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "rush",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "perishRate",
+    "python": 37.9,
+    "pass": {
+      "range": [
+        33,
+        43
+      ]
+    },
+    "note": "Explained warning (2026-12-08): the rationing-order deviation raises this. Python serves greedy colonists and the 1-food pass in ID order, and its rush fisher is the lowest-ID colonist not resting, so Python happens to keep the fisher fed. With Python's ID order, this port measures 39.9%."
+  }
+]

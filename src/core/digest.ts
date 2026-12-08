@@ -1,0 +1,30 @@
+// The morning digest: significant events only, in priority order, at most 6 lines. See docs/designs/barn_spike.md, file 21.
+import type { Content } from "./content";
+import { pick } from "./rng";
+import type { GameEvent, State } from "./types";
+import { SIGNIFICANT } from "./types";
+
+export const DIGEST_LINES = 6;
+
+/** Fills {name}, {target} and {job}. Play-time templates get nothing else. */
+export function fill(template: string, vars: { name?: string; target?: string; job?: string }): string {
+  return template.replace(/\{(name|target|job)\}/g, (_, k: "name" | "target" | "job") => vars[k] ?? "");
+}
+
+export function digest(dayEvents: readonly GameEvent[], state: Pick<State, "seed" | "colonists">, content: Content): string[] {
+  const rank = (e: GameEvent) => SIGNIFICANT.indexOf(e.type);
+  const picked = dayEvents
+    .map((e, k) => ({ e, k }))
+    .filter(({ e }) => e.significant)
+    .sort((x, y) => rank(x.e) - rank(y.e) || x.k - y.k)
+    .slice(0, DIGEST_LINES);
+  return picked.map(({ e, k }) => {
+    const variants = content.text[`digest.${e.type}`];
+    if (!variants) throw new Error(`text.json: no digest template for ${e.type}`);
+    const template = pick(variants, state.seed, "social", e.day, "digest", k);
+    const name = e.actors[0] === undefined ? undefined : state.colonists[e.actors[0]]?.name;
+    const target = e.actors[1] === undefined ? undefined : state.colonists[e.actors[1]]?.name;
+    const job = e.job === undefined ? undefined : content.jobs.find((j) => j.id === e.job)?.name;
+    return fill(template, { name, target, job });
+  });
+}

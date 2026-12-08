@@ -1,0 +1,6 @@
+[
+  { "id": "fish1", "name": "North jetty", "job": "fish" },
+  { "id": "fish2", "name": "Reef boats", "job": "fish" },
+  { "id": "wood1", "name": "Pine stand", "job": "wood" },
+  { "id": "wood2", "name": "Hill clearing", "job": "wood" }
+]

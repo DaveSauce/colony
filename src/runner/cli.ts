@@ -1,0 +1,126 @@
+// The headless runner. See docs/designs/barn_spike.md, "Headless runner" and file 48.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { parseArgs } from "node:util";
+import { defaultContent } from "../content";
+import { withOverrides, type Content } from "../core/content";
+import type { CastFlavour, Starvation } from "../core/types";
+import { playRun, seedRange, sweep, type GameConfig } from "./game";
+import { PLAYER_NAMES, type PlayerName } from "./players";
+import { dayReport, gateReport, sweepReport } from "./report";
+import { evaluate, TARGETS } from "./targets";
+
+const USAGE = `Usage:
+  npm run sim -- sweep <scenario> --seeds N --player P [--cast random|quick-tempered|gentle]
+                 [--starvation workers-first|hungriest-first] [--set rule.key=value ...] [--out runs/x.jsonl]
+  npm run sim -- log <scenario> --seed S --player P [--cast C] [--why]
+  npm run sim -- check [--stage N | --all]
+Players: ${PLAYER_NAMES.join(", ")}`;
+
+function fail(msg: string): never {
+  console.error(`${msg}\n\n${USAGE}`);
+  process.exit(2);
+}
+
+function parseSets(sets: readonly string[] | undefined): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const s of sets ?? []) {
+    const eq = s.indexOf("=");
+    const value = Number(s.slice(eq + 1));
+    if (eq < 1 || Number.isNaN(value)) fail(`bad --set ${s}`);
+    out[s.slice(0, eq)] = value;
+  }
+  return out;
+}
+
+function config(scenario: string | undefined, values: Record<string, unknown>): GameConfig {
+  if (!scenario) fail("missing scenario");
+  const player = (values.player as string | undefined) ?? "static";
+  if (!PLAYER_NAMES.includes(player as PlayerName)) fail(`unknown player ${player}`);
+  const cast = (values.cast as string | undefined) ?? "random";
+  if (!["random", "quick-tempered", "gentle"].includes(cast)) fail(`unknown cast ${cast}`);
+  const starvation = values.starvation as string | undefined;
+  if (starvation !== undefined && !["workers-first", "hungriest-first"].includes(starvation)) fail(`unknown starvation rule ${starvation}`);
+  return {
+    scenario,
+    cast: cast as CastFlavour,
+    player: player as PlayerName,
+    ...(starvation ? { starvation: starvation as Starvation } : {}),
+  };
+}
+
+function main(argv: string[]): number {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      seeds: { type: "string" },
+      seed: { type: "string" },
+      player: { type: "string" },
+      cast: { type: "string" },
+      starvation: { type: "string" },
+      set: { type: "string", multiple: true },
+      out: { type: "string" },
+      why: { type: "boolean" },
+      stage: { type: "string" },
+      all: { type: "boolean" },
+    },
+  });
+  const [command, scenario] = positionals;
+  let content: Content = defaultContent();
+  content = withOverrides(content, parseSets(values.set));
+
+  switch (command) {
+    case "sweep": {
+      const cfg = config(scenario, values);
+      const n = Number(values.seeds ?? "400");
+      if (!Number.isInteger(n) || n < 1) fail("--seeds must be a positive whole number");
+      const seeds = seedRange(0, n - 1);
+      const runs = sweep(cfg, seeds, content);
+      console.log(sweepReport(`${cfg.scenario} / ${cfg.cast} / ${cfg.player} / ${cfg.starvation ?? "workers-first"}`, runs));
+      if (cfg.starvation === "hungriest-first") {
+        const base = sweep({ ...cfg, starvation: "workers-first" }, seeds, content);
+        console.log(sweepReport(`${cfg.scenario} / ${cfg.cast} / ${cfg.player} / workers-first (for comparison)`, base));
+      }
+      if (values.out) {
+        mkdirSync(dirname(values.out), { recursive: true });
+        writeFileSync(values.out, runs.map((r) => JSON.stringify(r)).join("\n") + "\n");
+        console.log(`wrote ${runs.length} runs to ${values.out}`);
+      }
+      return 0;
+    }
+    case "log": {
+      const cfg = config(scenario, values);
+      const seed = Number(values.seed ?? "0");
+      if (!Number.isInteger(seed) || seed < 0) fail("--seed must be a whole number ≥ 0");
+      const { summary } = playRun(cfg, seed, content, (d) => console.log(dayReport(d.view, d.events, d.state, values.why ?? false)));
+      console.log(`\nEnded: ${summary.ended} on day ${summary.day}, score ${summary.score.toFixed(1)}`);
+      return 0;
+    }
+    case "check": {
+      if (values.stage !== undefined && values.all) fail("pass --stage N or --all, not both");
+      const stage = values.stage === undefined ? undefined : Number(values.stage);
+      const targets = values.all || stage === undefined ? TARGETS : TARGETS.filter((t) => t.stage === stage);
+      if (targets.length === 0) fail(`no gates for stage ${stage}`);
+      const results = evaluate(targets, content, (msg) => console.error(msg));
+      console.log(gateReport(results));
+      const failed = results.filter((r) => !r.passed && r.target.kind === "design");
+      const warned = results.filter((r) => !r.passed && r.target.kind === "port");
+      if (warned.length) console.log(`\n${warned.length} port check(s) outside their band: explain each before moving on.`);
+      if (failed.length) {
+        console.log(`${failed.length} design gate(s) failed.`);
+        return 1;
+      }
+      console.log("All design gates passed.");
+      return 0;
+    }
+    case "replay":
+      fail("replay arrives with saves, in stage 4");
+      break;
+    default:
+      fail(command ? `unknown command ${command}` : "missing command");
+  }
+  return 0;
+}
+
+process.exit(main(process.argv.slice(2)));

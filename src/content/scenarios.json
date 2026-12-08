@@ -1,0 +1,12 @@
+[
+  { "id": "standard", "crewRule": "standard" },
+  {
+    "id": "triangle",
+    "crewRule": "triangle",
+    "names": { "0": "Sally", "1": "Hector", "2": "Rachel" },
+    "types": { "0": 2, "1": 3, "2": 2 },
+    "likesType": { "0": 3, "1": 2 },
+    "likesTypeRoll": { "id": 2, "p": 0.5, "yes": 3, "no": 1 },
+    "partners": [[0, 1, 7.0]]
+  }
+]

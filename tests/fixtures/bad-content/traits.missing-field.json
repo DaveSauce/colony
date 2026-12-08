@@ -1,0 +1,82 @@
+[
+ {
+  "id": "grit",
+  "label": "Grit",
+  "range": [
+   0,
+   1
+  ],
+  "hint": "High: hardship wears them down slowly. Low: hunger and long weeks hit hard."
+ },
+ {
+  "id": "diligence",
+  "label": "Diligence",
+  "range": [
+   0,
+   1
+  ],
+  "hint": "High: keeps working when worn out, and gains little from a day off. Low: skips work sooner, and a day off helps a lot."
+ },
+ {
+  "id": "greed",
+  "label": "Greed",
+  "range": [
+   0,
+   1
+  ]
+ },
+ {
+  "id": "temper",
+  "label": "Quick temper",
+  "range": [
+   0,
+   1
+  ],
+  "hint": "High: flares up sooner, and grudges grow faster."
+ },
+ {
+  "id": "forgiveness",
+  "label": "Forgiveness",
+  "range": [
+   0,
+   1
+  ],
+  "hint": "High: grudges fade quickly, and a betrayal may be forgiven."
+ },
+ {
+  "id": "warmth",
+  "label": "Warmth",
+  "range": [
+   0,
+   1
+  ],
+  "hint": "High: friendships grow quickly, and food is shared with friends."
+ },
+ {
+  "id": "jealousy",
+  "label": "Jealousy",
+  "range": [
+   0,
+   1
+  ],
+  "hint": "High: resents anyone who gets close to their partner."
+ },
+ {
+  "id": "infidelity",
+  "label": "Infidelity",
+  "range": [
+   0,
+   1
+  ],
+  "hint": "High: flirts and strays while in a couple."
+ },
+ {
+  "id": "morality",
+  "label": "Morality",
+  "range": [
+   0,
+   1
+  ],
+  "hint": "High: won't flirt with someone taken, or keep pushing after a no."
+ }
+]
