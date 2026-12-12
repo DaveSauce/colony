@@ -17,6 +17,12 @@ export interface PlayerMemory {
 
 export type Player = (view: PlayerView, memory: PlayerMemory, seed: number) => Orders;
 export type PlayerName = "static" | "rush" | "detective";
+
+export interface PlayerOptions {
+  starvation?: Starvation;
+  /** Static player only: on the evening view.day equals this, swap Rachel with the first member of fish2. */
+  moveRachel?: number;
+}
 export const PLAYER_NAMES: readonly PlayerName[] = ["static", "rush", "detective"];
 
 /** The low-food move is a player setting, not a game rule. */
@@ -70,14 +76,27 @@ function starting(memory: PlayerMemory, starvation: Starvation | undefined, orde
   }
 }
 
-export function staticPlayer(starvation?: Starvation): Player {
+export function staticPlayer(starvation?: Starvation, moveRachel?: number): Player {
   return (view, memory) => {
     const orders: Orders = {};
     starting(memory, starvation, orders);
     const crews = crewsOf(view);
-    if (lowFoodMove(view, memory, crews)) orders.crews = crews;
+    let changed = false;
+    if (moveRachel !== undefined && view.day === moveRachel) changed = moveRachelAway(view, crews);
+    if (lowFoodMove(view, memory, crews)) changed = true;
+    if (changed) orders.crews = crews;
     return orders;
   };
+}
+
+/** Swaps Rachel with the first member of fish2, if she is still on fish1. Before the low-food move, as in Python. */
+export function moveRachelAway(view: PlayerView, crews: Crews): boolean {
+  const rachel = view.colonists.find((c) => c.name === "Rachel")?.id;
+  const other = crews.fish2[0];
+  if (rachel === undefined || other === undefined || !crews.fish1.includes(rachel)) return false;
+  crews.fish1 = crews.fish1.map((x) => (x === rachel ? other : x));
+  crews.fish2 = crews.fish2.map((x) => (x === other ? rachel : x));
+  return true;
 }
 
 /** One fisher on fish1, the lowest-ID colonist not resting tomorrow, re-picked daily. Everyone else cuts wood. */
@@ -180,10 +199,12 @@ export function detectivePlayer(starvation?: Starvation, jobNames: Record<JobId,
 
 const DEFAULT_JOB_NAMES: Record<JobId, string> = { fish: "fishing", wood: "woodcutting" };
 
-export function makePlayer(name: PlayerName, starvation?: Starvation, jobNames?: Record<JobId, string>): Player {
+export function makePlayer(name: PlayerName, opts: PlayerOptions = {}, jobNames?: Record<JobId, string>): Player {
+  const { starvation, moveRachel } = opts;
+  if (moveRachel !== undefined && name !== "static") throw new Error("--move-rachel works with the static player only");
   switch (name) {
     case "static":
-      return staticPlayer(starvation);
+      return staticPlayer(starvation, moveRachel);
     case "rush":
       return rushPlayer(starvation);
     case "detective":

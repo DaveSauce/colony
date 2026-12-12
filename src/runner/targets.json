@@ -205,5 +205,153 @@
     "pass": {
       "max": 0.5
     }
+  },
+  {
+    "id": "s3-detective-perish",
+    "stage": 3,
+    "kind": "port",
+    "runs": {
+      "a": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "perishRate",
+    "python": 9.3,
+    "pass": {
+      "range": [
+        5,
+        10
+      ]
+    }
+  },
+  {
+    "id": "s3-reorganizing-gap",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "static": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "static",
+        "seeds": [
+          0,
+          1999
+        ]
+      },
+      "detective": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "perishRate",
+    "compare": {
+      "a": "static",
+      "b": "detective",
+      "op": "pairedDiff"
+    },
+    "python": "+9.4 pp (static 18.8%), standard error 0.7",
+    "pass": {
+      "min": 5
+    }
+  },
+  {
+    "id": "s3-criterion-a",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "a": {
+        "scenario": "triangle",
+        "cast": "random",
+        "player": "static",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "criterionA",
+    "python": "largest 35%, 3 buckets > 10%, content 8%",
+    "pass": {
+      "largestMax": 50,
+      "bucketsOver10Min": 3,
+      "contentMax": 25
+    }
+  },
+  {
+    "id": "s3-buckets",
+    "stage": 3,
+    "kind": "port",
+    "runs": {
+      "a": {
+        "scenario": "triangle",
+        "cast": "random",
+        "player": "static",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "bucketShare",
+    "python": "content 8, friction 35, jealousy 29, affair 6, harassment 1, rejected 3, other 17",
+    "pass": {
+      "ref": {
+        "content": 8,
+        "everyday friction": 35,
+        "jealousy, acting out": 29,
+        "affair": 6,
+        "harassment": 1,
+        "rejected flirt, then fight/breakup": 3,
+        "other": 17
+      },
+      "tol": 5
+    }
+  },
+  {
+    "id": "s3-rachel-drama",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "static": {
+        "scenario": "triangle",
+        "cast": "random",
+        "player": "static",
+        "seeds": [
+          0,
+          1999
+        ]
+      },
+      "moved": {
+        "scenario": "triangle",
+        "cast": "random",
+        "player": "static",
+        "seeds": [
+          0,
+          1999
+        ],
+        "moveRachel": 5
+      }
+    },
+    "metric": "rachelDramaShare",
+    "compare": {
+      "a": "static",
+      "b": "moved",
+      "op": "diff"
+    },
+    "python": "39% \u2192 0%",
+    "pass": {
+      "min": 20
+    }
   }
 ]

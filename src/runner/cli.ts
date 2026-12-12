@@ -12,7 +12,7 @@ import { evaluate, TARGETS } from "./targets";
 
 const USAGE = `Usage:
   npm run sim -- sweep <scenario> --seeds N --player P [--cast random|quick-tempered|gentle]
-                 [--starvation workers-first|hungriest-first] [--engine-stage 0-3] [--set rule.key=value ...] [--out runs/x.jsonl]
+                 [--starvation workers-first|hungriest-first] [--engine-stage 0-3] [--move-rachel DAY] [--set rule.key=value ...] [--out runs/x.jsonl]
   npm run sim -- log <scenario> --seed S --player P [--cast C] [--why]
   npm run sim -- check [--stage N | --all]
 Players: ${PLAYER_NAMES.join(", ")}`;
@@ -42,7 +42,9 @@ function config(scenario: string | undefined, values: Record<string, unknown>): 
   const starvation = values.starvation as string | undefined;
   if (starvation !== undefined && !["workers-first", "hungriest-first"].includes(starvation)) fail(`unknown starvation rule ${starvation}`);
   const engineStage = values["engine-stage"] as string | undefined;
+  const moveRachel = values["move-rachel"] as string | undefined;
   return {
+    ...(moveRachel !== undefined ? { moveRachel: Number(moveRachel) } : {}),
     ...(engineStage !== undefined ? { stage: Number(engineStage) } : {}),
     scenario,
     cast: cast as CastFlavour,
@@ -66,6 +68,7 @@ function main(argv: string[]): number {
       why: { type: "boolean" },
       stage: { type: "string" },
       "engine-stage": { type: "string" },
+      "move-rachel": { type: "string" },
       all: { type: "boolean" },
     },
   });

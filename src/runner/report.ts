@@ -2,6 +2,7 @@
 import type { PlayerView } from "../core/playerView";
 import type { GameEvent, State } from "../core/types";
 import type { RunSummary } from "./game";
+import { BUCKETS } from "./labeler";
 import type { GateResult } from "./targets";
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
@@ -20,17 +21,33 @@ export function sweepReport(label: string, runs: readonly RunSummary[]): string 
     `${label}: ${n} runs`,
     `  barn ${pct(count("barn"), n)}   perished ${pct(count("perished"), n)}   timeout ${pct(count("timeout"), n)}`,
     `  score mean ${mean(scores).toFixed(1)} (sd ${sd(scores).toFixed(1)})   barn day mean ${barnDays.length ? mean(barnDays).toFixed(1) : "–"}`,
+    ...bucketChart(runs),
   ].join("\n");
+}
+
+/** A text bar chart of story buckets, for triangle runs. */
+function bucketChart(runs: readonly RunSummary[]): string[] {
+  if (runs.length === 0 || runs[0]?.bucket === undefined) return [];
+  return BUCKETS.map((b) => {
+    const share = (100 * runs.filter((r) => r.bucket === b).length) / runs.length;
+    return `  ${b.padEnd(36)} ${"#".repeat(Math.round(share / 2)).padEnd(50)} ${share.toFixed(1)}%`;
+  });
 }
 
 export function gateReport(results: readonly GateResult[]): string {
   return results
-    .map(({ target: t, value, passed }) => {
-      const want = t.pass.range ? `${t.pass.range[0]}–${t.pass.range[1]}` : [t.pass.min !== undefined ? `≥ ${t.pass.min}` : "", t.pass.max !== undefined ? `≤ ${t.pass.max}` : ""].join(" ").trim();
+    .map((r) => {
+      const { target: t, value, passed } = r;
+      const want = t.metric === "criterionA"
+        ? `largest ≤ ${t.pass.largestMax}, ≥ ${t.pass.bucketsOver10Min} buckets > 10%, content < ${t.pass.contentMax}`
+        : t.metric === "bucketShare"
+          ? `each bucket within ±${t.pass.tol} pp`
+          : t.pass.range ? `${t.pass.range[0]}–${t.pass.range[1]}` : [t.pass.min !== undefined ? `≥ ${t.pass.min}` : "", t.pass.max !== undefined ? `≤ ${t.pass.max}` : ""].join(" ").trim();
       const verdict = passed ? "PASS" : t.kind === "design" ? "FAIL" : "WARN";
       const python = t.python === undefined ? "" : `  (Python ${t.python})`;
+      const detail = r.detail ? `\n      ${r.detail}` : "";
       const note = !passed && t.note ? `\n      note: ${t.note}` : "";
-      return `${verdict.padEnd(4)}  stage ${t.stage}  ${t.kind.padEnd(6)}  ${t.id.padEnd(22)}  ${t.metric} = ${value.toFixed(1)}  want ${want}${python}${note}`;
+      return `${verdict.padEnd(4)}  stage ${t.stage}  ${t.kind.padEnd(6)}  ${t.id.padEnd(22)}  ${t.metric} = ${value.toFixed(1)}  want ${want}${python}${detail}${note}`;
     })
     .join("\n");
 }

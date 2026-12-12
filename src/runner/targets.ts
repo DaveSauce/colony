@@ -2,6 +2,7 @@
 import { z } from "zod";
 import type { Content } from "../core/content";
 import { seedRange, sweep, type GameConfig, type RunSummary } from "./game";
+import { BUCKETS, type Bucket } from "./labeler";
 import { PLAYER_NAMES } from "./players";
 import rawTargets from "./targets.json" with { type: "json" };
 
@@ -14,7 +15,15 @@ const runSchema = z.object({
   seeds: z.tuple([z.number().int(), z.number().int()]),
 });
 
-export const METRICS = ["perishRate", "surlyDaysMean", "fightRunRate", "debuffSiteDaysMean"] as const;
+export const METRICS = [
+  "perishRate",
+  "surlyDaysMean",
+  "fightRunRate",
+  "debuffSiteDaysMean",
+  "bucketShare",
+  "criterionA",
+  "rachelDramaShare",
+] as const;
 export type MetricId = (typeof METRICS)[number];
 
 const targetSchema = z.object({
@@ -31,6 +40,13 @@ const targetSchema = z.object({
     range: z.tuple([z.number(), z.number()]).optional(),
     min: z.number().optional(),
     max: z.number().optional(),
+    /** bucketShare: each bucket's Python share, in percent, and the allowed difference. */
+    ref: z.record(z.string(), z.number()).optional(),
+    tol: z.number().optional(),
+    /** criterionA: the largest bucket, the number of buckets above 10%, and the "content" bucket. */
+    largestMax: z.number().optional(),
+    bucketsOver10Min: z.number().optional(),
+    contentMax: z.number().optional(),
   }),
 });
 
@@ -41,9 +57,28 @@ export const TARGETS: Target[] = z.array(targetSchema).parse(rawTargets);
 
 const mean = (xs: number[]) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
 
-/** One metric over a set of runs. Rates are percentages of runs. */
+/** The share of runs in each story bucket, in percent. */
+export function bucketShares(runs: readonly RunSummary[]): Record<Bucket, number> {
+  const out = Object.fromEntries(BUCKETS.map((b) => [b, 0])) as Record<Bucket, number>;
+  for (const r of runs) {
+    if (r.bucket === undefined) throw new Error("bucket metrics need triangle runs");
+    out[r.bucket] += 100 / runs.length;
+  }
+  return out;
+}
+
+const RACHEL_DRAMA: readonly Bucket[] = ["jealousy, acting out", "affair", "harassment", "rejected flirt, then fight/breakup"];
+
+/** One scalar metric over a set of runs. Rates are percentages of runs. */
 export function metric(id: MetricId, runs: readonly RunSummary[]): number {
   switch (id) {
+    case "rachelDramaShare": {
+      const shares = bucketShares(runs);
+      return RACHEL_DRAMA.reduce((sum, b) => sum + shares[b], 0);
+    }
+    case "bucketShare":
+    case "criterionA":
+      throw new Error(`${id} is not a single number`);
     case "perishRate":
       return (100 * runs.filter((r) => r.ended === "perished").length) / runs.length;
     case "surlyDaysMean":
@@ -64,6 +99,8 @@ export interface GateResult {
   target: Target;
   value: number;
   passed: boolean;
+  /** A readable breakdown, for metrics with several parts. */
+  detail?: string;
 }
 
 function specKey(spec: RunSpec): string {
@@ -77,7 +114,6 @@ export function evaluate(targets: readonly Target[], content: Content, onProgres
     const key = `${stage}:${specKey(spec)}`;
     let runs = cache.get(key);
     if (!runs) {
-      if (spec.moveRachel !== undefined) throw new Error("moveRachel arrives in stage 3");
       onProgress?.(`running ${spec.player} on ${spec.scenario}/${spec.cast} at engine stage ${stage}, seeds ${spec.seeds[0]}–${spec.seeds[1]}`);
       const config: GameConfig = {
         scenario: spec.scenario,
@@ -85,6 +121,7 @@ export function evaluate(targets: readonly Target[], content: Content, onProgres
         player: spec.player as GameConfig["player"],
         ...(spec.starvation ? { starvation: spec.starvation } : {}),
         stage,
+        ...(spec.moveRachel !== undefined ? { moveRachel: spec.moveRachel } : {}),
       };
       runs = sweep(config, seedRange(...spec.seeds), content);
       cache.set(key, runs);
@@ -92,6 +129,23 @@ export function evaluate(targets: readonly Target[], content: Content, onProgres
     return runs;
   };
   return targets.map((t) => {
+    const p = t.pass;
+    if (t.metric === "bucketShare" || t.metric === "criterionA") {
+      const only = Object.values(t.runs)[0];
+      if (!only) throw new Error(`target ${t.id}: no runs`);
+      const shares = bucketShares(runsFor(only, t.stage));
+      const detail = BUCKETS.map((b) => `${b} ${shares[b].toFixed(1)}`).join(", ");
+      if (t.metric === "bucketShare") {
+        const ref = p.ref ?? {};
+        const worst = Math.max(...BUCKETS.map((b) => Math.abs(shares[b] - (ref[b] ?? 0))));
+        return { target: t, value: worst, passed: worst <= (p.tol ?? 0), detail };
+      }
+      const largest = Math.max(...Object.values(shares));
+      const over10 = Object.values(shares).filter((x) => x > 10).length;
+      const passed =
+        largest <= (p.largestMax ?? 100) && over10 >= (p.bucketsOver10Min ?? 0) && shares.content < (p.contentMax ?? 100);
+      return { target: t, value: largest, passed, detail: `largest ${largest.toFixed(1)}, ${over10} buckets > 10%, content ${shares.content.toFixed(1)}` };
+    }
     let value: number;
     if (t.compare) {
       const a = t.runs[t.compare.a];
@@ -103,17 +157,18 @@ export function evaluate(targets: readonly Target[], content: Content, onProgres
       else if (t.compare.op === "ratio") value = metric(t.metric, ra) / metric(t.metric, rb);
       else {
         const bySeed = new Map(rb.map((r) => [r.seed, r]));
-        value = mean(ra.flatMap((r) => {
-          const other = bySeed.get(r.seed);
-          return other ? [perRun(t.metric, r) - perRun(t.metric, other)] : [];
-        }));
+        value = mean(
+          ra.flatMap((r) => {
+            const other = bySeed.get(r.seed);
+            return other ? [perRun(t.metric, r) - perRun(t.metric, other)] : [];
+          }),
+        );
       }
     } else {
       const only = Object.values(t.runs)[0];
       if (!only) throw new Error(`target ${t.id}: no runs`);
       value = metric(t.metric, runsFor(only, t.stage));
     }
-    const p = t.pass;
     const passed =
       (p.range === undefined || (value >= p.range[0] && value <= p.range[1])) &&
       (p.min === undefined || value >= p.min) &&

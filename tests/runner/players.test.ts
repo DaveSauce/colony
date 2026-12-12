@@ -73,3 +73,19 @@ describe("detective preference move", () => {
     expect(crews).toEqual({ fish1: [0, 1, 5], fish2: [3, 4], wood1: [2, 6], wood2: [7] });
   });
 });
+
+describe("static: moveRachel", () => {
+  it("swaps Rachel with the first fish2 member on the chosen evening only", () => {
+    const crews = { fish1: [0, 1, 2], fish2: [3, 4], wood1: [5, 6], wood2: [7] };
+    const named = (day: number) =>
+      view((x) => {
+        x.crews = structuredClone(crews);
+        x.day = day;
+        x.food = 100;
+        x.colonists[2]!.name = "Rachel";
+      });
+    const p = staticPlayer(undefined, 5);
+    expect(p(named(4), {}, 1).crews).toBeUndefined();
+    expect(p(named(5), {}, 1).crews).toEqual({ fish1: [0, 1, 3], fish2: [2, 4], wood1: [5, 6], wood2: [7] });
+  });
+});

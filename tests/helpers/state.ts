@@ -28,6 +28,7 @@ export function runStep(
   c: Content = content,
   seed = 1,
   orders: Orders = {},
+  stage?: number,
 ): { state: State; events: GameEvent[] } {
-  return coreRunStep(name, structuredClone(state), orders, c, seed);
+  return coreRunStep(name, structuredClone(state), orders, c, seed, stage === undefined ? {} : { stage });
 }

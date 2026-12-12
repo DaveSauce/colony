@@ -5,6 +5,7 @@ import { playerView, type PlayerView } from "../core/playerView";
 import { score } from "../core/score";
 import { step } from "../core/step";
 import type { CastFlavour, EventType, GameEvent, Orders, Starvation, State } from "../core/types";
+import { label, type Bucket } from "./labeler";
 import { makePlayer, type PlayerMemory, type PlayerName } from "./players";
 
 export interface GameConfig {
@@ -14,6 +15,7 @@ export interface GameConfig {
   starvation?: Starvation;
   /** Engine stage switch, for port checks. Omitted means everything on. */
   stage?: number;
+  moveRachel?: number;
 }
 
 export interface RunSummary {
@@ -26,6 +28,8 @@ export interface RunSummary {
   counts: Partial<Record<EventType, number>>;
   surlyDays: number;
   debuffSiteDays: number;
+  /** The story bucket, for triangle runs. */
+  bucket?: Bucket;
 }
 
 export interface DayRecord {
@@ -43,7 +47,11 @@ export function playRun(
   onDay?: (day: DayRecord) => void,
 ): { state: State; events: GameEvent[]; summary: RunSummary } {
   const jobNames = Object.fromEntries(content.jobs.map((j) => [j.id, j.name])) as Record<"fish" | "wood", string>;
-  const player = makePlayer(config.player, config.starvation, jobNames);
+  const player = makePlayer(
+    config.player,
+    { ...(config.starvation ? { starvation: config.starvation } : {}), ...(config.moveRachel !== undefined ? { moveRachel: config.moveRachel } : {}) },
+    jobNames,
+  );
   const memory: PlayerMemory = {};
   let state = createRun(config.scenario, content, seed, config.cast);
   let dayEvents: GameEvent[] = [];
@@ -77,6 +85,7 @@ export function playRun(
       counts,
       surlyDays,
       debuffSiteDays,
+      ...(config.scenario === "triangle" ? { bucket: label(all) } : {}),
     },
   };
 }
