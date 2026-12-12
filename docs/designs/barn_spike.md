@@ -368,7 +368,7 @@ Any constant or rule not listed here is ported unchanged from `spike_stage3.py`.
 *   **Start food is 120** (Python's default is 96), per Analysis 21.
 *   **Frozen input within a step.** Python updates values as it loops, so later colonists see earlier colonists' changes from the same day. Here they don't. Within one colonist or pair, the step's local chain still runs in order, so a pair's own flirt, response and couple happen on the same day as in Python. Across pairs, a step doesn't see another pair's same-day result: for example, (b, a) doesn't see (a, b)'s +1 bond until tomorrow. This changes favours, flirting and clashes slightly. Retuning is expected (goal 10).
 *   **Favours** are matched as described above, instead of Python's loop order.
-*   **Rationing order:** greedy colonists are served in order of Greed, highest first, and the 1-food pass follows the starvation rule's order. Python uses list order for both.
+*   **Rationing order:** greedy colonists are served in order of Greed, highest first, and the 1-food pass follows the starvation rule's order. Python uses list order for both. Kept by author decision (2026-12-12), although it puts the rush player's perish rate outside its port band (46% against Python's 38%): Python's ID order happens to feed the rush player's lowest-ID fisher first.
 *   **Hungriest-first top-up:** the order is (longest short streak first, then ID). Python's stage-3 model only implemented workers-first.
 *   **Low-food fishing changes crews.** In the original Python model, every site switched to fishing below 48 food and crews stayed put. Here sites never change job. The scripted players move the wood crews onto the fishing sites instead, so crews mix. The Python models gained an `emergency_mode="move"` option that does the same, and the stage 2 and 3 gates were measured with it.
 *   **Wood never goes below 0** after an argument.
@@ -544,6 +544,7 @@ The save holds the full current state alongside the orders, and loads it directl
 *   **A pacing director** that nudges incident rates after long quiet or chaotic stretches.
 *   **An untruthful advisor**, whose digest sometimes misreads events.
 *   **A "flirtation" story bucket**, and longer runs so affairs have time to be discovered.
+*   **Fishers eat first** (author idea, 2026-12-12). The colonists who bring the food in have first access to it, so they could be fed before anyone else, greedy fishers most of all. That would replace greed-ordered rationing for fishers and make the fishing crew a lever on who goes hungry. Explore it in a later iteration, and re-measure the stage 0 perish rates (the rush player has one fisher, so it would change most).
 *   **A "close" story bucket**, for triangle runs where the couple helped each other through hard days (favours). It has no Python counterpart, so it needs its own measured target.
 *   **A save model for the full game.** Replay-only saves won't hold up once the game is released and much larger: every balance patch would change every ongoing colony, and replaying a long campaign with systems such as job experience would load slowly. The full game should save:
     *   a **snapshot** of the whole colony state, so loading is instant and doesn't depend on the rules staying the same;
