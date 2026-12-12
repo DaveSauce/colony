@@ -1,42 +1,370 @@
 {
-  "digest.barn": ["The last beam is up. The barn stands!", "The barn is finished, and the stores are under a roof at last."],
-  "digest.perished": ["No one could get up this morning. The colony has perished.", "The camp is silent. The colony has perished."],
-  "digest.timeout": ["The season is over, and the barn is still unfinished.", "Autumn has come, and the barn never got its roof."],
-  "digest.disabled": ["{name} is too weak to get up.", "{name} collapsed from hunger."],
-  "digest.fight": ["{name} and {target} came to blows.", "A fight broke out between {name} and {target}."],
-  "digest.discovered": ["{name} found out about {target}.", "{name} learned the truth about {target}."],
-  "digest.breakup": ["{name} and {target} have split up.", "{name} has left {target}."],
-  "digest.harass": ["{target} says {name} won't leave them alone.", "{target} asked everyone to keep {name} away."],
-  "digest.couple": ["{name} and {target} are now a couple.", "{name} and {target} have been seen holding hands."],
-  "digest.storm": ["A storm rolled in. No boats went out.", "Heavy seas today. The fishing boats stayed ashore."],
-  "digest.recovered": ["{name} is back on their feet.", "{name} is up and about again."],
-
-  "mood.neutral": ["{name} seems content.", "{name} is getting on with things."],
-  "mood.strain.job": ["{name} grumbles about {job} again.", "{name} says they're sick of {job}."],
-  "mood.strain.hungry": ["{name}'s stomach is growling.", "{name} keeps eyeing the food store."],
-  "mood.strain.tired": ["{name} looks like they need a day off.", "{name} is dragging their feet."],
-  "mood.strain.general": ["{name} looks worn out.", "{name} sighs a lot these days."],
-  "mood.grievance": ["{name} keeps glaring at {target}.", "{name} won't sit near {target}."],
-  "mood.bond.partner": ["{name} can't stop smiling at {target}.", "{name} and {target} are inseparable."],
-  "mood.bond.friend": ["{name} enjoys {target}'s company.", "{name} saved a seat for {target}."],
-  "mood.heartbroken": ["{name} can't bear to look at {target}.", "{name} has been crying over {target}."],
-
-  "quote.grit.high": ["I've slept on worse rocks than these.", "Rain's just water. Hand me the axe."],
-  "quote.grit.low": ["Is it always this cold at night?", "My hands are raw. Again."],
-  "quote.diligence.high": ["There's always one more log to split.", "I'll rest when the work's done."],
-  "quote.diligence.low": ["The fish aren't going anywhere.", "Wake me when it's lunch."],
-  "quote.greed.high": ["I'll take my share first, thanks.", "Whoever caught it should eat it."],
-  "quote.greed.low": ["Take mine. I'm not that hungry.", "We eat together or not at all."],
-  "quote.temper.high": ["Say that again. I dare you.", "Don't push me today."],
-  "quote.temper.low": ["Shouting never caught a fish.", "Let it go. It's not worth it."],
-  "quote.forgiveness.high": ["Yesterday's done. Let's start fresh.", "Everyone deserves a second chance."],
-  "quote.forgiveness.low": ["I remember everything.", "Sorry doesn't mend a broken net."],
-  "quote.warmth.high": ["Sit with me, there's room by the fire.", "Has anyone checked on the new one?"],
-  "quote.warmth.low": ["I came here to work, not to make friends.", "Keep your stories to yourself."],
-  "quote.jealousy.high": ["Who were you talking to down at the beach?", "I saw how they looked at you."],
-  "quote.jealousy.low": ["Talk to whoever you like.", "I trust you. That's the whole point."],
-  "quote.infidelity.high": ["One island, so many faces.", "A promise is just a promise."],
-  "quote.infidelity.low": ["I've given my word, and I keep it.", "There's only one person for me."],
-  "quote.morality.high": ["Right is right, even out here.", "We don't steal. Not even fish."],
-  "quote.morality.low": ["Nobody's watching, are they?", "Rules are for people with full bellies."]
+  "digest.barn": [
+    "The last beam is up. The barn stands!",
+    "The barn is finished, and the stores are under a roof at last."
+  ],
+  "digest.perished": [
+    "No one could get up this morning. The colony has perished.",
+    "The camp is silent. The colony has perished."
+  ],
+  "digest.timeout": [
+    "The season is over, and the barn is still unfinished.",
+    "Autumn has come, and the barn never got its roof."
+  ],
+  "digest.disabled": [
+    "{name} is too weak to get up.",
+    "{name} collapsed from hunger."
+  ],
+  "digest.fight": [
+    "{name} and {target} came to blows.",
+    "A fight broke out between {name} and {target}."
+  ],
+  "digest.discovered": [
+    "{name} found out about {target}.",
+    "{name} learned the truth about {target}."
+  ],
+  "digest.breakup": [
+    "{name} and {target} have split up.",
+    "{name} has left {target}."
+  ],
+  "digest.harass": [
+    "{target} says {name} won't leave them alone.",
+    "{target} asked everyone to keep {name} away."
+  ],
+  "digest.couple": [
+    "{name} and {target} are now a couple.",
+    "{name} and {target} have been seen holding hands."
+  ],
+  "digest.storm": [
+    "A storm rolled in. No boats went out.",
+    "Heavy seas today. The fishing boats stayed ashore."
+  ],
+  "digest.recovered": [
+    "{name} is back on their feet.",
+    "{name} is up and about again."
+  ],
+  "mood.neutral": [
+    "{name} seems content.",
+    "{name} is getting on with things."
+  ],
+  "mood.strain.job": [
+    "{name} grumbles about {job} again.",
+    "{name} says they're sick of {job}."
+  ],
+  "mood.strain.hungry": [
+    "{name}'s stomach is growling.",
+    "{name} keeps eyeing the food store."
+  ],
+  "mood.strain.tired": [
+    "{name} looks like they need a day off.",
+    "{name} is dragging their feet."
+  ],
+  "mood.strain.general": [
+    "{name} looks worn out.",
+    "{name} sighs a lot these days."
+  ],
+  "mood.grievance": [
+    "{name} keeps glaring at {target}.",
+    "{name} won't sit near {target}."
+  ],
+  "mood.bond.partner": [
+    "{name} can't stop smiling at {target}.",
+    "{name} and {target} are inseparable."
+  ],
+  "mood.bond.friend": [
+    "{name} enjoys {target}'s company.",
+    "{name} saved a seat for {target}."
+  ],
+  "mood.heartbroken": [
+    "{name} can't bear to look at {target}.",
+    "{name} has been crying over {target}."
+  ],
+  "quote.grit.high": [
+    "I've slept on worse rocks than these.",
+    "Rain's just water. Hand me the axe."
+  ],
+  "quote.grit.low": [
+    "Is it always this cold at night?",
+    "My hands are raw. Again."
+  ],
+  "quote.diligence.high": [
+    "There's always one more log to split.",
+    "I'll rest when the work's done."
+  ],
+  "quote.diligence.low": [
+    "The fish aren't going anywhere.",
+    "Wake me when it's lunch."
+  ],
+  "quote.greed.high": [
+    "I'll take my share first, thanks.",
+    "Whoever caught it should eat it."
+  ],
+  "quote.greed.low": [
+    "Take mine. I'm not that hungry.",
+    "We eat together or not at all."
+  ],
+  "quote.temper.high": [
+    "Say that again. I dare you.",
+    "Don't push me today."
+  ],
+  "quote.temper.low": [
+    "Shouting never caught a fish.",
+    "Let it go. It's not worth it."
+  ],
+  "quote.forgiveness.high": [
+    "Yesterday's done. Let's start fresh.",
+    "Everyone deserves a second chance."
+  ],
+  "quote.forgiveness.low": [
+    "I remember everything.",
+    "Sorry doesn't mend a broken net."
+  ],
+  "quote.warmth.high": [
+    "Sit with me, there's room by the fire.",
+    "Has anyone checked on the new one?"
+  ],
+  "quote.warmth.low": [
+    "I came here to work, not to make friends.",
+    "Keep your stories to yourself."
+  ],
+  "quote.jealousy.high": [
+    "Who were you talking to down at the beach?",
+    "I saw how they looked at you."
+  ],
+  "quote.jealousy.low": [
+    "Talk to whoever you like.",
+    "I trust you. That's the whole point."
+  ],
+  "quote.infidelity.high": [
+    "One island, so many faces.",
+    "A promise is just a promise."
+  ],
+  "quote.infidelity.low": [
+    "I've given my word, and I keep it.",
+    "There's only one person for me."
+  ],
+  "quote.morality.high": [
+    "Right is right, even out here.",
+    "We don't steal. Not even fish."
+  ],
+  "quote.morality.low": [
+    "Nobody's watching, are they?",
+    "Rules are for people with full bellies."
+  ],
+  "reveal.storm": [
+    "Day {day}: a storm kept the boats ashore ({cause})."
+  ],
+  "reveal.skip": [
+    "Day {day}: {name} first skipped work, worn down ({cause})."
+  ],
+  "reveal.disobey": [
+    "Day {day}: {name} first walked off to work alone ({cause})."
+  ],
+  "reveal.cold": [
+    "Day {day}: {name} first gave {target} the cold shoulder ({cause})."
+  ],
+  "reveal.argue": [
+    "Day {day}: {name} and {target} first argued ({cause})."
+  ],
+  "reveal.fight": [
+    "Day {day}: {name} and {target} came to blows ({cause})."
+  ],
+  "reveal.favour": [
+    "Day {day}: {name} slipped {target} extra food ({cause})."
+  ],
+  "reveal.flirt_ok": [
+    "Day {day}: {name} flirted with {target}, who liked it ({cause})."
+  ],
+  "reveal.rejected": [
+    "Day {day}: {target} turned down {name}'s advances ({cause})."
+  ],
+  "reveal.harass": [
+    "Day {day}: {name} kept pestering {target} after being refused ({cause})."
+  ],
+  "reveal.couple": [
+    "Day {day}: {name} and {target} became a couple ({cause})."
+  ],
+  "reveal.affair": [
+    "Day {day}: {name} and {target} began a secret affair ({cause})."
+  ],
+  "reveal.discovered": [
+    "Day {day}: {name} found out about {target} ({cause})."
+  ],
+  "reveal.breakup": [
+    "Day {day}: {name} could not forgive {target}, and they split up ({cause})."
+  ],
+  "reveal.jealous": [
+    "Day {day}: {name} first grew jealous of {target} ({cause})."
+  ],
+  "reveal.complaint": [
+    "Day {day}: {name} let slip that they hate {job} ({cause})."
+  ],
+  "reveal.disabled": [
+    "Day {day}: {name} collapsed from hunger ({cause})."
+  ],
+  "reveal.recovered": [
+    "Day {day}: {name} got back on their feet."
+  ],
+  "reveal.barn": [
+    "Day {day}: the barn was finished ({cause})."
+  ],
+  "reveal.perished": [
+    "Day {day}: the colony perished ({cause})."
+  ],
+  "reveal.timeout": [
+    "Day {day}: the season ended with the barn unfinished ({cause})."
+  ],
+  "reveal.trait.grit": [
+    "{name} shrugged off hardship ({trait})."
+  ],
+  "reveal.trait.diligence": [
+    "{name} kept working long after others would stop ({trait})."
+  ],
+  "reveal.trait.greed": [
+    "{name} always took their share first ({trait})."
+  ],
+  "reveal.trait.temper": [
+    "{name} flared up at the smallest thing ({trait})."
+  ],
+  "reveal.trait.forgiveness": [
+    "{name} let grudges go quickly ({trait})."
+  ],
+  "reveal.trait.warmth": [
+    "{name} made friends easily ({trait})."
+  ],
+  "reveal.trait.jealousy": [
+    "{name} watched their partner closely ({trait})."
+  ],
+  "reveal.trait.infidelity": [
+    "{name} had a wandering eye ({trait})."
+  ],
+  "reveal.trait.morality": [
+    "{name} lived by a strict code ({trait})."
+  ],
+  "ui.title": [
+    "Colony"
+  ],
+  "ui.newRun": [
+    "New run"
+  ],
+  "ui.start": [
+    "Start"
+  ],
+  "ui.scenario": [
+    "Scenario"
+  ],
+  "ui.seed": [
+    "Seed"
+  ],
+  "ui.reroll": [
+    "Reroll"
+  ],
+  "ui.nextDay": [
+    "Next day"
+  ],
+  "ui.food": [
+    "Food"
+  ],
+  "ui.wood": [
+    "Wood"
+  ],
+  "ui.storm": [
+    "Stormy seas"
+  ],
+  "ui.calm": [
+    "Calm seas"
+  ],
+  "ui.starvation": [
+    "When food runs short"
+  ],
+  "ui.starvation.workers-first": [
+    "Feed the workers first"
+  ],
+  "ui.starvation.hungriest-first": [
+    "Feed the hungriest first"
+  ],
+  "ui.restDays": [
+    "Rest days"
+  ],
+  "ui.aroundCamp": [
+    "Around camp"
+  ],
+  "ui.alone": [
+    "On their own"
+  ],
+  "ui.digest": [
+    "This morning"
+  ],
+  "ui.quietDay": [
+    "A quiet day."
+  ],
+  "ui.profile": [
+    "Profile"
+  ],
+  "ui.close": [
+    "Close"
+  ],
+  "ui.resume": [
+    "Resume"
+  ],
+  "ui.export": [
+    "Export run"
+  ],
+  "ui.import": [
+    "Import run"
+  ],
+  "ui.discard": [
+    "Discard"
+  ],
+  "ui.replayNew": [
+    "Replay under new rules"
+  ],
+  "ui.replayWarning": [
+    "The rules have changed since this run was saved. Replaying may tell a different story."
+  ],
+  "ui.loadError": [
+    "This save could not be loaded."
+  ],
+  "ui.saves": [
+    "Saved runs"
+  ],
+  "ui.noSaves": [
+    "No saved runs yet."
+  ],
+  "ui.outcome.barn": [
+    "The barn stands."
+  ],
+  "ui.outcome.perished": [
+    "The colony perished."
+  ],
+  "ui.outcome.timeout": [
+    "The season ran out."
+  ],
+  "ui.score": [
+    "Score"
+  ],
+  "ui.reveal": [
+    "What was really going on"
+  ],
+  "ui.timeline": [
+    "What happened"
+  ],
+  "ui.prefers": [
+    "Preferred job"
+  ],
+  "ui.attraction": [
+    "Attraction"
+  ],
+  "ui.debuff": [
+    "output down"
+  ],
+  "ui.why": [
+    "Why (dev)"
+  ],
+  "ui.day": [
+    "Day"
+  ],
+  "ui.moveTo": [
+    "Move to"
+  ]
 }

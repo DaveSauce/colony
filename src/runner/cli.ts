@@ -1,10 +1,16 @@
 // The headless runner. See docs/designs/barn_spike.md, "Headless runner" and file 48.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { defaultContent } from "../content";
 import { withOverrides, type Content } from "../core/content";
-import type { CastFlavour, Starvation } from "../core/types";
+import { createRun } from "../core/init";
+import { playerView } from "../core/playerView";
+import { fingerprint } from "../core/replay";
+import { revealView } from "../core/revealView";
+import { parseSave } from "../core/save";
+import { step } from "../core/step";
+import type { CastFlavour, GameEvent, Starvation } from "../core/types";
 import { playRun, seedRange, sweep, type GameConfig } from "./game";
 import { PLAYER_NAMES, type PlayerName } from "./players";
 import { dayReport, gateReport, sweepReport } from "./report";
@@ -14,6 +20,7 @@ const USAGE = `Usage:
   npm run sim -- sweep <scenario> --seeds N --player P [--cast random|quick-tempered|gentle]
                  [--starvation workers-first|hungriest-first] [--engine-stage 0-3] [--move-rachel DAY] [--set rule.key=value ...] [--out runs/x.jsonl]
   npm run sim -- log <scenario> --seed S --player P [--cast C] [--why]
+  npm run sim -- replay <save.json> [--why]
   npm run sim -- check [--stage N | --all]
 Players: ${PLAYER_NAMES.join(", ")}`;
 
@@ -120,9 +127,40 @@ function main(argv: string[]): number {
       console.log("All design gates passed.");
       return 0;
     }
-    case "replay":
-      fail("replay arrives with saves, in stage 4");
-      break;
+    case "replay": {
+      // `scenario` is the save file's path here.
+      if (!scenario) fail("replay needs a save file: npm run sim -- replay runs/colony-run-123.json");
+      let file;
+      try {
+        file = parseSave(readFileSync(scenario!, "utf8"));
+      } catch (e) {
+        fail(e instanceof Error ? e.message : String(e));
+      }
+      const run = file!;
+      let state = createRun(run.scenario, content, run.seed, run.cast);
+      const all: GameEvent[] = [];
+      for (const orders of run.orders) {
+        if (state.ended !== null) break;
+        const r = step(state, orders, content, run.seed);
+        state = r.state;
+        all.push(...r.events);
+        console.log(dayReport(playerView(state, r.events, content), r.events, state, values.why ?? false));
+      }
+      const f = fingerprint(state, all);
+      const want = run.fingerprint;
+      if (f.day !== want.day || f.food !== want.food || f.wood !== want.wood || f.eventsHash !== want.eventsHash) {
+        console.warn(
+          `\nWarning: the replay does not match the save (saved day ${want.day}, food ${want.food}, wood ${want.wood}; ` +
+            `replayed day ${f.day}, food ${f.food}, wood ${f.wood}). The rules or content have changed since it was saved.`,
+        );
+      }
+      if (state.ended !== null) {
+        const rv = revealView(state, all, content);
+        console.log(`\nEnded: ${rv.ended} on day ${rv.day}, score ${rv.score.total.toFixed(1)}`);
+        for (const c of rv.colonists) console.log(`  ${c.standout}`);
+      } else console.log(`\nIn progress: day ${state.day}.`);
+      return 0;
+    }
     default:
       fail(command ? `unknown command ${command}` : "missing command");
   }

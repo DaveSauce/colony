@@ -13,7 +13,7 @@ npm test                 # lint, type-check, then unit and property tests
 npm run sim -- sweep standard --seeds 2000 --player static
 npm run sim -- log standard --seed 3 --player static --why
 npm run check -- --stage 0
-npm run dev              # web UI (stage 4; a placeholder until then)
+npm run dev              # web UI, with the developer "why" view
 ```
 
 `npm run check` runs the gate table in `src/runner/targets.json`. Design gates must pass. Port checks compare
@@ -41,7 +41,8 @@ Lint enforces all three. `npm test` runs lint first.
 *   **Stage 2** (grudges, friendships, cold shoulders, site debuffs, arguments, fights, scars, favours): built.
 *   **Stage 3** (flirting, rejection, harassment, couples, affairs and their discovery, breakups, jealousy, the story
     labeler for the triangle scenario): built.
-*   Stage 4 adds the web UI.
+*   **Stage 4** (the web UI: new run, site board, orders, digest, profiles, end-of-run reveal, autosaves, export and
+    import, and the developer "why" view; `npm run sim -- replay <save.json>` replays an exported run): built.
 
 `npm run sim -- sweep triangle --seeds 2000 --player static` prints the story-bucket chart; add `--move-rachel 5`
 to move Rachel off Sally and Hector's crew on day 5.

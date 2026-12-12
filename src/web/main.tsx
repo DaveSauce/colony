@@ -1,11 +1,14 @@
-// The web UI is built in stage 4 (docs/designs/barn_spike.md, files 53–61). Until then, the runner is the front end.
+// The React entry. See docs/designs/barn_spike.md, file 53.
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import "./styles.css";
 
 const root = document.getElementById("app");
 if (root) {
   createRoot(root).render(
-    <p style={{ fontFamily: "monospace" }}>
-      Colony: the web UI arrives in stage 4. Until then, use <code>npm run sim</code>.
-    </p>,
+    <StrictMode>
+      <App />
+    </StrictMode>,
   );
 }
