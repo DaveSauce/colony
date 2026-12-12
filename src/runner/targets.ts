@@ -73,17 +73,18 @@ function specKey(spec: RunSpec): string {
 /** Evaluates targets, running each distinct set of runs once. */
 export function evaluate(targets: readonly Target[], content: Content, onProgress?: (msg: string) => void): GateResult[] {
   const cache = new Map<string, RunSummary[]>();
-  const runsFor = (spec: RunSpec) => {
-    const key = specKey(spec);
+  const runsFor = (spec: RunSpec, stage: number) => {
+    const key = `${stage}:${specKey(spec)}`;
     let runs = cache.get(key);
     if (!runs) {
       if (spec.moveRachel !== undefined) throw new Error("moveRachel arrives in stage 3");
-      onProgress?.(`running ${spec.player} on ${spec.scenario}/${spec.cast}, seeds ${spec.seeds[0]}–${spec.seeds[1]}`);
+      onProgress?.(`running ${spec.player} on ${spec.scenario}/${spec.cast} at engine stage ${stage}, seeds ${spec.seeds[0]}–${spec.seeds[1]}`);
       const config: GameConfig = {
         scenario: spec.scenario,
         cast: spec.cast,
         player: spec.player as GameConfig["player"],
         ...(spec.starvation ? { starvation: spec.starvation } : {}),
+        stage,
       };
       runs = sweep(config, seedRange(...spec.seeds), content);
       cache.set(key, runs);
@@ -96,8 +97,8 @@ export function evaluate(targets: readonly Target[], content: Content, onProgres
       const a = t.runs[t.compare.a];
       const b = t.runs[t.compare.b];
       if (!a || !b) throw new Error(`target ${t.id}: unknown run in compare`);
-      const ra = runsFor(a);
-      const rb = runsFor(b);
+      const ra = runsFor(a, t.stage);
+      const rb = runsFor(b, t.stage);
       if (t.compare.op === "diff") value = metric(t.metric, ra) - metric(t.metric, rb);
       else if (t.compare.op === "ratio") value = metric(t.metric, ra) / metric(t.metric, rb);
       else {
@@ -110,7 +111,7 @@ export function evaluate(targets: readonly Target[], content: Content, onProgres
     } else {
       const only = Object.values(t.runs)[0];
       if (!only) throw new Error(`target ${t.id}: no runs`);
-      value = metric(t.metric, runsFor(only));
+      value = metric(t.metric, runsFor(only, t.stage));
     }
     const p = t.pass;
     const passed =

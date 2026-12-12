@@ -10,10 +10,19 @@
   "rest-day": {},
   "disabled-absent": {},
   "benched": {},
+  "skip-work": { "base": 6, "dil": 2, "chance": 0.3 },
+  "disobey": { "base": 8, "dil": 2 },
   "leisure-spot": { "avoidAt": 3 },
   "work-output": { "fishMin": 3, "fishMax": 7, "wood": 2, "half": 0.5, "surlyMult": 0.75 },
   "site-debuff": {},
   "ration": { "need": 3, "greedAbove": 0.7 },
   "hunger-state": { "halfAfterShort": 2, "disableAfterShort": 7, "disableAfterNoFood": 2, "recoverAfterFull": 2 },
-  "end-check": { "barnWood": 100, "dayCap": 150 }
+  "strain-hunger": { "amt": 2, "gritBase": 1.5 },
+  "strain-no-rest": { "amt": 1.5, "days": 6, "gritBase": 1.5 },
+  "strain-disliked-job": { "amt": 1.0, "dilBase": 1.5 },
+  "strain-grudge": { "amt": 0.1, "threshold": 4 },
+  "strain-fade": { "fed": 0.5, "rest": 4 },
+  "job-complaint": {},
+  "end-check": { "barnWood": 100, "dayCap": 150 },
+  "mood-line": { "strain": 3, "grievance": 2, "bond": 4 }
 }

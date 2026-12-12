@@ -12,6 +12,14 @@
   "digest.recovered": ["{name} is back on their feet.", "{name} is up and about again."],
 
   "mood.neutral": ["{name} seems content.", "{name} is getting on with things."],
+  "mood.strain.job": ["{name} grumbles about {job} again.", "{name} says they're sick of {job}."],
+  "mood.strain.hungry": ["{name}'s stomach is growling.", "{name} keeps eyeing the food store."],
+  "mood.strain.tired": ["{name} looks like they need a day off.", "{name} is dragging their feet."],
+  "mood.strain.general": ["{name} looks worn out.", "{name} sighs a lot these days."],
+  "mood.grievance": ["{name} keeps glaring at {target}.", "{name} won't sit near {target}."],
+  "mood.bond.partner": ["{name} can't stop smiling at {target}.", "{name} and {target} are inseparable."],
+  "mood.bond.friend": ["{name} enjoys {target}'s company.", "{name} saved a seat for {target}."],
+  "mood.heartbroken": ["{name} can't bear to look at {target}.", "{name} has been crying over {target}."],
 
   "quote.grit.high": ["I've slept on worse rocks than these.", "Rain's just water. Hand me the axe."],
   "quote.grit.low": ["Is it always this cold at night?", "My hands are raw. Again."],

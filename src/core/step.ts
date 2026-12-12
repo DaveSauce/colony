@@ -28,7 +28,14 @@ export type StepName = (typeof STEPS)[number];
 export interface StepOptions {
   /** For tests only: the order in which step functions iterate over colonists and pairs. */
   order?: readonly Id[];
+  /**
+   * Turns off later systems, like the Python model's `stage` switch: 0 = economy only, 1 = adds strain, 2 = adds
+   * grudges, friendships and clashes, 3 = everything. Used by the port checks; play always uses everything.
+   */
+  stage?: number;
 }
+
+export const LATEST_STAGE = 3;
 
 export function emptyToday(): Today {
   return {
@@ -71,11 +78,12 @@ export function runStep(
   content: Content,
   seed: number,
   opts: StepOptions = {},
+  dayEvents: readonly GameEvent[] = [],
 ): { state: State; events: GameEvent[] } {
   const fn = STEP_FNS[name];
   if (!fn) return { state, events: [] };
   const order = opts.order ?? state.colonists.map((c) => c.id);
-  const snap = new Snapshot(deepFreeze(state), content, seed, order, orders);
+  const snap = new Snapshot(deepFreeze(state), content, seed, order, orders, dayEvents, opts.stage ?? LATEST_STAGE);
   const result = fn(snap);
   let next = commit(state, result.writes, { pressure: range(content, "ranges", "pressure") });
   if (result.today) next = { ...next, today: { ...next.today, ...result.today } };
@@ -94,7 +102,7 @@ export function step(
   let s: State = { ...state, today: emptyToday() };
   const events: GameEvent[] = [];
   for (const name of STEPS) {
-    const r = runStep(name, s, orders, content, seed, opts);
+    const r = runStep(name, s, orders, content, seed, opts, events);
     s = r.state;
     events.push(...r.events);
   }

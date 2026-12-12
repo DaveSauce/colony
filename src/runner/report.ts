@@ -48,6 +48,7 @@ export function dayReport(view: PlayerView, events: readonly GameEvent[], state:
   if (view.alone.length) lines.push(`  On their own: ${view.alone.map((c) => `${c.name} (${c.job})`).join(", ")}`);
   const unwell = view.colonists.filter((c) => c.condition !== "fine");
   if (unwell.length) lines.push(`  Unwell: ${unwell.map((c) => `${c.name} ${c.condition}`).join(", ")}`);
+  for (const c of view.colonists) if (c.moodWord !== "Content") lines.push(`  ${c.name} (${c.moodWord}): ${c.moodLine}`);
   for (const d of view.digest) lines.push(`  > ${d}`);
   if (why) {
     for (const e of events) {

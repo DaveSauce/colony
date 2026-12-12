@@ -71,7 +71,8 @@ export function playerView(state: State, dayEvents: readonly GameEvent[], conten
         moodWord: c.mood.word,
         moodLine: fill(moodVariants[c.mood.variant % moodVariants.length] ?? "", {
           name: c.name,
-          target: c.mood.target ?? undefined,
+          target: c.mood.targetId === null ? undefined : nameOf(c.mood.targetId),
+          job: c.mood.job === null ? undefined : content.jobs.find((j) => j.id === c.mood.job)?.name,
         }),
       };
     }),

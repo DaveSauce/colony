@@ -47,5 +47,54 @@
       ]
     },
     "note": "Explained warning (2026-12-08): the rationing-order deviation raises this. Python serves greedy colonists and the 1-food pass in ID order, and its rush fisher is the lowest-ID colonist not resting, so Python happens to keep the fisher fed. With Python's ID order, this port measures 39.9%."
+  },
+  {
+    "id": "s1-static-perish",
+    "stage": 1,
+    "kind": "port",
+    "runs": {
+      "a": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "static",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "perishRate",
+    "python": 8.8,
+    "pass": {
+      "range": [
+        6,
+        12
+      ]
+    }
+  },
+  {
+    "id": "s1-static-surly-days",
+    "stage": 1,
+    "kind": "port",
+    "runs": {
+      "a": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "static",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "surlyDaysMean",
+    "python": 19.8,
+    "pass": {
+      "range": [
+        16,
+        24
+      ]
+    },
+    "note": "Explained warning (2026-12-12): the rest-relief deviation lowers this. Relief of 4 \u00d7 (1 \u2212 Diligence) averages Python's flat 2, but it lands where strain is high (low-Diligence colonists gain the most strain from disliked jobs), while a flat 2 is partly wasted on hard workers already near 0. With flat relief, this port measures 22.1 (perish 9.1%)."
   }
 ]

@@ -55,3 +55,21 @@ describe("players", () => {
     expect(memory.ptr?.fish1).toBe(2);
   });
 });
+
+describe("detective preference move", () => {
+  it("learns complaints from mood lines and from working alone, and moves one complainer a day", async () => {
+    const { learnDislikes, preferenceMove } = await import("../../src/runner/players");
+    const v = view((x) => {
+      x.colonists[2]!.mood = { word: "Fed up", kind: "strain", target: "job:fish", templateKey: "mood.strain.job", variant: 0, targetId: null, job: "fish" };
+      x.colonists[3]!.mood = { word: "Fed up", kind: "strain", target: "job:fish", templateKey: "mood.strain.job", variant: 0, targetId: null, job: "fish" };
+      x.today.whereabouts[6] = { kind: "alone", job: "fish" };
+    });
+    const memory: PlayerMemory = {};
+    const known = learnDislikes(v, memory, { fish: "fishing", wood: "woodcutting" });
+    expect(known).toEqual({ 2: "fish", 3: "fish", 6: "wood" });
+    const crews = { fish1: [0, 1, 2], fish2: [3, 4], wood1: [5, 6], wood2: [7] };
+    expect(preferenceMove(crews, known)).toBe(true);
+    // Colonist 2 moves; 6 dislikes wood but is a known complainer, so 5 is taken first.
+    expect(crews).toEqual({ fish1: [0, 1, 5], fish2: [3, 4], wood1: [2, 6], wood2: [7] });
+  });
+});

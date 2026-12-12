@@ -41,12 +41,19 @@ export const pairKey = (a: Id, b: Id): PairKey => `${a}|${b}`;
 /** Unordered key, lower ID first. */
 export const unorderedKey = (a: Id, b: Id): PairKey => (a < b ? pairKey(a, b) : pairKey(b, a));
 
+export type MoodKind = "none" | "strain" | "grievance" | "bond" | "heartbroken";
+
 export interface Mood {
   word: string;
-  kind: "none" | "strain" | "grievance" | "bond" | "heartbroken";
+  kind: MoodKind;
+  /** What the line is about, for deciding when it changes: a colonist ID, or for strain the sub-kind and job. */
   target: string | null;
   templateKey: string;
   variant: number;
+  /** The colonist the line names, if any. */
+  targetId: Id | null;
+  /** The job the line names, if any. */
+  job: JobId | null;
 }
 
 export interface Colonist {

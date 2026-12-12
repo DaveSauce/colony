@@ -2,7 +2,7 @@
 // Each reads only the PlayerView, and keeps its own notes in `memory` between days.
 import type { PlayerView } from "../core/playerView";
 import { rand } from "../core/rng";
-import type { Id, Orders, SiteId, Starvation } from "../core/types";
+import type { Id, JobId, Orders, SiteId, Starvation } from "../core/types";
 import { SITE_IDS } from "../core/types";
 
 export interface PlayerMemory {
@@ -11,6 +11,8 @@ export interface PlayerMemory {
   movedHome?: [Id, SiteId][];
   ptr?: Record<SiteId, number>;
   lastSwap?: Record<SiteId, number>;
+  /** Colonists known to dislike a job, from mood lines that named it or from working alone at the other job. */
+  dislikes?: Record<Id, JobId>;
 }
 
 export type Player = (view: PlayerView, memory: PlayerMemory, seed: number) => Orders;
@@ -98,19 +100,63 @@ export function rushPlayer(starvation?: Starvation): Player {
   };
 }
 
+const SITE_JOB: Record<SiteId, JobId> = { fish1: "fish", fish2: "fish", wood1: "wood", wood2: "wood" };
+const OTHER_JOB: Record<JobId, JobId> = { fish: "wood", wood: "fish" };
+
+/** Reads job complaints from the view: a mood line that names a job, or a colonist working alone at the other job. */
+export function learnDislikes(view: PlayerView, memory: PlayerMemory, jobNames: Record<JobId, string>): Record<Id, JobId> {
+  const known = (memory.dislikes ??= {});
+  for (const c of view.colonists) {
+    for (const job of ["fish", "wood"] as const) {
+      if (c.moodLine.includes(jobNames[job])) known[c.id] = job;
+    }
+  }
+  for (const a of view.alone) known[a.id] = OTHER_JOB[a.job];
+  return known;
+}
+
+/**
+ * Preference move: the lowest-ID colonist known to dislike the job of their site is swapped with a colonist at a site
+ * of the other job. Candidates known to dislike the first colonist's job are skipped; the rest are ordered by
+ * (has complained, ID). At most one move a day. Returns true if the crews changed.
+ */
+export function preferenceMove(crews: Crews, known: Record<Id, JobId>): boolean {
+  const siteOf = (i: Id) => (Object.keys(crews) as SiteId[]).find((s) => crews[s].includes(i));
+  const ids = Object.values(crews).flat().sort((a, b) => a - b);
+  for (const i of ids) {
+    const site = siteOf(i);
+    if (site === undefined || known[i] !== SITE_JOB[site]) continue;
+    const wanted = OTHER_JOB[SITE_JOB[site]];
+    const candidates = ids
+      .filter((x) => {
+        const xs = siteOf(x);
+        return xs !== undefined && SITE_JOB[xs] === wanted && known[x] !== SITE_JOB[site];
+      })
+      .sort((a, b) => Number(a in known) - Number(b in known) || a - b);
+    const x = candidates[0];
+    if (x === undefined) continue;
+    const xs = siteOf(x) as SiteId;
+    crews[site] = crews[site].map((y) => (y === i ? x : y));
+    crews[xs] = crews[xs].map((y) => (y === x ? i : y));
+    return true;
+  }
+  return false;
+}
+
 const SAME_JOB_PARTNER: Record<SiteId, SiteId> = { fish1: "fish2", fish2: "fish1", wood1: "wood2", wood2: "wood1" };
 
 /**
- * Static's behaviour, plus crew splitting: a site with a debuff today, not swapped in the last 2 days and with at
- * least 2 crew, swaps its round-robin member with a random colonist from the other site of the same job.
- * The preference move (reading job complaints from mood lines) arrives in stage 1.
+ * Static's behaviour, plus two evening steps: the preference move, then crew splitting. A site with a debuff today,
+ * not swapped in the last 2 days and with at least 2 crew, swaps its round-robin member with a random colonist from
+ * the other site of the same job.
  */
-export function detectivePlayer(starvation?: Starvation): Player {
+export function detectivePlayer(starvation?: Starvation, jobNames: Record<JobId, string> = DEFAULT_JOB_NAMES): Player {
   return (view, memory, seed) => {
     const orders: Orders = {};
     starting(memory, starvation, orders);
     const crews = crewsOf(view);
     let changed = lowFoodMove(view, memory, crews);
+    if (preferenceMove(crews, learnDislikes(view, memory, jobNames))) changed = true;
     const ptr = (memory.ptr ??= { fish1: 0, fish2: 0, wood1: 0, wood2: 0 });
     const lastSwap = (memory.lastSwap ??= { fish1: -9, fish2: -9, wood1: -9, wood2: -9 });
     SITE_IDS.forEach((site, siteIndex) => {
@@ -132,13 +178,15 @@ export function detectivePlayer(starvation?: Starvation): Player {
   };
 }
 
-export function makePlayer(name: PlayerName, starvation?: Starvation): Player {
+const DEFAULT_JOB_NAMES: Record<JobId, string> = { fish: "fishing", wood: "woodcutting" };
+
+export function makePlayer(name: PlayerName, starvation?: Starvation, jobNames?: Record<JobId, string>): Player {
   switch (name) {
     case "static":
       return staticPlayer(starvation);
     case "rush":
       return rushPlayer(starvation);
     case "detective":
-      return detectivePlayer(starvation);
+      return detectivePlayer(starvation, jobNames);
   }
 }

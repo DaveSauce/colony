@@ -40,6 +40,14 @@ export const REQUIRED_TEXT_KEYS: readonly string[] = [
   ...SIGNIFICANT.map((t) => `digest.${t}`),
   ...TRAIT_IDS.flatMap((t) => [`quote.${t}.high`, `quote.${t}.low`]),
   "mood.neutral",
+  "mood.strain.job",
+  "mood.strain.hungry",
+  "mood.strain.tired",
+  "mood.strain.general",
+  "mood.grievance",
+  "mood.bond.partner",
+  "mood.bond.friend",
+  "mood.heartbroken",
 ];
 const textSchema = z.record(z.string(), z.array(z.string().min(1)).min(1)).superRefine((text, ctx) => {
   for (const key of REQUIRED_TEXT_KEYS) {

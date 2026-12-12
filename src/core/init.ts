@@ -48,7 +48,7 @@ export function createRun(scenarioId: string, content: Content, seed: number, ca
     benchedOn: null,
     partner: null,
     lastBreakup: null,
-    mood: { word: "Content", kind: "none", target: null, templateKey: "mood.neutral", variant: 0 },
+    mood: { word: "Content", kind: "none", target: null, templateKey: "mood.neutral", variant: 0, targetId: null, job: null },
   }));
 
   const roll = scenario.likesTypeRoll;

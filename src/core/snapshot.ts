@@ -1,7 +1,7 @@
 // A read-only view of a step's input. See docs/designs/barn_spike.md, file 14.
 import { num, type Content } from "./content";
 import { rand, type Stream } from "./rng";
-import type { Id, JobId, Orders, Pair, SiteId, State, TraitId } from "./types";
+import type { GameEvent, Id, JobId, Orders, Pair, SiteId, State, TraitId } from "./types";
 import { pairKey } from "./types";
 
 const NO_PAIR: Pair = { grievance: 0, bond: 0, scar: 0, rejections: 0, flirted: false };
@@ -14,6 +14,10 @@ export class Snapshot {
     /** The order in which step functions iterate over colonists. Only tests change it. */
     readonly order: readonly Id[],
     readonly orders: Orders = {},
+    /** Events from the earlier steps of today. */
+    readonly dayEvents: readonly GameEvent[] = [],
+    /** Which systems are on; see StepOptions.stage. */
+    readonly stage: number = 3,
   ) {}
 
   get day(): number {

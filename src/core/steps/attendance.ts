@@ -1,10 +1,10 @@
 // Step 3: each colonist's whereabouts for the day. See docs/designs/barn_spike.md, file 29.
-// Stage 0 has rest days, disabled colonists, benched colonists and leisure spots. Skips and disobedience come in stage 1.
 import { declareRules } from "../registry";
 import type { Snapshot } from "../snapshot";
-import type { Id, SpotId, StepResult, Whereabouts } from "../types";
+import type { GameEvent, Id, SpotId, StepResult, Whereabouts, Write } from "../types";
+import { colonist, event } from "../write";
 
-declareRules("attendance", ["rest-day", "disabled-absent", "benched", "leisure-spot"]);
+declareRules("attendance", ["rest-day", "disabled-absent", "benched", "skip-work", "disobey", "leisure-spot"]);
 
 const SHARED_SPOTS: readonly SpotId[] = ["beach", "woods"];
 
@@ -14,6 +14,8 @@ export function attendanceStep(snap: Snapshot): StepResult {
   const skipped: Id[] = [];
   const atLeisure: Id[] = [];
   const weekday = snap.day % 7;
+  const writes: Write[] = [];
+  const events: GameEvent[] = [];
 
   for (const i of snap.ids()) {
     const c = snap.colonist(i);
@@ -25,10 +27,27 @@ export function attendanceStep(snap: Snapshot): StepResult {
     } else if (c.benchedOn === snap.day) {
       skipped.push(i);
       atLeisure.push(i);
+    } else if (
+      snap.stage >= 1 &&
+      c.strain >= snap.num("skip-work", "base") + snap.num("skip-work", "dil") * c.traits.diligence &&
+      snap.rand("social", "skip-work", i) < snap.num("skip-work", "chance")
+    ) {
+      skipped.push(i);
+      atLeisure.push(i);
+      events.push(event(snap.day, "skip", [i], "skip-work", { strain: c.strain }));
     } else {
       const site = snap.siteOf(i);
       if (site === null) throw new Error(`colonist ${i} is in no crew`);
-      whereabouts[i] = { kind: "site", site };
+      const job = snap.jobOf(site);
+      const disobeyAt = snap.num("disobey", "base") + snap.num("disobey", "dil") * c.traits.diligence;
+      if (snap.stage >= 1 && c.strain >= disobeyAt && snap.dislikes(i, job) && c.prefers !== null) {
+        // Works their preferred job on their own, away from any crew, and has now shown a job complaint.
+        whereabouts[i] = { kind: "alone", job: c.prefers };
+        if (!c.complained) writes.push(colonist(i, "complained", true, "disobey"));
+        events.push(event(snap.day, "disobey", [i], "disobey", { strain: c.strain, at: disobeyAt }, c.prefers));
+      } else {
+        whereabouts[i] = { kind: "site", site };
+      }
     }
   }
 
@@ -36,8 +55,8 @@ export function attendanceStep(snap: Snapshot): StepResult {
 
   const byId = (a: Id, b: Id) => a - b;
   return {
-    writes: [],
-    events: [],
+    writes,
+    events,
     today: { whereabouts, resting: resting.sort(byId), skipped: skipped.sort(byId) },
   };
 }

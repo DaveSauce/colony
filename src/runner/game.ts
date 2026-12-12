@@ -12,6 +12,8 @@ export interface GameConfig {
   cast: CastFlavour;
   player: PlayerName;
   starvation?: Starvation;
+  /** Engine stage switch, for port checks. Omitted means everything on. */
+  stage?: number;
 }
 
 export interface RunSummary {
@@ -40,7 +42,8 @@ export function playRun(
   content: Content,
   onDay?: (day: DayRecord) => void,
 ): { state: State; events: GameEvent[]; summary: RunSummary } {
-  const player = makePlayer(config.player, config.starvation);
+  const jobNames = Object.fromEntries(content.jobs.map((j) => [j.id, j.name])) as Record<"fish" | "wood", string>;
+  const player = makePlayer(config.player, config.starvation, jobNames);
   const memory: PlayerMemory = {};
   let state = createRun(config.scenario, content, seed, config.cast);
   let dayEvents: GameEvent[] = [];
@@ -51,7 +54,7 @@ export function playRun(
   const surlyGrit = content.tuning.surly?.grit as number;
   while (state.ended === null) {
     const orders = player(playerView(state, dayEvents, content), memory, seed);
-    const r = step(state, orders, content, seed);
+    const r = step(state, orders, content, seed, config.stage === undefined ? {} : { stage: config.stage });
     state = r.state;
     dayEvents = r.events;
     all.push(...dayEvents);
