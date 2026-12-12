@@ -2,10 +2,12 @@
 import type { Snapshot } from "../snapshot";
 import type { StepResult } from "../types";
 import { attendanceStep } from "./attendance";
+import { clashesStep } from "./clashes";
 import { endcheckStep } from "./endcheck";
 import { hungerStep } from "./hunger";
 import { moodStep } from "./mood";
 import { ordersStep } from "./orders";
+import { pressuresStep } from "./pressures";
 import { rationingStep } from "./rationing";
 import { stormStep } from "./storm";
 import { strainStep } from "./strain";
@@ -20,6 +22,8 @@ export const STEP_FNS: Partial<Record<string, StepFn>> = {
   attendance: attendanceStep,
   work: workStep,
   rationing: rationingStep,
+  pressures: pressuresStep,
+  clashes: clashesStep,
   hunger: hungerStep,
   strain: strainStep,
   endcheck: endcheckStep,

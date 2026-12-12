@@ -96,5 +96,114 @@
       ]
     },
     "note": "Explained warning (2026-12-12): the rest-relief deviation lowers this. Relief of 4 \u00d7 (1 \u2212 Diligence) averages Python's flat 2, but it lands where strain is high (low-Diligence colonists gain the most strain from disliked jobs), while a flat 2 is partly wasted on hard workers already near 0. With flat relief, this port measures 22.1 (perish 9.1%)."
+  },
+  {
+    "id": "s2-static-perish",
+    "stage": 2,
+    "kind": "port",
+    "runs": {
+      "a": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "static",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "perishRate",
+    "python": 18.1,
+    "pass": {
+      "range": [
+        14,
+        22
+      ]
+    },
+    "note": "Explained warning (2026-12-12): the Diligence-scaled rest relief makes colonists calmer (fewer Surly days, so less heat). With Python's flat relief this port measures 17.2%, and every other stage 2 count matches Python within a few percent."
+  },
+  {
+    "id": "s2-detective-perish",
+    "stage": 2,
+    "kind": "port",
+    "runs": {
+      "a": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "perishRate",
+    "python": 9.3,
+    "pass": {
+      "range": [
+        6,
+        12
+      ]
+    }
+  },
+  {
+    "id": "s2-static-fight-runs",
+    "stage": 2,
+    "kind": "port",
+    "runs": {
+      "a": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "static",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "fightRunRate",
+    "python": 37.2,
+    "pass": {
+      "range": [
+        32,
+        42
+      ]
+    },
+    "note": "Explained warning (2026-12-12): same cause as s2-static-perish. Surly adds 1.5 heat, and the rest relief cuts Surly days. With Python's flat relief this port measures 38.6%."
+  },
+  {
+    "id": "s2-debuff-ratio",
+    "stage": 2,
+    "kind": "port",
+    "runs": {
+      "detective": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          1999
+        ]
+      },
+      "static": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "static",
+        "seeds": [
+          0,
+          1999
+        ]
+      }
+    },
+    "metric": "debuffSiteDaysMean",
+    "compare": {
+      "a": "detective",
+      "b": "static",
+      "op": "ratio"
+    },
+    "python": "8.2 vs 25.1 (ratio 0.33)",
+    "pass": {
+      "max": 0.5
+    }
   }
 ]

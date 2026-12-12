@@ -1,11 +1,12 @@
 // Step 5: rationing. See docs/designs/barn_spike.md, file 31. Favours come in stage 2.
 import { declareRules } from "../registry";
 import type { Snapshot } from "../snapshot";
-import type { HungerLevel, Id, StepResult } from "../types";
-import { colony } from "../write";
+import type { GameEvent, HungerLevel, Id, StepResult, Write } from "../types";
+import { pairKey } from "../types";
+import { colony, event, pair } from "../write";
 
 const RULE = "ration";
-declareRules("rationing", [RULE]);
+declareRules("rationing", [RULE, "favour"]);
 
 const LEVEL_RANK: Record<HungerLevel, number> = { normal: 0, half: 1, disabled: 2 };
 
@@ -56,9 +57,40 @@ export function rationingStep(snap: Snapshot): StepResult {
       food -= need - 1;
     }
   }
-  return {
-    writes: [colony("food", food - snap.state.food, RULE, "colony", "sum")],
-    events: [],
-    today: { rations },
-  };
+  const writes: Write[] = [colony("food", food - snap.state.food, RULE, "colony", "sum")];
+  const events: GameEvent[] = [];
+  // Local chain: the rations feed the favours.
+  if (snap.stage >= 2) favours(snap, rations, writes, events);
+  return { writes, events, today: { rations } };
+}
+
+/**
+ * favour: a fed colonist gives 1 food to a friend who came up short. A possible gift needs the giver holding a full
+ * ration, the receiver holding less, and bond(giver, receiver) ≥ base − warmth·warmth(giver). Gifts are matched by
+ * descending bond, ties by (giver, receiver); each giver gives once and each receiver receives once.
+ */
+function favours(snap: Snapshot, rations: Record<Id, number>, writes: Write[], events: GameEvent[]): void {
+  const need = snap.num(RULE, "need");
+  const gifts: { g: Id; r: Id; bond: number }[] = [];
+  for (const [g, r] of snap.orderedPairs()) {
+    const bond = snap.bond(g, r);
+    if ((rations[g] ?? 0) >= need && (rations[r] ?? 0) < need && bond >= snap.num("favour", "base") - snap.num("favour", "warmth") * snap.trait(g, "warmth")) {
+      gifts.push({ g, r, bond });
+    }
+  }
+  gifts.sort((x, y) => y.bond - x.bond || x.g - y.g || x.r - y.r);
+  const gave = new Set<Id>();
+  const got = new Set<Id>();
+  for (const { g, r, bond } of gifts) {
+    if (gave.has(g) || got.has(r)) continue;
+    gave.add(g);
+    got.add(r);
+    rations[g] = (rations[g] ?? 0) - 1;
+    rations[r] = (rations[r] ?? 0) + 1;
+    writes.push(
+      pair(pairKey(r, g), "bond", snap.num("favour", "bond"), "favour", "sum"),
+      pair(pairKey(r, g), "grievance", -snap.num("favour", "grievance"), "favour", "sum"),
+    );
+    events.push(event(snap.day, "favour", [g, r], "favour", { bond }));
+  }
 }

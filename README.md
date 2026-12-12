@@ -38,7 +38,8 @@ Lint enforces all three. `npm test` runs lint first.
 
 *   **Stage 0** (economy: storms, rest days, leisure spots, work, rationing, hunger, end check, score, runner): built.
 *   **Stage 1** (strain, Surly, skipping work, disobeying, job complaints, mood lines, the detective's preference move): built.
-*   Stages 2–4 add grudges and friendships, romance, and the web UI.
+*   **Stage 2** (grudges, friendships, cold shoulders, site debuffs, arguments, fights, scars, favours): built.
+*   Stages 3–4 add romance and the web UI.
 
 `npm run sim -- sweep … --engine-stage N` turns off later systems, as the Python model's `stage` switch does. The
 port checks use it, so each stage's rows stay comparable as later stages are added.
