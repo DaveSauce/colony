@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { State } from "../../../src/core/types";
 import { withOverrides } from "../../../src/core/content";
-import { content, everyoneAtWork, makeState, runStep } from "../../helpers/state";
+import { spike1 as content, everyoneAtWork, makeState, runStep } from "../../helpers/state";
 
 const CREWS = { fish1: [0, 1, 2], fish2: [3, 4], wood1: [5, 6], wood2: [7] };
 
@@ -28,7 +28,7 @@ describe("work: cold shoulders", () => {
       everyoneAtWork(x);
       x.pairs["5|7"]!.grievance = 6;
     });
-    const r = runStep("work", s);
+    const r = runStep("work", s, content);
     expect(r.events.filter((e) => e.type === "cold").map((e) => e.actors)).toEqual([[5, 6]]);
     expect(r.state.today.debuff.wood1).toBeCloseTo((100 * 0.2) / 6);
     expect(r.state.today.debuff.fish1).toBe(0);
@@ -39,7 +39,7 @@ describe("work: cold shoulders", () => {
       x.today.whereabouts[5] = { kind: "alone", job: "wood" };
       x.pairs["5|6"]!.grievance = 9;
     });
-    expect(runStep("work", s).events.filter((e) => e.type === "cold")).toHaveLength(0);
+    expect(runStep("work", s, content).events.filter((e) => e.type === "cold")).toHaveLength(0);
   });
 });
 
@@ -53,7 +53,7 @@ describe("rationing: favours", () => {
       x.pairs["2|6"]!.bond = 6.5;
       x.pairs["3|6"]!.bond = 5; // below 6 with warmth 0
     });
-    const r = runStep("rationing", s);
+    const r = runStep("rationing", s, content);
     const got = r.state.today.rations;
     expect([got[0], got[1], got[2], got[3]]).toEqual([3, 2, 2, 3]);
     expect([got[5], got[6]]).toEqual([2, 2]);
@@ -87,7 +87,7 @@ describe("pressures", () => {
       x.today.whereabouts[6] = { kind: "spot", spot: "beach" };
       x.today.whereabouts[7] = { kind: "spot", spot: "woods" };
     });
-    const p = runStep("pressures", s).state.pairs;
+    const p = runStep("pressures", s, content).state.pairs;
     expect(p["0|1"]!.bond).toBe(10);
     expect(p["0|3"]!.bond).toBeCloseTo(1.95);
     expect(p["5|6"]!.bond).toBeCloseTo(0.3);
@@ -99,7 +99,7 @@ describe("pressures", () => {
       x.pairs["0|4"]!.grievance = 3;
       x.pairs["0|4"]!.scar = 3;
     });
-    expect(runStep("pressures", s).state.pairs["0|4"]!.grievance).toBe(3);
+    expect(runStep("pressures", s, content).state.pairs["0|4"]!.grievance).toBe(3);
   });
 });
 
@@ -110,7 +110,7 @@ describe("clashes", () => {
       x.pairs["0|1"]!.grievance = 8.5;
       x.pairs["2|0"]!.grievance = 9;
     });
-    const r = runStep("clashes", s);
+    const r = runStep("clashes", s, content);
     expect(r.events.map((e) => [e.type, ...e.actors])).toEqual([
       ["fight", 0, 1],
       ["fight", 0, 2],

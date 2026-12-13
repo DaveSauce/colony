@@ -6,7 +6,7 @@ import type { GameEvent, StepResult } from "../types";
 import { colony, event } from "../write";
 
 const RULE = "storm";
-declareRules("storm", [RULE]);
+declareRules("storm", [RULE, "rain"]);
 
 export function stormStep(snap: Snapshot): StepResult {
   let left = snap.state.stormDaysLeft;
@@ -20,6 +20,7 @@ export function stormStep(snap: Snapshot): StepResult {
   return {
     writes: [colony("stormDaysLeft", left, RULE, "colony", "same")],
     events,
-    today: { stormy },
+    // rain: every storm brings rain, and other days may too.
+    today: { stormy, rainy: stormy || snap.rand("weather", "rain") < snap.num("rain", "chance") },
   };
 }

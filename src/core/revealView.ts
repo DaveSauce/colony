@@ -30,6 +30,7 @@ export const TIMELINE_TYPES: readonly EventType[] = [
   "timeout",
   "disabled",
   "recovered",
+  "built",
   "fight",
   "refuse",
   "argue",
@@ -59,7 +60,7 @@ export function renderCause(cause: Record<string, number>): string {
 }
 
 function fillReveal(template: string, vars: Record<string, string | undefined>): string {
-  return template.replace(/\{(name|target|job|cause|trait|day)\}/g, (_, k: string) => vars[k] ?? "").replace(/ \(\)/g, "");
+  return template.replace(/\{(name|target|job|cause|trait|day|what)\}/g, (_, k: string) => vars[k] ?? "").replace(/ \(\)/g, "");
 }
 
 export function revealView(state: State, allEvents: readonly GameEvent[], content: Content): RevealView {
@@ -89,6 +90,7 @@ export function revealView(state: State, allEvents: readonly GameEvent[], conten
       target: nameOf(e.actors.length > 2 ? e.actors[2] : e.actors[1]),
       job: e.job === undefined ? undefined : content.jobs.find((j) => j.id === e.job)?.name,
       cause: renderCause(e.cause),
+      what: e.what === undefined ? undefined : content.text[`structure.${e.what}`]?.[0],
     });
     return [{ day: e.day, type: e.type, line }];
   });

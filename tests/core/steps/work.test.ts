@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Snapshot } from "../../../src/core/snapshot";
 import { emptyToday } from "../../../src/core/step";
-import { content, everyoneAtWork, makeState, runStep } from "../../helpers/state";
+import { spike1 as content, everyoneAtWork, makeState, runStep } from "../../helpers/state";
 
 describe("work", () => {
   it("adds wood at 2 a head, halved for weak colonists", () => {
@@ -10,7 +10,7 @@ describe("work", () => {
       everyoneAtWork(x);
       x.colonists[0]!.level = "half";
     });
-    const r = runStep("work", s);
+    const r = runStep("work", s, content);
     expect(r.state.wood).toBe(7 * 2 + 1);
     expect(r.state.today.output[0]).toBe(1);
   });
@@ -33,13 +33,14 @@ describe("work", () => {
       x.crews = { fish1: [0, 1, 2, 3], fish2: [4, 5, 6, 7], wood1: [], wood2: [] };
       everyoneAtWork(x);
     });
-    const r = runStep("work", s);
+    const r = runStep("work", s, content);
     for (let i = 0; i < 8; i++) {
       expect(r.state.today.output[i]).toBeGreaterThanOrEqual(3);
       expect(r.state.today.output[i]).toBeLessThanOrEqual(7);
     }
-    expect(r.state.food).toBe(s.food + r.state.today.catch);
-    const storm = runStep("work", { ...s, today: { ...s.today, stormy: true } });
+    // Fresh fish waits in today's catch for rationing; it no longer goes straight to the stores.
+    expect(r.state.food).toBe(s.food);
+    const storm = runStep("work", { ...s, today: { ...s.today, stormy: true } }, content);
     expect(storm.state.today.catch).toBe(0);
     expect(storm.state.food).toBe(s.food);
   });

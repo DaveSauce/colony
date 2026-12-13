@@ -11,6 +11,7 @@ const ordersSchema = z
     crews: z.object(Object.fromEntries(SITE_IDS.map((s) => [s, ids])) as Record<(typeof SITE_IDS)[number], typeof ids>).strict().optional(),
     restDays: z.record(z.string(), z.array(z.number().int().min(0).max(6))).optional(),
     starvation: z.enum(["workers-first", "hungriest-first"]).optional(),
+    build: z.enum(["rack", "shelter"]).optional(),
   })
   .strict();
 

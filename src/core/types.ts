@@ -7,6 +7,8 @@ export type SpotId = "beach" | "woods" | "tent";
 export type JobId = "fish" | "wood";
 /** 0 to 6, `day % 7`. */
 export type Weekday = number;
+export type StructureId = "rack" | "shelter";
+export const STRUCTURE_IDS: readonly StructureId[] = ["rack", "shelter"];
 export type CastFlavour = "random" | "quick-tempered" | "gentle";
 export type Starvation = "workers-first" | "hungriest-first";
 export type Ended = null | "barn" | "perished" | "timeout";
@@ -92,8 +94,20 @@ export type Whereabouts =
   | { kind: "alone"; job: JobId }
   | { kind: "disabled" };
 
+export interface Meals {
+  caught: number;
+  eatenFresh: number;
+  eatenStores: number;
+  dried: number;
+  spoiled: number;
+}
+
 export interface Today {
   stormy: boolean;
+  /** Rain falls on every storm day, and on some other days too. */
+  rainy: boolean;
+  /** Fish caught, food eaten (fresh first), fish dried into stores, and fish that spoiled. */
+  meals: Meals;
   whereabouts: Record<Id, Whereabouts>;
   output: Record<Id, number>;
   catch: number;
@@ -108,9 +122,11 @@ export interface State {
   scenario: string;
   cast: CastFlavour;
   day: number;
+  /** Stable food: the starting stores plus dried fish. Fresh fish is only in `today.catch`, and spoils overnight. */
   food: number;
   wood: number;
   stormDaysLeft: number;
+  structures: StructureId[];
   starvation: Starvation;
   crews: Record<SiteId, Id[]>;
   colonists: Colonist[];
@@ -124,6 +140,8 @@ export interface Orders {
   crews?: Record<SiteId, Id[]>;
   restDays?: Record<Id, Weekday[]>;
   starvation?: Starvation;
+  /** Spend wood on a camp structure. */
+  build?: StructureId;
 }
 
 export type Path =
@@ -131,7 +149,8 @@ export type Path =
   | { colonist: Id; key: keyof Colonist }
   | { pair: PairKey; key: keyof Pair }
   | { crews: SiteId }
-  | { affairs: true };
+  | { affairs: true }
+  | { structures: true };
 
 export type Combine = "sum" | "same" | "max" | "insert" | "remove";
 
@@ -164,6 +183,7 @@ export const EVENT_TYPES = [
   "complaint",
   "disabled",
   "recovered",
+  "built",
   "barn",
   "perished",
   "timeout",
@@ -182,6 +202,7 @@ export const SIGNIFICANT: readonly EventType[] = [
   "breakup",
   "harass",
   "couple",
+  "built",
   "storm",
   "recovered",
 ];
@@ -191,6 +212,8 @@ export interface GameEvent {
   type: EventType;
   actors: Id[];
   job?: JobId;
+  /** The structure, for `built` events. */
+  what?: StructureId;
   rule: string;
   cause: Record<string, number>;
   significant: boolean;

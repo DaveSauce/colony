@@ -86,6 +86,7 @@ export function createRun(scenarioId: string, content: Content, seed: number, ca
     colonists,
     pairs,
     affairs: [],
+    structures: [],
     today: emptyToday(),
     ended: null,
   };

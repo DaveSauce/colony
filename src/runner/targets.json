@@ -1,247 +1,96 @@
 [
   {
-    "id": "s0-static-perish",
-    "stage": 0,
-    "kind": "port",
-    "runs": {
-      "a": {
-        "scenario": "standard",
-        "cast": "random",
-        "player": "static",
-        "seeds": [
-          0,
-          1999
-        ]
-      }
-    },
-    "metric": "perishRate",
-    "python": 4.9,
-    "pass": {
-      "range": [
-        3,
-        7
-      ]
-    }
-  },
-  {
-    "id": "s0-rush-perish",
-    "stage": 0,
-    "kind": "port",
-    "runs": {
-      "a": {
-        "scenario": "standard",
-        "cast": "random",
-        "player": "rush",
-        "seeds": [
-          0,
-          1999
-        ]
-      }
-    },
-    "metric": "perishRate",
-    "python": 37.9,
-    "pass": {
-      "range": [
-        33,
-        43
-      ]
-    },
-    "note": "Explained warning (2026-12-08): the rationing-order deviation raises this. Python serves greedy colonists and the 1-food pass in ID order, and its rush fisher is the lowest-ID colonist not resting, so Python happens to keep the fisher fed. With Python's ID order, this port measures 39.9%."
-  },
-  {
-    "id": "s1-static-perish",
-    "stage": 1,
-    "kind": "port",
-    "runs": {
-      "a": {
-        "scenario": "standard",
-        "cast": "random",
-        "player": "static",
-        "seeds": [
-          0,
-          1999
-        ]
-      }
-    },
-    "metric": "perishRate",
-    "python": 8.8,
-    "pass": {
-      "range": [
-        6,
-        12
-      ]
-    }
-  },
-  {
-    "id": "s1-static-surly-days",
-    "stage": 1,
-    "kind": "port",
-    "runs": {
-      "a": {
-        "scenario": "standard",
-        "cast": "random",
-        "player": "static",
-        "seeds": [
-          0,
-          1999
-        ]
-      }
-    },
-    "metric": "surlyDaysMean",
-    "python": 19.8,
-    "pass": {
-      "range": [
-        16,
-        24
-      ]
-    },
-    "note": "Explained warning (2026-12-12): the rest-relief deviation lowers this. Relief of 4 \u00d7 (1 \u2212 Diligence) averages Python's flat 2, but it lands where strain is high (low-Diligence colonists gain the most strain from disliked jobs), while a flat 2 is partly wasted on hard workers already near 0. With flat relief, this port measures 22.1 (perish 9.1%)."
-  },
-  {
-    "id": "s2-static-perish",
-    "stage": 2,
-    "kind": "port",
-    "runs": {
-      "a": {
-        "scenario": "standard",
-        "cast": "random",
-        "player": "static",
-        "seeds": [
-          0,
-          1999
-        ]
-      }
-    },
-    "metric": "perishRate",
-    "python": 18.1,
-    "pass": {
-      "range": [
-        14,
-        22
-      ]
-    },
-    "note": "Explained warning (2026-12-12): the Diligence-scaled rest relief makes colonists calmer (fewer Surly days, so less heat). With Python's flat relief this port measures 17.2%, and every other stage 2 count matches Python within a few percent."
-  },
-  {
-    "id": "s2-detective-perish",
-    "stage": 2,
-    "kind": "port",
-    "runs": {
-      "a": {
-        "scenario": "standard",
-        "cast": "random",
-        "player": "detective",
-        "seeds": [
-          0,
-          1999
-        ]
-      }
-    },
-    "metric": "perishRate",
-    "python": 9.3,
-    "pass": {
-      "range": [
-        6,
-        12
-      ]
-    }
-  },
-  {
-    "id": "s2-static-fight-runs",
-    "stage": 2,
-    "kind": "port",
-    "runs": {
-      "a": {
-        "scenario": "standard",
-        "cast": "random",
-        "player": "static",
-        "seeds": [
-          0,
-          1999
-        ]
-      }
-    },
-    "metric": "fightRunRate",
-    "python": 37.2,
-    "pass": {
-      "range": [
-        32,
-        42
-      ]
-    },
-    "note": "Explained warning (2026-12-12): same cause as s2-static-perish. Surly adds 1.5 heat, and the rest relief cuts Surly days. With Python's flat relief this port measures 38.6%."
-  },
-  {
-    "id": "s2-debuff-ratio",
-    "stage": 2,
-    "kind": "port",
-    "runs": {
-      "detective": {
-        "scenario": "standard",
-        "cast": "random",
-        "player": "detective",
-        "seeds": [
-          0,
-          1999
-        ]
-      },
-      "static": {
-        "scenario": "standard",
-        "cast": "random",
-        "player": "static",
-        "seeds": [
-          0,
-          1999
-        ]
-      }
-    },
-    "metric": "debuffSiteDaysMean",
-    "compare": {
-      "a": "detective",
-      "b": "static",
-      "op": "ratio"
-    },
-    "python": "8.2 vs 25.1 (ratio 0.33)",
-    "pass": {
-      "max": 0.5
-    }
-  },
-  {
-    "id": "s3-detective-perish",
-    "stage": 3,
-    "kind": "port",
-    "runs": {
-      "a": {
-        "scenario": "standard",
-        "cast": "random",
-        "player": "detective",
-        "seeds": [
-          0,
-          1999
-        ]
-      }
-    },
-    "metric": "perishRate",
-    "python": 9.3,
-    "pass": {
-      "range": [
-        5,
-        10
-      ]
-    }
-  },
-  {
-    "id": "s3-reorganizing-gap",
+    "id": "camp-idle-fails",
     "stage": 3,
     "kind": "design",
     "runs": {
-      "static": {
+      "a": {
         "scenario": "standard",
         "cast": "random",
-        "player": "static",
+        "player": "idle",
         "seeds": [
           0,
-          1999
+          399
+        ]
+      }
+    },
+    "metric": "barnRate",
+    "note": "Doing nothing should usually fail: the game needs the player.",
+    "pass": {
+      "max": 30
+    }
+  },
+  {
+    "id": "camp-skill",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "detective": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ]
+      },
+      "idle": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "idle",
+        "seeds": [
+          0,
+          399
+        ]
+      }
+    },
+    "metric": "barnRate",
+    "compare": {
+      "a": "detective",
+      "b": "idle",
+      "op": "diff"
+    },
+    "note": "A fair player who reads the colony beats one who does nothing by a wide margin.",
+    "pass": {
+      "min": 30
+    }
+  },
+  {
+    "id": "camp-fair-player",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "a": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ]
+      }
+    },
+    "metric": "barnRate",
+    "note": "A fair, attentive player wins most runs but not all.",
+    "pass": {
+      "range": [
+        50,
+        80
+      ]
+    }
+  },
+  {
+    "id": "camp-insight",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "oracle": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "oracle",
+        "seeds": [
+          0,
+          399
         ]
       },
       "detective": {
@@ -250,17 +99,91 @@
         "player": "detective",
         "seeds": [
           0,
-          1999
+          399
         ]
       }
     },
-    "metric": "perishRate",
+    "metric": "barnRate",
     "compare": {
-      "a": "static",
+      "a": "oracle",
       "b": "detective",
-      "op": "pairedDiff"
+      "op": "diff"
     },
-    "python": "+9.4 pp (static 18.8%), standard error 0.7",
+    "note": "Knowing the people better still pays: there is skill above the detective's.",
+    "pass": {
+      "min": 8
+    }
+  },
+  {
+    "id": "camp-rack-pays",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "built": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ]
+      },
+      "none": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ],
+        "builds": []
+      }
+    },
+    "metric": "barnRate",
+    "compare": {
+      "a": "built",
+      "b": "none",
+      "op": "diff"
+    },
+    "note": "The camp structures are worth their wood.",
+    "pass": {
+      "min": 15
+    }
+  },
+  {
+    "id": "camp-shelter-pays",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "both": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ]
+      },
+      "rack": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ],
+        "builds": [
+          "rack"
+        ]
+      }
+    },
+    "metric": "barnRate",
+    "compare": {
+      "a": "both",
+      "b": "rack",
+      "op": "diff"
+    },
+    "note": "The shelter is worth its wood, on top of the rack.",
     "pass": {
       "min": 5
     }
@@ -286,36 +209,6 @@
       "largestMax": 50,
       "bucketsOver10Min": 3,
       "contentMax": 25
-    }
-  },
-  {
-    "id": "s3-buckets",
-    "stage": 3,
-    "kind": "port",
-    "runs": {
-      "a": {
-        "scenario": "triangle",
-        "cast": "random",
-        "player": "static",
-        "seeds": [
-          0,
-          1999
-        ]
-      }
-    },
-    "metric": "bucketShare",
-    "python": "content 8, friction 35, jealousy 29, affair 6, harassment 1, rejected 3, other 17",
-    "pass": {
-      "ref": {
-        "content": 8,
-        "everyday friction": 35,
-        "jealousy, acting out": 29,
-        "affair": 6,
-        "harassment": 1,
-        "rejected flirt, then fight/breakup": 3,
-        "other": 17
-      },
-      "tol": 5
     }
   },
   {

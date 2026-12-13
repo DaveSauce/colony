@@ -1,6 +1,6 @@
 // Rest days, the starvation rule, colony status and "Next day". See docs/designs/barn_spike.md, file 56.
 import type { PlayerView } from "../core/playerView";
-import type { Id, Starvation, Weekday } from "../core/types";
+import type { Id, Starvation, StructureId, Weekday } from "../core/types";
 import { ColonistName } from "./ColonistName";
 import { ui, WEEKDAYS } from "./text";
 
@@ -8,6 +8,9 @@ interface Props {
   view: PlayerView;
   restDays: Record<Id, Weekday[]>;
   starvation: Starvation;
+  /** The structure queued for tomorrow, if any. */
+  build: StructureId | null;
+  onBuild: (s: StructureId | null) => void;
   onRest: (who: Id, day: Weekday) => void;
   onStarvation: (s: Starvation) => void;
   onNext: () => void;
@@ -18,6 +21,8 @@ export function OrdersPanel({
   view,
   restDays,
   starvation,
+  build,
+  onBuild,
   onRest,
   onStarvation,
   onNext,
@@ -27,9 +32,39 @@ export function OrdersPanel({
   return (
     <section className="panel orders">
       <p>
-        {ui("food")} {view.food} · {ui("wood")} {view.wood} / {view.woodGoal} ·{" "}
-        {view.storm ? ui("storm") : ui("calm")}
+        {ui("stores")} {view.food} · {ui("wood")} {view.wood} / {view.woodGoal} ·{" "}
+        {view.storm ? ui("storm") : ui("calm")} · {view.rain ? ui("rain") : ui("dry")}
       </p>
+      <Meals view={view} />
+      <fieldset className="camp">
+        <legend>{ui("camp")}</legend>
+        {view.structures.map((s) => (
+          <div key={s.id} className="structure">
+            <span title={ui(`structureHint.${s.id}`)}>
+              {ui(`structure.${s.id}`)} <span className="dim">({s.cost} {ui("wood").toLowerCase()})</span>
+            </span>{" "}
+            {s.built ? (
+              <span className="built">✓ {ui("built")}</span>
+            ) : build === s.id ? (
+              <>
+                <strong>{ui("buildTomorrow")}</strong>{" "}
+                <button type="button" onClick={() => onBuild(null)}>
+                  {ui("cancel")}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                disabled={view.wood < s.cost || build !== null || view.ended !== null}
+                onClick={() => onBuild(s.id)}
+              >
+                {ui("build")}
+              </button>
+            )}
+            <p className="dim hint">{ui(`structureHint.${s.id}`)}</p>
+          </div>
+        ))}
+      </fieldset>
       <fieldset>
         <legend>{ui("starvation")}</legend>
         {(["workers-first", "hungriest-first"] as const).map((s) => (
@@ -91,5 +126,28 @@ export function OrdersPanel({
         {ui("nextDay")}
       </button>
     </section>
+  );
+}
+
+/** Yesterday's food: what was eaten against what the colony needs, and where the fish went. */
+function Meals({ view }: { view: PlayerView }) {
+  const m = view.meals;
+  const ate = m.eatenFresh + m.eatenStores;
+  if (view.day === 0) return null;
+  const short = ate < view.foodNeed;
+  return (
+    <div className="meals">
+      <p className={short ? "short" : ""}>
+        <strong>
+          {ui("yesterday")}: {ui("ate")} {ate} / {view.foodNeed}
+        </strong>{" "}
+        <span className="dim">
+          ({m.eatenFresh} {ui("fromCatch")}, {m.eatenStores} {ui("fromStores")})
+        </span>
+      </p>
+      <p className="dim">
+        {ui("fresh")}: {ui("caught")} {m.caught} · {ui("dried")} {m.dried} · {ui("spoiled")} {m.spoiled}
+      </p>
+    </div>
   );
 }

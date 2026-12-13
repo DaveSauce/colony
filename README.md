@@ -17,7 +17,7 @@ npm run dev              # web UI, with the developer "why" view
 ```
 
 `npm run check` runs the gate table in `src/runner/targets.json`. Design gates must pass. Port checks compare
-against the Python model (`docs/designs/spike_stage3.py`) and only warn; each warning must be explained.
+against the Python model (`docs/designs/spike_stage3.py`) and only warn; each warning must be explained. Since the camp-and-stakes changes (see the design doc), the port checks are retired and the gates describe the game's goals instead.
 
 ## Layout
 
@@ -41,6 +41,7 @@ Lint enforces all three. `npm test` runs lint first.
 *   **Stage 2** (grudges, friendships, cold shoulders, site debuffs, arguments, fights, scars, favours): built.
 *   **Stage 3** (flirting, rejection, harassment, couples, affairs and their discovery, breakups, jealousy, the story
     labeler for the triangle scenario): built.
+*   **Camp and stakes** (fresh fish and stores, rain, the drying rack and shelter, relationship and job stakes, new gates): built. `npx tsx experiments/camp.ts` compares players and structures.
 *   **Stage 4** (the web UI: new run, site board, orders, digest, profiles, end-of-run reveal, autosaves, export and
     import, and the developer "why" view; `npm run sim -- replay <save.json>` replays an exported run): built.
 

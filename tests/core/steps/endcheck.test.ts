@@ -11,9 +11,9 @@ describe("end check", () => {
     expect(r.state.ended).toBe("perished");
     expect(r.events.map((e) => e.type)).toEqual(["perished"]);
   });
-  it("ends with a barn at 100 wood", () => {
-    expect(runStep("endcheck", makeState((x) => (x.wood = 100))).state.ended).toBe("barn");
-    expect(runStep("endcheck", makeState((x) => (x.wood = 99))).state.ended).toBe(null);
+  it("ends with a barn at 200 wood", () => {
+    expect(runStep("endcheck", makeState((x) => (x.wood = 200))).state.ended).toBe("barn");
+    expect(runStep("endcheck", makeState((x) => (x.wood = 199))).state.ended).toBe(null);
   });
   it("times out on the last day", () => {
     expect(runStep("endcheck", makeState((x) => (x.day = 149))).state.ended).toBe("timeout");

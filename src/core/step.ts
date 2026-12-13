@@ -40,6 +40,8 @@ export const LATEST_STAGE = 3;
 export function emptyToday(): Today {
   return {
     stormy: false,
+    rainy: false,
+    meals: { caught: 0, eatenFresh: 0, eatenStores: 0, dried: 0, spoiled: 0 },
     whereabouts: {},
     output: {},
     catch: 0,

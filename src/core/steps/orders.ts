@@ -2,15 +2,21 @@
 import { declareRules } from "../registry";
 import type { Snapshot } from "../snapshot";
 import type { Id, SiteId, StepResult, Write } from "../types";
-import { SITE_IDS } from "../types";
-import { colonist, colony, crew } from "../write";
+import { SITE_IDS, STRUCTURE_IDS } from "../types";
+import { colonist, colony, crew, event } from "../write";
 
 const RULE = "apply-orders";
-declareRules("orders", [RULE]);
+declareRules("orders", [RULE, "build"]);
 
 /** Throws if the orders are malformed. */
 export function validateOrders(snap: Snapshot): void {
-  const { crews, restDays } = snap.orders;
+  const { crews, restDays, build } = snap.orders;
+  if (build !== undefined) {
+    if (!STRUCTURE_IDS.includes(build)) throw new Error(`orders: unknown structure ${build}`);
+    if (snap.built(build)) throw new Error(`orders: the ${build} is already built`);
+    const cost = snap.num("build", build);
+    if (snap.state.wood < cost) throw new Error(`orders: the ${build} needs ${cost} wood, and there is ${snap.state.wood}`);
+  }
   const n = snap.state.colonists.length;
   if (crews) {
     const seen = new Set<Id>();
@@ -41,8 +47,15 @@ export function validateOrders(snap: Snapshot): void {
 
 export function ordersStep(snap: Snapshot): StepResult {
   validateOrders(snap);
-  const { crews, restDays, starvation } = snap.orders;
+  const { crews, restDays, starvation, build } = snap.orders;
   const writes: Write[] = [];
+  const events = [];
+  // build: spend wood on a camp structure. It stands from today.
+  if (build !== undefined) {
+    const cost = snap.num("build", build);
+    writes.push(colony("wood", -cost, "build", build, "sum"), { path: { structures: true }, value: build, rule: "build", subject: build, combine: "insert" });
+    events.push({ ...event(snap.day, "built", [], "build", { wood: cost }), what: build });
+  }
   if (crews) for (const site of SITE_IDS) writes.push(crew(site, [...(crews[site] ?? [])], RULE));
   if (restDays) {
     for (const [id, days] of Object.entries(restDays)) {
@@ -50,5 +63,5 @@ export function ordersStep(snap: Snapshot): StepResult {
     }
   }
   if (starvation) writes.push(colony("starvation", starvation, RULE, "colony", "same"));
-  return { writes, events: [] };
+  return { writes, events };
 }

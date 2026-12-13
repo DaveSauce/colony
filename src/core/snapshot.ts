@@ -1,7 +1,7 @@
 // A read-only view of a step's input. See docs/designs/barn_spike.md, file 14.
 import { num, type Content } from "./content";
 import { rand, type Stream } from "./rng";
-import type { GameEvent, Id, JobId, Orders, Pair, SiteId, State, TraitId } from "./types";
+import type { GameEvent, Id, JobId, Orders, Pair, SiteId, State, TraitId, StructureId } from "./types";
 import { pairKey } from "./types";
 
 const NO_PAIR: Pair = { grievance: 0, bond: 0, scar: 0, rejections: 0, flirted: false };
@@ -103,6 +103,11 @@ export class Snapshot {
     const wa = this.state.today.whereabouts[a];
     const wb = this.state.today.whereabouts[b];
     return wa?.kind === "site" && wb?.kind === "site" && wa.site === wb.site;
+  }
+
+  /** The camp structure is built. */
+  built(id: StructureId): boolean {
+    return this.state.structures.includes(id);
   }
 
   resting(i: Id): boolean {

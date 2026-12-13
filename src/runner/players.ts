@@ -2,7 +2,7 @@
 // Each reads only the PlayerView, and keeps its own notes in `memory` between days.
 import type { PlayerView } from "../core/playerView";
 import { rand } from "../core/rng";
-import type { Id, JobId, Orders, SiteId, Starvation, State } from "../core/types";
+import type { Id, JobId, Orders, SiteId, Starvation, State, StructureId } from "../core/types";
 import { SITE_IDS } from "../core/types";
 
 export interface PlayerMemory {
@@ -23,6 +23,8 @@ export interface PlayerOptions {
   starvation?: Starvation;
   /** Static player only: on the evening view.day equals this, swap Rachel with the first member of fish2. */
   moveRachel?: number;
+  /** Camp structures to build, in order, each as soon as there is wood for it. Default: none for idle, else rack then shelter. */
+  builds?: StructureId[];
 }
 export const PLAYER_NAMES: readonly PlayerName[] = ["static", "rush", "detective", "idle", "oracle"];
 
@@ -200,7 +202,22 @@ export function detectivePlayer(starvation?: Starvation, jobNames: Record<JobId,
 
 const DEFAULT_JOB_NAMES: Record<JobId, string> = { fish: "fishing", wood: "woodcutting" };
 
+/** Adds a build plan to a player: the next unbuilt structure in the plan, once there is wood for it. */
+export function withBuilds(player: Player, plan: readonly StructureId[]): Player {
+  return (view, memory, seed, hidden) => {
+    const orders = player(view, memory, seed, hidden);
+    const next = plan.map((id) => view.structures.find((s) => s.id === id)).find((s) => s && !s.built);
+    if (next && view.wood >= next.cost) orders.build = next.id;
+    return orders;
+  };
+}
+
 export function makePlayer(name: PlayerName, opts: PlayerOptions = {}, jobNames?: Record<JobId, string>): Player {
+  const plan = opts.builds ?? (name === "idle" ? [] : (["rack", "shelter"] as StructureId[]));
+  return withBuilds(basePlayer(name, opts, jobNames), plan);
+}
+
+function basePlayer(name: PlayerName, opts: PlayerOptions, jobNames?: Record<JobId, string>): Player {
   const { starvation, moveRachel } = opts;
   if (moveRachel !== undefined && name !== "static") throw new Error("--move-rachel works with the static player only");
   switch (name) {
@@ -234,10 +251,17 @@ export function oraclePlayer(starvation?: Starvation): Player {
     const crews = crewsOf(view);
     lowFoodMove(view, memory, crews);
     const pair = (a: Id, b: Id) => hidden.pairs[`${a}|${b}`] ?? { grievance: 0, bond: 0 };
+    // Heat, as the rules compute it with the default tuning: grievance, plus temper, plus a Surly bonus.
+    const heat = (a: Id, b: Id) => {
+      const c = hidden.colonists[a]!;
+      const surly = c.strain >= 4 + 2 * c.traits.grit;
+      return pair(a, b).grievance + 2 * c.traits.temper + (surly ? 1.5 : 0);
+    };
     const together = (a: Id, b: Id) => {
+      const h = Math.max(heat(a, b), heat(b, a));
       const g = Math.max(pair(a, b).grievance, pair(b, a).grievance);
-      const close = hidden.colonists[a]?.partner === b || pair(a, b).bond >= 5 || pair(b, a).bond >= 5;
-      return (close ? 1 : 0) - (g >= 3 ? 2 : 0) - g / 5;
+      const close = hidden.colonists[a]?.partner === b || pair(a, b).bond >= 3 || pair(b, a).bond >= 3;
+      return (close ? 1 : 0) - (h >= 7 ? 4 : h >= 5 ? 2 : 0) - g / 5;
     };
     const jobOf = (s: SiteId) => (s.startsWith("fish") ? "fish" : "wood");
     const fit = (i: Id, s: SiteId) => {

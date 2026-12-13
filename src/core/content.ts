@@ -1,6 +1,6 @@
 // Content loading. One zod schema per JSON file. See docs/designs/barn_spike.md, file 12.
 import { z } from "zod";
-import { EVENT_TYPES, SIGNIFICANT, TRAIT_IDS } from "./types";
+import { EVENT_TYPES, SIGNIFICANT, STRUCTURE_IDS, TRAIT_IDS } from "./types";
 
 const traitSchema = z.object({
   id: z.enum(TRAIT_IDS as [string, ...string[]]),
@@ -50,6 +50,7 @@ export const REQUIRED_TEXT_KEYS: readonly string[] = [
   "mood.heartbroken",
   ...EVENT_TYPES.map((t) => `reveal.${t}`),
   ...TRAIT_IDS.map((t) => `reveal.trait.${t}`),
+  ...STRUCTURE_IDS.map((t) => `structure.${t}`),
 ];
 const textSchema = z.record(z.string(), z.array(z.string().min(1)).min(1)).superRefine((text, ctx) => {
   for (const key of REQUIRED_TEXT_KEYS) {

@@ -6,7 +6,7 @@ import { pairKey } from "../types";
 import { colony, event, pair } from "../write";
 
 const RULE = "ration";
-declareRules("rationing", [RULE, "favour"]);
+declareRules("rationing", [RULE, "favour", "drying", "spoil"]);
 
 const LEVEL_RANK: Record<HungerLevel, number> = { normal: 0, half: 1, disabled: 2 };
 
@@ -27,7 +27,9 @@ export function starvationOrder(snap: Snapshot, ids: readonly Id[]): Id[] {
 export function rationingStep(snap: Snapshot): StepResult {
   const need = snap.num(RULE, "need");
   const greedAbove = snap.num(RULE, "greedAbove");
-  let food = snap.state.food;
+  // Today's fresh catch and the stores form one pool; fresh fish is eaten first.
+  const caught = snap.state.today.catch;
+  let food = snap.state.food + caught;
   const rations: Record<Id, number> = {};
   for (const i of snap.ids()) rations[i] = 0;
 
@@ -57,11 +59,18 @@ export function rationingStep(snap: Snapshot): StepResult {
       food -= need - 1;
     }
   }
-  const writes: Write[] = [colony("food", food - snap.state.food, RULE, "colony", "sum")];
+  const eaten = snap.state.food + caught - food;
+  const eatenFresh = Math.min(caught, eaten);
+  const eatenStores = eaten - eatenFresh;
+  // drying: leftover fish goes on the rack, up to its capacity; spoil: the rest goes bad overnight.
+  const leftover = caught - eatenFresh;
+  const dried = snap.built("rack") ? Math.min(leftover, snap.num("drying", "capacity")) : 0;
+  const meals = { caught, eatenFresh, eatenStores, dried, spoiled: leftover - dried };
+  const writes: Write[] = [colony("food", dried - eatenStores, RULE, "colony", "sum")];
   const events: GameEvent[] = [];
-  // Local chain: the rations feed the favours.
+  // Local chain: the rations feed the favours. Favours move food between colonists, so the total eaten is unchanged.
   if (snap.stage >= 2) favours(snap, rations, writes, events);
-  return { writes, events, today: { rations } };
+  return { writes, events, today: { rations, meals } };
 }
 
 /**

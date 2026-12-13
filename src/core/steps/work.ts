@@ -54,8 +54,8 @@ export function workStep(snap: Snapshot): StepResult {
       const base = randInt(snap.num(RULE, "fishMin"), snap.num(RULE, "fishMax"), ...key, -1, 0);
       potential = base * mult;
       out = stormy ? 0 : sr(potential * coldMult, ...key, -1, 1);
+      // Fresh fish goes to today's catch; rationing eats it, dries it or lets it spoil.
       catchTotal += out;
-      writes.push(colony("food", out, RULE, String(i), "sum"));
     } else {
       potential = snap.num(RULE, "wood") * mult;
       out = sr(potential * coldMult, ...key, -1, 1);

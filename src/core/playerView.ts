@@ -3,8 +3,8 @@ import type { Content } from "./content";
 import { num } from "./content";
 import { digest, fill } from "./digest";
 import { pick } from "./rng";
-import type { Ended, GameEvent, Id, JobId, SiteId, SpotId, Starvation, State, Weekday } from "./types";
-import { SITE_IDS } from "./types";
+import type { Ended, GameEvent, Id, JobId, Meals, SiteId, SpotId, Starvation, State, StructureId, Weekday } from "./types";
+import { SITE_IDS, STRUCTURE_IDS } from "./types";
 
 export type Condition = "fine" | "hungry" | "weak" | "disabled";
 /** Yesterday's meal: "short" is less than a full ration, "none" is no food at all. */
@@ -17,6 +17,14 @@ export interface PlayerView {
   /** Wood needed to finish the barn and win. */
   woodGoal: number;
   storm: boolean;
+  /** It rained (every storm brings rain). */
+  rain: boolean;
+  /** Yesterday's fish and food: caught, eaten (fresh, then from stores), dried and spoiled. */
+  meals: Meals;
+  /** Food the whole colony needs in a day for full rations. */
+  foodNeed: number;
+  /** Camp structures: what each costs in wood and whether it stands. */
+  structures: { id: StructureId; cost: number; built: boolean }[];
   starvation: Starvation;
   sites: { id: SiteId; name: string; job: JobId; crew: { id: Id; name: string }[]; present: { id: Id; name: string }[]; debuffPct: number; /** What the crew there brought in yesterday; null if no one worked there. */ collected: number | null }[];
   aroundCamp: { id: Id; name: string; spot: SpotId }[];
@@ -37,6 +45,10 @@ export function playerView(state: State, dayEvents: readonly GameEvent[], conten
     wood: state.wood,
     woodGoal: num(content, "end-check", "barnWood"),
     storm: t.stormy,
+    rain: t.rainy,
+    meals: { ...t.meals },
+    foodNeed: need * state.colonists.length,
+    structures: STRUCTURE_IDS.map((id) => ({ id, cost: num(content, "build", id), built: state.structures.includes(id) })),
     starvation: state.starvation,
     sites: SITE_IDS.map((id) => {
       const site = content.sites.find((s) => s.id === id);

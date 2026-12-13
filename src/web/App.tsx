@@ -7,7 +7,7 @@ import type { RunRecord } from "../core/replay";
 import { revealView } from "../core/revealView";
 import { checkReplay, makeSave, type SaveFile } from "../core/save";
 import { step } from "../core/step";
-import type { GameEvent, Id, Orders, SiteId, Starvation, State, Weekday } from "../core/types";
+import type { GameEvent, Id, Orders, SiteId, Starvation, State, StructureId, Weekday } from "../core/types";
 import { SITE_IDS } from "../core/types";
 import { ColonistProfile } from "./ColonistProfile";
 import { Digest } from "./Digest";
@@ -32,6 +32,8 @@ interface Pending {
   crews: Record<SiteId, Id[]>;
   restDays: Record<Id, Weekday[]>;
   starvation: Starvation;
+  /** A structure to build tomorrow morning, if any. */
+  build: StructureId | null;
 }
 
 type Problem = { file: SaveFile; kind: "differs" | "endedEarly" | "error"; message?: string; game?: Game };
@@ -41,6 +43,7 @@ function pendingFrom(state: State): Pending {
     crews: structuredClone(state.crews) as Record<SiteId, Id[]>,
     restDays: Object.fromEntries(state.colonists.map((c) => [c.id, [...c.restDays]])),
     starvation: state.starvation,
+    build: null,
   };
 }
 
@@ -53,6 +56,7 @@ function ordersFrom(state: State, p: Pending): Orders {
   );
   if (Object.keys(rest).length) orders.restDays = rest;
   if (p.starvation !== state.starvation) orders.starvation = p.starvation;
+  if (p.build !== null) orders.build = p.build;
   return orders;
 }
 
@@ -208,6 +212,8 @@ export function App() {
             view={view}
             restDays={pending.restDays}
             starvation={pending.starvation}
+            build={pending.build}
+            onBuild={(build) => setPending({ ...pending, build })}
             onOpen={setOpen}
             onStarvation={(starvation) => setPending({ ...pending, starvation })}
             onRest={(who, day) => {

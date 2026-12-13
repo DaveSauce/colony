@@ -265,3 +265,22 @@ td {
     padding: 2px 3px;
   }
 }
+
+.meals {
+  margin: 6px 0;
+  padding: 4px 8px;
+  border-left: 3px solid var(--line);
+}
+.meals .short strong {
+  text-decoration: underline;
+}
+.camp .structure {
+  margin: 4px 0 6px;
+}
+.camp .hint {
+  margin: 0;
+  font-size: 12px;
+}
+.camp .built {
+  font-weight: bold;
+}

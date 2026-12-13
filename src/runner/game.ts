@@ -4,7 +4,7 @@ import { createRun } from "../core/init";
 import { playerView, type PlayerView } from "../core/playerView";
 import { score } from "../core/score";
 import { step } from "../core/step";
-import type { CastFlavour, EventType, GameEvent, Orders, Starvation, State } from "../core/types";
+import type { CastFlavour, EventType, GameEvent, Orders, Starvation, State, StructureId } from "../core/types";
 import { label, type Bucket } from "./labeler";
 import { makePlayer, type PlayerMemory, type PlayerName } from "./players";
 
@@ -16,6 +16,7 @@ export interface GameConfig {
   /** Engine stage switch, for port checks. Omitted means everything on. */
   stage?: number;
   moveRachel?: number;
+  builds?: StructureId[];
 }
 
 export interface RunSummary {
@@ -49,7 +50,11 @@ export function playRun(
   const jobNames = Object.fromEntries(content.jobs.map((j) => [j.id, j.name])) as Record<"fish" | "wood", string>;
   const player = makePlayer(
     config.player,
-    { ...(config.starvation ? { starvation: config.starvation } : {}), ...(config.moveRachel !== undefined ? { moveRachel: config.moveRachel } : {}) },
+    {
+      ...(config.starvation ? { starvation: config.starvation } : {}),
+      ...(config.moveRachel !== undefined ? { moveRachel: config.moveRachel } : {}),
+      ...(config.builds ? { builds: config.builds } : {}),
+    },
     jobNames,
   );
   const memory: PlayerMemory = {};

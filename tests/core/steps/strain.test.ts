@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { State } from "../../../src/core/types";
-import { everyoneAtWork, makeState, runStep } from "../../helpers/state";
+import { spike1 as content, everyoneAtWork, makeState, runStep } from "../../helpers/state";
 
 function day(edit: (s: State) => void) {
   const s = makeState((x) => {
@@ -14,7 +14,7 @@ function day(edit: (s: State) => void) {
     }
     edit(x);
   });
-  const r = runStep("strain", s);
+  const r = runStep("strain", s, content);
   return { c: r.state.colonists[0]!, events: r.events };
 }
 

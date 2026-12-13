@@ -12,10 +12,12 @@ const runSchema = z.object({
   player: z.enum(PLAYER_NAMES as [string, ...string[]]),
   starvation: z.enum(["workers-first", "hungriest-first"]).optional(),
   moveRachel: z.number().int().optional(),
+  builds: z.array(z.enum(["rack", "shelter"])).optional(),
   seeds: z.tuple([z.number().int(), z.number().int()]),
 });
 
 export const METRICS = [
+  "barnRate",
   "perishRate",
   "surlyDaysMean",
   "fightRunRate",
@@ -79,6 +81,8 @@ export function metric(id: MetricId, runs: readonly RunSummary[]): number {
     case "bucketShare":
     case "criterionA":
       throw new Error(`${id} is not a single number`);
+    case "barnRate":
+      return (100 * runs.filter((r) => r.ended === "barn").length) / runs.length;
     case "perishRate":
       return (100 * runs.filter((r) => r.ended === "perished").length) / runs.length;
     case "surlyDaysMean":
@@ -122,6 +126,7 @@ export function evaluate(targets: readonly Target[], content: Content, onProgres
         ...(spec.starvation ? { starvation: spec.starvation } : {}),
         stage,
         ...(spec.moveRachel !== undefined ? { moveRachel: spec.moveRachel } : {}),
+        ...(spec.builds ? { builds: spec.builds } : {}),
       };
       runs = sweep(config, seedRange(...spec.seeds), content);
       cache.set(key, runs);

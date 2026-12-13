@@ -29,9 +29,9 @@ describe("saves", () => {
   });
 
   it("returns differs after a tuning change that alters the run", () => {
-    const { run, state, events } = played(3, 40);
+    const { run, state, events } = played(3, 10);
     const file = makeSave(run, state, events);
-    expect(checkReplay(file, withOverrides(content, { "flirt.chance": 0.9 })).kind).toBe("differs");
+    expect(checkReplay(file, withOverrides(content, { "rain.chance": 0.9 })).kind).toBe("differs");
   });
 
   it("returns endedEarly when the run now ends before the saved day", () => {

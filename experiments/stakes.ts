@@ -1,4 +1,4 @@
-// Relationship-stakes experiment: npx tsx experiments/stakes.ts [config]. Compares players under tuning variants.
+// Relationship-stakes experiment (written before these knobs became the defaults; 'baseline' now means today's defaults): npx tsx experiments/stakes.ts [config]. Compares players under tuning variants.
 import { defaultContent } from "../src/content";
 import { withOverrides } from "../src/core/content";
 import { playRun } from "../src/runner/game";

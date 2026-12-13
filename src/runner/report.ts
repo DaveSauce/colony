@@ -55,7 +55,12 @@ export function gateReport(results: readonly GateResult[]): string {
 export function dayReport(view: PlayerView, events: readonly GameEvent[], state: State, why: boolean): string {
   const lines: string[] = [];
   const ended = view.ended ? `   ENDED: ${view.ended}` : "";
-  lines.push(`Day ${view.day - 1}: food ${view.food}, wood ${view.wood}${view.storm ? ", storm" : ""}${ended}`);
+  const m = view.meals;
+  const built = view.structures.filter((s) => s.built).map((s) => s.id);
+  lines.push(
+    `Day ${view.day - 1}: stores ${view.food}, wood ${view.wood}${view.storm ? ", storm" : view.rain ? ", rain" : ""}${built.length ? `, built ${built.join("+")}` : ""}${ended}`,
+  );
+  lines.push(`  caught ${m.caught}, ate ${m.eatenFresh + m.eatenStores} (${m.eatenFresh} fresh, ${m.eatenStores} stores), dried ${m.dried}, spoiled ${m.spoiled}`);
   for (const s of view.sites) {
     const present = new Set(s.present.map((p) => p.id));
     const crew = s.crew.map((c) => (present.has(c.id) ? c.name : `(${c.name})`)).join(", ") || "–";

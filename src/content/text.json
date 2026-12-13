@@ -394,5 +394,78 @@
   ],
   "reveal.refuse": [
     "Day {day}: {name} refused to work beside {target} ({cause})."
+  ],
+  "digest.built": [
+    "The colonists finished {what}.",
+    "Work on {what} is done."
+  ],
+  "reveal.built": [
+    "Day {day}: {what} was built ({cause})."
+  ],
+  "structure.rack": [
+    "the drying rack"
+  ],
+  "structure.shelter": [
+    "the shelter"
+  ],
+  "ui.stores": [
+    "Stores"
+  ],
+  "ui.fresh": [
+    "Fresh fish"
+  ],
+  "ui.rain": [
+    "Rain"
+  ],
+  "ui.dry": [
+    "Dry"
+  ],
+  "ui.yesterday": [
+    "Yesterday"
+  ],
+  "ui.caught": [
+    "caught"
+  ],
+  "ui.ate": [
+    "ate"
+  ],
+  "ui.fromCatch": [
+    "fresh"
+  ],
+  "ui.fromStores": [
+    "from stores"
+  ],
+  "ui.dried": [
+    "dried"
+  ],
+  "ui.spoiled": [
+    "spoiled"
+  ],
+  "ui.build": [
+    "Build"
+  ],
+  "ui.built": [
+    "Built"
+  ],
+  "ui.camp": [
+    "Camp"
+  ],
+  "ui.structure.rack": [
+    "Drying rack"
+  ],
+  "ui.structure.shelter": [
+    "Shelter"
+  ],
+  "ui.structureHint.rack": [
+    "Leftover fish is dried into stores instead of spoiling."
+  ],
+  "ui.structureHint.shelter": [
+    "Keeps everyone dry on rainy nights."
+  ],
+  "ui.buildTomorrow": [
+    "Build tomorrow"
+  ],
+  "ui.cancel": [
+    "Cancel"
   ]
 }

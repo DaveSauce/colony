@@ -14,6 +14,7 @@ function pathKey(p: Path): string {
   if ("colonist" in p) return `colonist:${p.colonist}:${String(p.key)}`;
   if ("pair" in p) return `pair:${p.pair}:${String(p.key)}`;
   if ("crews" in p) return `crews:${p.crews}`;
+  if ("structures" in p) return "structures";
   return "affairs";
 }
 
@@ -69,6 +70,7 @@ class Draft {
     if ("colonist" in p) return s.colonists[p.colonist]?.[p.key];
     if ("pair" in p) return s.pairs[p.pair]?.[p.key];
     if ("crews" in p) return s.crews[p.crews];
+    if ("structures" in p) return s.structures;
     return s.affairs;
   }
   set(p: Path, value: unknown, ranges: Ranges): void {
@@ -88,6 +90,8 @@ class Draft {
       (this.pair(p.pair) as unknown as Record<string, unknown>)[p.key] = v;
     } else if ("crews" in p) {
       this.state.crews = { ...this.state.crews, [p.crews]: value as number[] };
+    } else if ("structures" in p) {
+      this.state.structures = value as State["structures"];
     } else {
       this.state.affairs = value as PairKey[];
     }

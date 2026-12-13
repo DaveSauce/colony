@@ -7,8 +7,8 @@ import { SIGNIFICANT } from "./types";
 export const DIGEST_LINES = 6;
 
 /** Fills {name}, {target} and {job}. Play-time templates get nothing else. */
-export function fill(template: string, vars: { name?: string; target?: string; job?: string }): string {
-  return template.replace(/\{(name|target|job)\}/g, (_, k: "name" | "target" | "job") => vars[k] ?? "");
+export function fill(template: string, vars: { name?: string; target?: string; job?: string; what?: string }): string {
+  return template.replace(/\{(name|target|job|what)\}/g, (_, k: "name" | "target" | "job" | "what") => vars[k] ?? "");
 }
 
 export function digest(dayEvents: readonly GameEvent[], state: Pick<State, "seed" | "colonists">, content: Content): string[] {
@@ -25,6 +25,7 @@ export function digest(dayEvents: readonly GameEvent[], state: Pick<State, "seed
     const name = e.actors[0] === undefined ? undefined : state.colonists[e.actors[0]]?.name;
     const target = e.actors[1] === undefined ? undefined : state.colonists[e.actors[1]]?.name;
     const job = e.job === undefined ? undefined : content.jobs.find((j) => j.id === e.job)?.name;
-    return fill(template, { name, target, job });
+    const what = e.what === undefined ? undefined : content.text[`structure.${e.what}`]?.[0];
+    return fill(template, { name, target, job, what });
   });
 }

@@ -378,6 +378,32 @@ Any constant or rule not listed here is ported unchanged from `spike_stage3.py`.
 *   **Visible whereabouts:** skips show as a leisure spot, and disobedience shows as working alone. Python's player could not see either. This is a deliberate clue: skips aren't hidden, but they're never labelled.
 *   **New, with no Python counterpart:** names, profile quotes, mood lines, the digest, the end-of-run reveal, and saves.
 
+### After the spike: camp and stakes (2026-12-13)
+
+Playtesting the finished spike found it too easy and flat: a player who gave no orders reached the barn on 86% of seeds, drama barely touched output, and hardship came mostly from storms. These changes were measured with the headless runner (`experiments/stakes.ts`, `experiments/camp.ts`) before being made the defaults. From here on, the port checks against `spike_stage3.py` are retired: the game no longer follows the Python model.
+
+*   **Relationships have stakes.** A cold shoulder costs ×0.6 (was ×0.9) and fires at heat 5 (was 4). A fight benches both colonists for 3 days (was 1). A colonist refuses to work beside a crew-mate when their heat toward them reaches 7 (`refuse`, a digest event). Working beside a partner, or a friend with bond ≥ 3, gives +25% output (`teamwork`).
+*   **Jobs matter both ways.** Working the preferred job gives +25% output and eases 0.5 strain a day; a disliked job gives −25% output and 1.5 strain a day (was 1.0).
+*   **Two kinds of food.** Fish is fresh: it is eaten first, and whatever is left spoils overnight. The starting 120 food is stable stores. With the drying rack built, up to 20 leftover fish a day are dried into stores.
+*   **Rain.** Every storm day is rainy, and any other day has a 40% chance of rain. Rain adds 1.5 strain to every colonist unless the shelter is built. It doesn't affect fishing.
+*   **Camp structures.** The player can order one build per day: the drying rack (10 wood) or the shelter (50 wood). The barn now needs 200 wood (was 100), so runs last about 50 days, long enough for relationships to form and sour.
+*   **Measuring players.** `idle` gives no orders. `oracle` reads hidden state to place crews (friends together, high heat apart, preferred jobs): it is the upper bound on crew placement, not a fair player. Static, detective and oracle build the rack, then the shelter, as soon as they can afford them.
+
+The gates in `src/runner/targets.json` now state what makes the game worth playing (400 standard seeds each; values at the time of writing):
+
+| Gate | Wants | Value |
+|---|---|---|
+| Doing nothing mostly fails | idle barn rate ≤ 30% | 5.0% |
+| Reading the colony pays | detective − idle ≥ 30 pp | 62.0 pp |
+| A fair player usually wins | detective barn rate 50–80% | 67.0% |
+| There is skill above the detective | oracle − detective ≥ 8 pp | 11.5 pp |
+| The structures are worth their wood | detective with builds − without ≥ 15 pp | 60.8 pp |
+| The shelter is worth its wood | rack + shelter − rack only ≥ 5 pp | 14.0 pp |
+| Criterion (a), triangle, static player | largest bucket ≤ 50%, ≥ 3 buckets > 10%, content < 25% | 44.0%, 4, 13.5% |
+| Moving Rachel removes her drama | drop ≥ 20 pp | 34.9 pp |
+
+The static player now does badly (about 11%): its low-food move piles every woodcutter onto the fishing sites, which puts enemies together and leads to about 22 refusals a run. That is the intended lesson: careless moves cost.
+
 ### Guard rails
 
 *   An eslint import rule stops `src/core` from importing React, the DOM, Node modules, `src/web` or `src/runner`. `npm test` runs lint first. Running `vitest` on its own skips lint, so CI and the stage gates always use `npm test`.
