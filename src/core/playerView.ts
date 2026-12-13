@@ -1,22 +1,27 @@
 // The player projection: only what the player may see. See docs/designs/barn_spike.md, file 22.
 import type { Content } from "./content";
+import { num } from "./content";
 import { digest, fill } from "./digest";
 import { pick } from "./rng";
 import type { Ended, GameEvent, Id, JobId, SiteId, SpotId, Starvation, State, Weekday } from "./types";
 import { SITE_IDS } from "./types";
 
 export type Condition = "fine" | "hungry" | "weak" | "disabled";
+/** Yesterday's meal: "short" is less than a full ration, "none" is no food at all. */
+export type Meal = "full" | "short" | "none";
 
 export interface PlayerView {
   day: number;
   food: number;
   wood: number;
+  /** Wood needed to finish the barn and win. */
+  woodGoal: number;
   storm: boolean;
   starvation: Starvation;
-  sites: { id: SiteId; name: string; job: JobId; crew: { id: Id; name: string }[]; present: { id: Id; name: string }[]; debuffPct: number }[];
+  sites: { id: SiteId; name: string; job: JobId; crew: { id: Id; name: string }[]; present: { id: Id; name: string }[]; debuffPct: number; /** What the crew there brought in yesterday; null if no one worked there. */ collected: number | null }[];
   aroundCamp: { id: Id; name: string; spot: SpotId }[];
   alone: { id: Id; name: string; job: JobId }[];
-  colonists: { id: Id; name: string; quote: string; restDays: Weekday[]; condition: Condition; moodWord: string; moodLine: string }[];
+  colonists: { id: Id; name: string; quote: string; restDays: Weekday[]; condition: Condition; meal: Meal; /** Surly now. The mood word says so too, except for a "Fond" mood, which has no Surly word. */ surly: boolean; /** Gave a crew-mate the cold shoulder yesterday. */ coldShoulder: boolean; moodWord: string; moodLine: string }[];
   digest: string[];
   ended: Ended;
 }
@@ -25,15 +30,21 @@ export function playerView(state: State, dayEvents: readonly GameEvent[], conten
   const nameOf = (i: Id) => state.colonists[i]?.name ?? `#${i}`;
   const t = state.today;
   const need = typeof content.tuning.ration?.need === "number" ? content.tuning.ration.need : 3;
+  const cold = new Set(dayEvents.filter((e) => e.type === "cold").map((e) => e.actors[0]));
   return {
     day: state.day,
     food: state.food,
     wood: state.wood,
+    woodGoal: num(content, "end-check", "barnWood"),
     storm: t.stormy,
     starvation: state.starvation,
     sites: SITE_IDS.map((id) => {
       const site = content.sites.find((s) => s.id === id);
       const crew = state.crews[id];
+      const worked = state.colonists.flatMap((c) => {
+        const w = t.whereabouts[c.id];
+        return w?.kind === "site" && w.site === id && t.output[c.id] !== undefined ? [c.id] : [];
+      });
       return {
         id,
         name: site?.name ?? id,
@@ -46,6 +57,7 @@ export function playerView(state: State, dayEvents: readonly GameEvent[], conten
           })
           .map((i) => ({ id: i, name: nameOf(i) })),
         debuffPct: t.debuff[id],
+        collected: worked.length ? worked.reduce((sum, i) => sum + (t.output[i] ?? 0), 0) : null,
       };
     }),
     aroundCamp: state.colonists.flatMap((c) => {
@@ -68,6 +80,9 @@ export function playerView(state: State, dayEvents: readonly GameEvent[], conten
         quote: pick(quotes, state.seed, "cast", 0, "quote", c.id),
         restDays: [...c.restDays],
         condition,
+        surly: c.strain >= num(content, "surly", "base") + num(content, "surly", "grit") * c.traits.grit,
+        coldShoulder: cold.has(c.id),
+        meal: ration === undefined || ration >= need ? "full" : ration === 0 ? "none" : "short",
         moodWord: c.mood.word,
         moodLine: fill(moodVariants[c.mood.variant % moodVariants.length] ?? "", {
           name: c.name,

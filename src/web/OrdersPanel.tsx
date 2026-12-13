@@ -1,6 +1,7 @@
 // Rest days, the starvation rule, colony status and "Next day". See docs/designs/barn_spike.md, file 56.
 import type { PlayerView } from "../core/playerView";
 import type { Id, Starvation, Weekday } from "../core/types";
+import { ColonistName } from "./ColonistName";
 import { ui, WEEKDAYS } from "./text";
 
 interface Props {
@@ -26,7 +27,7 @@ export function OrdersPanel({
   return (
     <section className="panel orders">
       <p>
-        {ui("food")} {view.food} · {ui("wood")} {view.wood} ·{" "}
+        {ui("food")} {view.food} · {ui("wood")} {view.wood} / {view.woodGoal} ·{" "}
         {view.storm ? ui("storm") : ui("calm")}
       </p>
       <fieldset>
@@ -60,14 +61,9 @@ export function OrdersPanel({
             {view.colonists.map((c) => (
               <tr key={c.id}>
                 <th>
-                  <button
-                    type="button"
-                    className="link"
-                    onClick={() => onOpen(c.id)}
-                  >
-                    {c.name}
-                  </button>
-                  {c.condition !== "fine" && (
+                  <ColonistName id={c.id} name={c.name} colonist={c} onOpen={onOpen} />
+                  {/* Hunger shows on the name itself; this label is for what hunger has done to them. */}
+                  {c.condition !== "fine" && c.condition !== "hungry" && (
                     <span className="dim cond">{c.condition}</span>
                   )}
                 </th>

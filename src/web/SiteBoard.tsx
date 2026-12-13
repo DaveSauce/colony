@@ -1,6 +1,7 @@
 // The site board: crews, who is around camp, and who is working alone. See docs/designs/barn_spike.md, file 55.
 import type { PlayerView } from "../core/playerView";
 import type { Id, SiteId } from "../core/types";
+import { ColonistName } from "./ColonistName";
 import { content, ui } from "./text";
 
 const placeName = (id: string) => content.places.find((p) => p.id === id)?.name ?? id;
@@ -16,13 +17,19 @@ interface Props {
 
 export function SiteBoard({ view, crews, onMove, onOpen }: Props) {
   const nameOf = (i: Id) => view.colonists.find((c) => c.id === i)?.name ?? `#${i}`;
+  const colonistOf = (i: Id) => view.colonists.find((c) => c.id === i);
   const locked = view.ended !== null;
   return (
     <section className="board">
       {view.sites.map((s) => {
         const present = new Set(s.present.map((p) => p.id));
         return (
-          <div className="column" key={s.id}>
+          <div className="column site" key={s.id}>
+            {s.collected !== null && (
+              <p className={`collected ${s.job}`} title={`${ui("collected")} (${jobName(s.job)})`}>
+                +{s.collected}
+              </p>
+            )}
             <h3>
               {s.name} <span className="dim">({jobName(s.job)})</span>
             </h3>
@@ -34,9 +41,7 @@ export function SiteBoard({ view, crews, onMove, onOpen }: Props) {
             <ul>
               {crews[s.id].map((i) => (
                 <li key={i} className={present.has(i) ? "" : "dim"}>
-                  <button type="button" className="link" onClick={() => onOpen(i)}>
-                    {nameOf(i)}
-                  </button>{" "}
+                  <ColonistName id={i} name={nameOf(i)} colonist={colonistOf(i)} onOpen={onOpen} />{" "}
                   <select
                     aria-label={`${ui("moveTo")} (${nameOf(i)})`}
                     value={s.id}
@@ -61,7 +66,7 @@ export function SiteBoard({ view, crews, onMove, onOpen }: Props) {
         <ul>
           {view.aroundCamp.map((c) => (
             <li key={c.id}>
-              {c.name}: {placeName(c.spot)}
+              <ColonistName id={c.id} name={c.name} colonist={colonistOf(c.id)} onOpen={onOpen} />: {placeName(c.spot)}
             </li>
           ))}
           {view.aroundCamp.length === 0 && <li className="dim">–</li>}
@@ -70,7 +75,7 @@ export function SiteBoard({ view, crews, onMove, onOpen }: Props) {
         <ul>
           {view.alone.map((c) => (
             <li key={c.id}>
-              {c.name}: {jobName(c.job)} alone
+              <ColonistName id={c.id} name={c.name} colonist={colonistOf(c.id)} onOpen={onOpen} />: {jobName(c.job)} alone
             </li>
           ))}
           {view.alone.length === 0 && <li className="dim">–</li>}

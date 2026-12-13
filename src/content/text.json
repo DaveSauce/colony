@@ -366,5 +366,26 @@
   ],
   "ui.moveTo": [
     "Move to"
+  ],
+  "ui.collected": [
+    "Brought in yesterday"
+  ],
+  "ui.hungry": [
+    "Hungry: ate a short ration yesterday"
+  ],
+  "ui.starving": [
+    "Starving: ate nothing yesterday"
+  ],
+  "ui.cold": [
+    "Gave a crew-mate the cold shoulder yesterday"
+  ],
+  "ui.surly": [
+    "Surly"
+  ],
+  "ui.soundOn": [
+    "Sound: on"
+  ],
+  "ui.soundOff": [
+    "Sound: off"
   ]
 }

@@ -4,6 +4,12 @@
   --bg: #fff;
   --dim: #777;
   --line: #ccc;
+  --hungry: #f5d442;
+  --starving: #e5484d;
+  --cold: #d3dcef;
+  --cold-line: #2c3f75;
+  --surly: #e6cbb5;
+  --surly-line: #8a3324;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -12,6 +18,10 @@
     --bg: #111;
     --dim: #888;
     --line: #444;
+    --cold: #1b2540;
+    --cold-line: #3d5aa8;
+    --surly: #4a2614;
+    --surly-line: #a0522d;
   }
 }
 * {
@@ -134,6 +144,60 @@ ol {
   border: 1px solid var(--line);
   padding: 6px 8px;
   min-width: 0;
+}
+.site {
+  position: relative;
+}
+.collected {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  margin: 0;
+  font-size: 28px;
+  font-weight: bold;
+  line-height: 1;
+}
+.site h3 {
+  padding-right: 56px;
+}
+button.link.mark {
+  padding: 0 4px;
+  border-radius: 3px;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+button.link.hungry {
+  background: var(--hungry);
+  color: #111;
+}
+button.link.starving {
+  background: var(--starving);
+  color: #111;
+}
+/* Subtle: close to the page background, so they read as a tint rather than an alarm. */
+button.link.cold {
+  background: var(--cold);
+}
+button.link.surly {
+  background: var(--surly);
+}
+button.link.also-cold {
+  border-bottom-color: var(--cold-line);
+}
+button.link.also-surly {
+  border-bottom-color: var(--surly-line);
+}
+.plate {
+  vertical-align: -1px;
+  margin-right: 3px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 .column select {
   max-width: 100%;

@@ -16,6 +16,7 @@ import { NewRun } from "./NewRun";
 import { OrdersPanel } from "./OrdersPanel";
 import { SaveMenu } from "./SaveMenu";
 import { SiteBoard } from "./SiteBoard";
+import { isMuted, playStorm, setMuted } from "./sound";
 import { autosave, discardSave, downloadSave, runKey } from "./storage";
 import { content, ui } from "./text";
 
@@ -68,6 +69,7 @@ export function App() {
   const [open, setOpen] = useState<Id | null>(null);
   const [why, setWhy] = useState(false);
   const [menuKey, setMenuKey] = useState(0);
+  const [muted, setMutedState] = useState(isMuted);
 
   const begin = (g: Game) => {
     setGame(g);
@@ -106,6 +108,8 @@ export function App() {
     save(g);
     setGame(g);
     setPending(pendingFrom(r.state));
+    // The day just played kept the boats ashore.
+    if (r.state.today.stormy && r.state !== game.state) playStorm();
   };
 
   const view = useMemo(() => {
@@ -168,6 +172,16 @@ export function App() {
         </span>
         <button type="button" onClick={toMenu}>
           {ui("saves")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={muted}
+          onClick={() => {
+            setMuted(!muted);
+            setMutedState(!muted);
+          }}
+        >
+          {muted ? ui("soundOff") : ui("soundOn")}
         </button>
         {WhyView && (
           <button type="button" onClick={() => setWhy((w) => !w)}>
