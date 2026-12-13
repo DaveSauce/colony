@@ -287,10 +287,10 @@
     "Rest days"
   ],
   "ui.aroundCamp": [
-    "Around camp"
+    "Around camp yesterday"
   ],
   "ui.alone": [
-    "On their own"
+    "On their own yesterday"
   ],
   "ui.digest": [
     "This morning"
@@ -467,5 +467,11 @@
   ],
   "ui.cancel": [
     "Cancel"
+  ],
+  "ui.boardCaption": [
+    "Sites, totals and who was around camp show yesterday ({yesterday}). Crews and rest days you set now apply today ({today})."
+  ],
+  "ui.restsToday": [
+    "rests today"
   ]
 }

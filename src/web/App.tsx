@@ -201,6 +201,7 @@ export function App() {
           <SiteBoard
             view={view}
             crews={pending.crews}
+            restDays={pending.restDays}
             onOpen={setOpen}
             onMove={(who, to) => {
               const crews = Object.fromEntries(SITE_IDS.map((s) => [s, pending.crews[s].filter((i) => i !== who)])) as Record<SiteId, Id[]>;

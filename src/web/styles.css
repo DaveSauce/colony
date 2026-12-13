@@ -284,3 +284,15 @@ td {
 .camp .built {
   font-weight: bold;
 }
+
+.board-caption {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.rests {
+  font-size: 11px;
+  border: 1px solid var(--line);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.board-wrap { min-width: 0; }
