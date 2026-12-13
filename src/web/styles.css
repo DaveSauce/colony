@@ -131,7 +131,7 @@ ol {
 }
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
 .board {
@@ -296,3 +296,57 @@ td {
   white-space: nowrap;
 }
 .board-wrap { min-width: 0; }
+
+/* Now (the day just played) on the left, tomorrow's plans on the right. */
+.side {
+  border: 1px solid var(--fg);
+  padding: 10px 12px;
+  margin: 10px 0;
+  min-width: 0;
+}
+.side-title {
+  font-size: 17px;
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.side.plan {
+  border-style: dashed;
+}
+.side h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.status {
+  margin: 8px 0;
+}
+.results,
+.crews,
+.elsewhere {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.results ul,
+.crews ul,
+.elsewhere ul {
+  list-style: none;
+  padding: 0;
+}
+.results .site {
+  position: relative;
+}
+.next {
+  margin-top: 8px;
+}
+td.today {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+@media (max-width: 600px) {
+  .results,
+  .crews,
+  .elsewhere {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

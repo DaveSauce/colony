@@ -85,7 +85,8 @@ export function revealView(state: State, allEvents: readonly GameEvent[], conten
       seen.add(key);
     }
     const line = fillReveal(text(`reveal.${e.type}`), {
-      day: String(e.day),
+      // Day 1 is the first day played, as in the UI.
+      day: String(e.day + 1),
       name: nameOf(e.actors[0]),
       target: nameOf(e.actors.length > 2 ? e.actors[2] : e.actors[1]),
       job: e.job === undefined ? undefined : content.jobs.find((j) => j.id === e.job)?.name,

@@ -287,13 +287,10 @@
     "Rest days"
   ],
   "ui.aroundCamp": [
-    "Around camp yesterday"
+    "Around camp"
   ],
   "ui.alone": [
-    "On their own yesterday"
-  ],
-  "ui.digest": [
-    "This morning"
+    "On their own"
   ],
   "ui.quietDay": [
     "A quiet day."
@@ -368,7 +365,7 @@
     "Move to"
   ],
   "ui.collected": [
-    "Brought in yesterday"
+    "Brought in"
   ],
   "ui.hungry": [
     "Hungry: ate a short ration yesterday"
@@ -420,14 +417,11 @@
   "ui.dry": [
     "Dry"
   ],
-  "ui.yesterday": [
-    "Yesterday"
-  ],
   "ui.caught": [
     "caught"
   ],
   "ui.ate": [
-    "ate"
+    "Ate"
   ],
   "ui.fromCatch": [
     "fresh"
@@ -468,10 +462,25 @@
   "ui.cancel": [
     "Cancel"
   ],
-  "ui.boardCaption": [
-    "Sites, totals and who was around camp show yesterday ({yesterday}). Crews and rest days you set now apply today ({today})."
+  "ui.arrival": [
+    "Arrival"
   ],
-  "ui.restsToday": [
-    "rests today"
+  "ui.arrivalNote": [
+    "The colonists have just landed. Plan the first day on the right."
+  ],
+  "ui.tomorrow": [
+    "Tomorrow"
+  ],
+  "ui.crews": [
+    "Crews"
+  ],
+  "ui.resting": [
+    "resting"
+  ],
+  "ui.away": [
+    "away"
+  ],
+  "ui.aloneSuffix": [
+    "alone"
   ]
 }

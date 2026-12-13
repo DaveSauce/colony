@@ -8,4 +8,5 @@ export function ui(key: string): string {
   return content.text[`ui.${key}`]?.[0] ?? key;
 }
 
-export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** Day 1 is a Monday. Index by (day - 1) % 7 for a played day, or by day % 7 for the day after `day`. */
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];

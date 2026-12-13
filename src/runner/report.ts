@@ -58,7 +58,7 @@ export function dayReport(view: PlayerView, events: readonly GameEvent[], state:
   const m = view.meals;
   const built = view.structures.filter((s) => s.built).map((s) => s.id);
   lines.push(
-    `Day ${view.day - 1}: stores ${view.food}, wood ${view.wood}${view.storm ? ", storm" : view.rain ? ", rain" : ""}${built.length ? `, built ${built.join("+")}` : ""}${ended}`,
+    `Day ${view.day}: stores ${view.food}, wood ${view.wood}${view.storm ? ", storm" : view.rain ? ", rain" : ""}${built.length ? `, built ${built.join("+")}` : ""}${ended}`,
   );
   lines.push(`  caught ${m.caught}, ate ${m.eatenFresh + m.eatenStores} (${m.eatenFresh} fresh, ${m.eatenStores} stores), dried ${m.dried}, spoiled ${m.spoiled}`);
   for (const s of view.sites) {
