@@ -7,7 +7,7 @@ import { SITE_IDS } from "../types";
 import { colony, event } from "../write";
 
 const RULE = "work-output";
-declareRules("work", [RULE, "cold-shoulder", "teamwork", "site-debuff"]);
+declareRules("work", [RULE, "cold-shoulder", "teamwork", "job-fit", "site-debuff"]);
 
 export function workStep(snap: Snapshot): StepResult {
   const stormy = snap.state.today.stormy;
@@ -27,6 +27,8 @@ export function workStep(snap: Snapshot): StepResult {
     // Local chain: the multipliers feed the output, and the cold shoulder also feeds the site debuff.
     let mult = c.level === "half" ? snap.num(RULE, "half") : 1;
     if (snap.isSurly(i)) mult *= snap.num(RULE, "surlyMult");
+    // job-fit: working the job they prefer, or one they dislike.
+    if (snap.stage >= 1 && c.prefers !== null) mult *= 1 + snap.num("job-fit", c.prefers === job ? "liked" : "disliked");
     // teamwork: working beside a partner or a close friend.
     if (snap.stage >= 2 && snap.present(i) && snap.num("teamwork", "bonus") > 0) {
       const mate = snap

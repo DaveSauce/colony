@@ -5,7 +5,7 @@ import type { Snapshot } from "../snapshot";
 import type { GameEvent, StepResult, Write } from "../types";
 import { colonist, event } from "../write";
 
-declareRules("strain", ["strain-hunger", "strain-no-rest", "strain-disliked-job", "strain-grudge", "strain-fade", "job-complaint"]);
+declareRules("strain", ["strain-hunger", "strain-no-rest", "strain-disliked-job", "strain-liked-job", "strain-grudge", "strain-fade", "job-complaint"]);
 
 export function strainStep(snap: Snapshot): StepResult {
   const need = snap.num("ration", "need");
@@ -32,6 +32,8 @@ export function strainStep(snap: Snapshot): StepResult {
     const job = snap.jobToday(i);
     const disliked = job !== null && snap.dislikes(i, job);
     if (disliked) s += snap.num("strain-disliked-job", "amt") * (snap.num("strain-disliked-job", "dilBase") - dil);
+    // strain-liked-job: doing the job they prefer is restful in itself.
+    if (job !== null && c.prefers === job) s -= snap.num("strain-liked-job", "amt");
     const threshold = snap.num("strain-grudge", "threshold");
     const grudges = snap.ids().filter((o) => o !== i && snap.sameSite(i, o) && snap.g(i, o) >= threshold).length;
     s += snap.num("strain-grudge", "amt") * grudges;

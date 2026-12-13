@@ -46,4 +46,28 @@ describe("relationship stakes (off by default)", () => {
     expect(plain).toBe(2);
     expect(team).toBe(4);
   });
+
+  it("job-fit: preferred job raises output, a disliked one lowers it", () => {
+    const s = makeState((x) => {
+      calm(x);
+      x.colonists[5]!.prefers = "wood";
+      x.colonists[6]!.prefers = "fish";
+    });
+    const c = withOverrides(content, { "job-fit.liked": 0.5, "job-fit.disliked": -0.5 });
+    const out = runStep("work", s, c).state.today.output;
+    expect(out[5]).toBe(3);
+    expect(out[6]).toBe(1);
+  });
+
+  it("strain-liked-job: working the preferred job eases strain", () => {
+    const s = makeState((x) => {
+      calm(x);
+      x.colonists[5]!.prefers = "wood";
+      x.colonists[5]!.strain = 3;
+      x.today.rations[5] = 0;
+    });
+    const before = runStep("strain", s).state.colonists[5]!.strain;
+    const after = runStep("strain", s, withOverrides(content, { "strain-liked-job.amt": 1 })).state.colonists[5]!.strain;
+    expect(after).toBeCloseTo(before - 1);
+  });
 });
