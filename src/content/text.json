@@ -472,6 +472,15 @@
   "ui.fresh": [
     "Fresh fish"
   ],
+  "ui.weather.sunny": [
+    "Sunny, calm seas"
+  ],
+  "ui.weather.rain": [
+    "Rain, calm seas"
+  ],
+  "ui.weather.storm": [
+    "Storm: rough seas, no fishing"
+  ],
   "ui.rain": [
     "Rain"
   ],

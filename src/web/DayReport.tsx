@@ -3,6 +3,7 @@ import type { PlayerView } from "../core/playerView";
 import type { Id } from "../core/types";
 import { ColonistName } from "./ColonistName";
 import { content, ui, WEEKDAYS } from "./text";
+import { WeatherBadge } from "./WeatherBadge";
 
 const placeName = (id: string) =>
   content.places.find((p) => p.id === id)?.name ?? id;
@@ -27,7 +28,10 @@ export function DayReport({
   const played = view.day > 0;
   return (
     <section className="side now" aria-label={dayTitle(view.day)}>
-      <h2 className="side-title">{dayTitle(view.day)}</h2>
+      <h2 className="side-title">
+        <span>{dayTitle(view.day)}</span>
+        {played && <WeatherBadge storm={view.storm} rain={view.rain} />}
+      </h2>
       {!played ? (
         <p className="dim">{ui("arrivalNote")}</p>
       ) : view.digest.length === 0 ? (

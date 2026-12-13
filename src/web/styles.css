@@ -13,6 +13,9 @@
   --cold-line: #6b4fa0;
   --surly: #d9eaf7;
   --surly-line: #6a9cc4;
+  --sky-sunny: #dcefff;
+  --sky-rain: #e4e9ef;
+  --sky-storm: #49525f;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -28,6 +31,9 @@
     --cold-line: #8f74c4;
     --surly: #1f3a52;
     --surly-line: #6a9cc4;
+    --sky-sunny: #1e3a57;
+    --sky-rain: #2b323b;
+    --sky-storm: #20252d;
   }
 }
 * {
@@ -337,6 +343,29 @@ td {
   margin: 0 0 8px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line);
+}
+.side.now .side-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.weather-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--sky-sunny);
+}
+.weather-badge.rain {
+  background: var(--sky-rain);
+}
+.weather-badge.storm {
+  background: var(--sky-storm);
 }
 .side.plan {
   border-style: dashed;
