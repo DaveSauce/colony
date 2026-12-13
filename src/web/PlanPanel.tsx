@@ -7,7 +7,7 @@ import type {
   StructureId,
   Weekday,
 } from "../core/types";
-import { ColonistName } from "./ColonistName";
+import { ColonistName, MarkKey } from "./ColonistName";
 import { content, ui, WEEKDAYS } from "./text";
 
 const jobName = (id: string) =>
@@ -175,6 +175,7 @@ export function PlanPanel(p: Props) {
           </tbody>
         </table>
       </div>
+      <MarkKey />
       <button
         type="button"
         className="primary next"

@@ -18,6 +18,10 @@ export function EndScreen({ reveal, onNew, onExport }: { reveal: RevealView; onN
           </span>
         )}
       </p>
+      <p className="weather">
+        {ui("weather")}: {reveal.weather.stormDays} {ui("stormDays")} · {reveal.weather.rainDays} {ui("rainDays")} ·{" "}
+        {reveal.weather.wetNights} {ui("wetNights")}
+      </p>
       <h3>{ui("reveal")}</h3>
       <div className="scroll">
         <table className="traits">

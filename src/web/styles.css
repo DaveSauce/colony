@@ -6,10 +6,13 @@
   --line: #ccc;
   --hungry: #f5d442;
   --starving: #e5484d;
-  --cold: #d3dcef;
-  --cold-line: #2c3f75;
-  --surly: #e6cbb5;
-  --surly-line: #8a3324;
+  --weak: #f6d9b8;
+  --weak-line: #b8722c;
+  --disabled: #d4d4d4;
+  --cold: #e4dcf1;
+  --cold-line: #6b4fa0;
+  --surly: #d9eaf7;
+  --surly-line: #6a9cc4;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -18,10 +21,13 @@
     --bg: #111;
     --dim: #888;
     --line: #444;
-    --cold: #1b2540;
-    --cold-line: #3d5aa8;
-    --surly: #4a2614;
-    --surly-line: #a0522d;
+    --weak: #4a3015;
+    --weak-line: #c98a45;
+    --disabled: #3a3a3a;
+    --cold: #2f2645;
+    --cold-line: #8f74c4;
+    --surly: #1f3a52;
+    --surly-line: #6a9cc4;
   }
 }
 * {
@@ -160,32 +166,54 @@ ol {
 .site h3 {
   padding-right: 56px;
 }
-button.link.mark {
+.link.mark {
   padding: 0 4px;
   border-radius: 3px;
   text-decoration: none;
   border-bottom: 3px solid transparent;
 }
-button.link.hungry {
+.link.mark.hungry {
   background: var(--hungry);
   color: #111;
 }
-button.link.starving {
+.link.mark.starving {
   background: var(--starving);
   color: #111;
 }
 /* Subtle: close to the page background, so they read as a tint rather than an alarm. */
-button.link.cold {
+.link.mark.weak {
+  background: var(--weak);
+}
+.link.mark.disabled {
+  background: var(--disabled);
+  text-decoration: line-through;
+}
+.link.mark.cold {
   background: var(--cold);
 }
-button.link.surly {
+.link.mark.surly {
   background: var(--surly);
+}
+button.link.also-hungry {
+  border-bottom-color: var(--hungry);
+}
+button.link.also-starving {
+  border-bottom-color: var(--starving);
+}
+button.link.also-weak {
+  border-bottom-color: var(--weak-line);
 }
 button.link.also-cold {
   border-bottom-color: var(--cold-line);
 }
 button.link.also-surly {
   border-bottom-color: var(--surly-line);
+}
+.mark-key .mark {
+  display: inline-block;
+  margin: 0 4px 4px 0;
+  color: var(--fg);
+  cursor: help;
 }
 .plate {
   vertical-align: -1px;

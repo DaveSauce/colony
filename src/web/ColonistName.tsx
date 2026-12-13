@@ -1,19 +1,25 @@
 // A colonist's name as a link to their profile, marked by how they are doing. See ui.starving and its neighbours in text.json.
-// The most urgent state colours the background (starving red, hungry yellow, cold shoulder dark blue, Surly burnt umber);
-// the next one, if any, shows as a coloured underline. The tooltip lists them all.
+// Every debuff is marked. The most urgent colours the background (collapsed grey, starving red, hungry yellow,
+// weak orange, cold shoulder lavender, Surly light blue); the next one, if any, shows as a coloured underline.
+// The tooltip lists them all, and MarkKey (under the rest table) shows the colours.
 import type { PlayerView } from "../core/playerView";
 import type { Id } from "../core/types";
 import { ui } from "./text";
 
-type Marked = Pick<PlayerView["colonists"][number], "meal" | "surly" | "coldShoulder">;
-type State = "starving" | "hungry" | "cold" | "surly";
+type Marked = Pick<PlayerView["colonists"][number], "meal" | "surly" | "coldShoulder" | "condition">;
+type State = "disabled" | "starving" | "hungry" | "weak" | "cold" | "surly";
+
+/** Every mark, most urgent first. */
+const MARKS: readonly State[] = ["disabled", "starving", "hungry", "weak", "cold", "surly"];
 
 /** The colonist's states, most urgent first. */
 function statesOf(c: Marked | undefined): State[] {
   if (!c) return [];
   const out: State[] = [];
+  if (c.condition === "disabled") out.push("disabled");
   if (c.meal === "none") out.push("starving");
   if (c.meal === "short") out.push("hungry");
+  if (c.condition === "weak") out.push("weak");
   if (c.coldShoulder) out.push("cold");
   if (c.surly) out.push("surly");
   return out;
@@ -51,5 +57,19 @@ export function ColonistName({ id, name, colonist, onOpen }: Props) {
       {name}
       {label && <span className="sr-only"> ({label})</span>}
     </button>
+  );
+}
+
+/** A key to the mark colours. */
+export function MarkKey() {
+  return (
+    <p className="mark-key dim">
+      {ui("marks")}:{" "}
+      {MARKS.map((m) => (
+        <span key={m} className={`link mark ${m}`} title={ui(m)}>
+          {ui(`mark.${m}`)}
+        </span>
+      ))}
+    </p>
   );
 }

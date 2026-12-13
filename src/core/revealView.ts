@@ -9,6 +9,8 @@ export interface RevealView {
   ended: Exclude<Ended, null>;
   day: number;
   score: Score;
+  /** Storm days (no fishing), rainy days, and wet nights spent without a shelter. */
+  weather: { stormDays: number; rainDays: number; wetNights: number };
   traits: { id: TraitId; label: string; hint: string }[];
   colonists: {
     id: Id;
@@ -38,6 +40,7 @@ export const TIMELINE_TYPES: readonly EventType[] = [
   "skip",
   "disobey",
   "complaint",
+  "surly",
   "jealous",
   "rejected",
   "harass",
@@ -100,6 +103,7 @@ export function revealView(state: State, allEvents: readonly GameEvent[], conten
     ended: state.ended,
     day: state.day,
     score: score(state, content),
+    weather: { stormDays: state.stormDays, rainDays: state.rainDays, wetNights: state.wetNights },
     traits: traitInfo,
     colonists: state.colonists.map((c) => {
       const top = [...TRAIT_IDS].sort((a, b) => Math.abs(c.traits[b] - 0.5) - Math.abs(c.traits[a] - 0.5) || 0)[0] as TraitId;

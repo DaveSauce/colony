@@ -11,6 +11,15 @@ export function fill(template: string, vars: { name?: string; target?: string; j
   return template.replace(/\{(name|target|job|what)\}/g, (_, k: "name" | "target" | "job" | "what") => vars[k] ?? "");
 }
 
+/** A Surly turn is told by what added the most strain that day: `digest.surly.rain`, `digest.surly.hunger`, and so on. */
+export function digestKey(e: GameEvent): string {
+  if (e.type !== "surly") return `digest.${e.type}`;
+  const top = Object.entries(e.cause)
+    .filter(([k]) => k !== "strain")
+    .sort((a, b) => b[1] - a[1])[0];
+  return top ? `digest.surly.${top[0].replace(" ", "-")}` : "digest.surly";
+}
+
 export function digest(dayEvents: readonly GameEvent[], state: Pick<State, "seed" | "colonists">, content: Content): string[] {
   const rank = (e: GameEvent) => SIGNIFICANT.indexOf(e.type);
   const picked = dayEvents
@@ -19,7 +28,7 @@ export function digest(dayEvents: readonly GameEvent[], state: Pick<State, "seed
     .sort((x, y) => rank(x.e) - rank(y.e) || x.k - y.k)
     .slice(0, DIGEST_LINES);
   return picked.map(({ e, k }) => {
-    const variants = content.text[`digest.${e.type}`];
+    const variants = content.text[digestKey(e)] ?? content.text[`digest.${e.type}`];
     if (!variants) throw new Error(`text.json: no digest template for ${e.type}`);
     const template = pick(variants, state.seed, "social", e.day, "digest", k);
     const name = e.actors[0] === undefined ? undefined : state.colonists[e.actors[0]]?.name;

@@ -126,6 +126,10 @@ export interface State {
   food: number;
   wood: number;
   stormDaysLeft: number;
+  /** Run tallies for the end screen: storm days (no fishing), rainy days, and wet nights spent without a shelter. */
+  stormDays: number;
+  rainDays: number;
+  wetNights: number;
   structures: StructureId[];
   starvation: Starvation;
   crews: Record<SiteId, Id[]>;
@@ -145,7 +149,7 @@ export interface Orders {
 }
 
 export type Path =
-  | { colony: "food" | "wood" | "stormDaysLeft" | "starvation" | "ended" }
+  | { colony: "food" | "wood" | "stormDaysLeft" | "stormDays" | "rainDays" | "wetNights" | "starvation" | "ended" }
   | { colonist: Id; key: keyof Colonist }
   | { pair: PairKey; key: keyof Pair }
   | { crews: SiteId }
@@ -181,6 +185,7 @@ export const EVENT_TYPES = [
   "breakup",
   "jealous",
   "complaint",
+  "surly",
   "disabled",
   "recovered",
   "built",
@@ -205,6 +210,7 @@ export const SIGNIFICANT: readonly EventType[] = [
   "built",
   "storm",
   "recovered",
+  "surly",
 ];
 
 export interface GameEvent {

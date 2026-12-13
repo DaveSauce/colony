@@ -3,7 +3,7 @@ import type { Colonist, Combine, EventType, GameEvent, Id, JobId, Pair, PairKey,
 import { SIGNIFICANT } from "./types";
 
 export const colony = (
-  key: "food" | "wood" | "stormDaysLeft" | "starvation" | "ended",
+  key: "food" | "wood" | "stormDaysLeft" | "stormDays" | "rainDays" | "wetNights" | "starvation" | "ended",
   value: unknown,
   rule: string,
   subject: string,

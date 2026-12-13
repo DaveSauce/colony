@@ -376,8 +376,47 @@
   "ui.cold": [
     "Gave a crew-mate the cold shoulder yesterday"
   ],
-  "ui.surly": [
+  "ui.weather": [
+    "Weather"
+  ],
+  "ui.stormDays": [
+    "storm days (no fishing)"
+  ],
+  "ui.rainDays": [
+    "rainy days"
+  ],
+  "ui.wetNights": [
+    "wet nights without a shelter"
+  ],
+  "ui.weak": [
+    "Weak from hunger: half output"
+  ],
+  "ui.disabled": [
+    "Collapsed from hunger: can't work"
+  ],
+  "ui.marks": [
+    "Marks"
+  ],
+  "ui.mark.disabled": [
+    "Collapsed"
+  ],
+  "ui.mark.starving": [
+    "Starving"
+  ],
+  "ui.mark.hungry": [
+    "Hungry"
+  ],
+  "ui.mark.weak": [
+    "Weak"
+  ],
+  "ui.mark.cold": [
+    "Cold shoulder"
+  ],
+  "ui.mark.surly": [
     "Surly"
+  ],
+  "ui.surly": [
+    "Surly: at the end of their tether; works slower and quarrels more"
   ],
   "ui.soundOn": [
     "Sound: on"
@@ -391,6 +430,28 @@
   ],
   "reveal.refuse": [
     "Day {day}: {name} refused to work beside {target} ({cause})."
+  ],
+  "digest.surly": [
+    "{name} has turned Surly."
+  ],
+  "digest.surly.rain": [
+    "{name} has turned Surly after another wet night in the open.",
+    "Wet through again, {name} has turned Surly."
+  ],
+  "digest.surly.hunger": [
+    "{name} has turned Surly on an empty stomach."
+  ],
+  "digest.surly.no-rest": [
+    "{name} has turned Surly from working without a day off."
+  ],
+  "digest.surly.job": [
+    "{name} has turned Surly, sick of {job}."
+  ],
+  "digest.surly.grudge": [
+    "{name} has turned Surly, stuck working beside someone they resent."
+  ],
+  "reveal.surly": [
+    "Day {day}: {name} turned Surly ({cause})."
   ],
   "digest.built": [
     "The colonists finished {what}.",

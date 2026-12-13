@@ -17,6 +17,15 @@ describe("storm", () => {
     expect(r2.events).toHaveLength(0);
   });
 
+  it("tallies storm days and rainy days for the end screen", () => {
+    const stormy = runStep("storm", makeState((s) => (s.stormDaysLeft = 1)), content);
+    expect([stormy.state.stormDays, stormy.state.rainDays]).toEqual([1, 1]);
+    const dry = runStep("storm", makeState(), withOverrides(content, { "storm.chance": 0, "rain.chance": 0 }));
+    expect([dry.state.stormDays, dry.state.rainDays]).toEqual([0, 0]);
+    const wet = runStep("storm", makeState(), withOverrides(content, { "storm.chance": 0, "rain.chance": 1 }));
+    expect([wet.state.stormDays, wet.state.rainDays]).toEqual([0, 1]);
+  });
+
   it("does nothing with chance 0", () => {
     const r = runStep("storm", makeState(), withOverrides(content, { "storm.chance": 0 }));
     expect(r.state.today.stormy).toBe(false);

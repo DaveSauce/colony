@@ -404,6 +404,14 @@ The gates in `src/runner/targets.json` now state what makes the game worth playi
 
 The static player now does badly (about 11%): its low-food move piles every woodcutter onto the fishing sites, which puts enemies together and leads to about 22 refusals a run. That is the intended lesson: careless moves cost.
 
+**Explaining strain (2026-12-13).** Playtesting showed colonists turning Surly with no visible cause. The usual cause was rain without a shelter: each wet night adds 1.5 strain and a full meal takes back only 0.5. Three changes:
+
+- A `surly` event (rule `surly-turn`) fires on the day a colonist crosses their Surly line. It records that day's strain gains by source (`rain`, `hunger`, `no rest`, `job`, `grudge`). The digest names the largest source (`digest.surly.<source>`), and the reveal timeline lists every such turn.
+- State keeps run tallies: `stormDays`, `rainDays` and `wetNights` (rain with no shelter). The end screen and `replay` print them.
+- Every debuff now marks the colonist's name: collapsed, starving, hungry, weak, cold shoulder and Surly (light blue). A key sits under the rest table.
+
+The new event changes the events hash, so saves made before this change replay under "the rules have changed"; the outcome is the same.
+
 ### Guard rails
 
 *   An eslint import rule stops `src/core` from importing React, the DOM, Node modules, `src/web` or `src/runner`. `npm test` runs lint first. Running `vitest` on its own skips lint, so CI and the stage gates always use `npm test`.

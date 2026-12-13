@@ -157,6 +157,8 @@ function main(argv: string[]): number {
       if (state.ended !== null) {
         const rv = revealView(state, all, content);
         console.log(`\nEnded: ${rv.ended} on day ${rv.day}, score ${rv.score.total.toFixed(1)}`);
+        const w = rv.weather;
+        console.log(`Weather: ${w.stormDays} storm days (no fishing), ${w.rainDays} rainy days, ${w.wetNights} wet nights without a shelter`);
         for (const c of rv.colonists) console.log(`  ${c.standout}`);
       } else console.log(`\nIn progress: day ${state.day}.`);
       return 0;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { State } from "../../../src/core/types";
-import { spike1 as content, everyoneAtWork, makeState, runStep } from "../../helpers/state";
+import { content as current, spike1 as content, everyoneAtWork, makeState, runStep } from "../../helpers/state";
 
-function day(edit: (s: State) => void) {
+function day(edit: (s: State) => void, c = content) {
   const s = makeState((x) => {
     everyoneAtWork(x);
     for (let i = 0; i < 8; i++) x.today.rations[i] = 3;
@@ -14,7 +14,7 @@ function day(edit: (s: State) => void) {
     }
     edit(x);
   });
-  const r = runStep("strain", s, content);
+  const r = runStep("strain", s, c);
   return { c: r.state.colonists[0]!, events: r.events };
 }
 
@@ -81,5 +81,37 @@ describe("strain", () => {
     expect(r.events.map((e) => [e.type, e.job])).toEqual([["complaint", "fish"]]);
     expect(day((x) => (edit(x), (x.colonists[0]!.complained = true))).events).toHaveLength(0);
     expect(day((x) => (edit(x), (x.colonists[0]!.strain = 2))).c.complained).toBe(false);
+  });
+
+  it("emits surly-turn, with that day's gains, only on the day a colonist tips into Surly", () => {
+    // grit 0.5: the Surly line is 4 + 2 × 0.5 = 5.
+    const wet = (x: State) => {
+      x.today.rainy = true;
+      x.colonists[0]!.strain = 4.5;
+    };
+    const r = day(wet, current);
+    const turns = r.events.filter((e) => e.type === "surly" && e.actors[0] === 0);
+    expect(turns).toHaveLength(1);
+    expect(turns[0]!.cause.rain).toBeGreaterThan(0);
+    expect(turns[0]!.cause.strain).toBeCloseTo(r.c.strain);
+    // Already Surly: no new event.
+    const again = day((x) => {
+      wet(x);
+      x.colonists[0]!.strain = 6;
+    }, current);
+    expect(again.events.filter((e) => e.type === "surly" && e.actors[0] === 0)).toHaveLength(0);
+  });
+
+  it("counts a wet night only while there is no shelter", () => {
+    const s = (built: boolean) =>
+      runStep(
+        "strain",
+        makeState((x) => {
+          x.today.rainy = true;
+          if (built) x.structures = ["shelter"];
+        }),
+        content,
+      ).state.wetNights;
+    expect([s(false), s(true)]).toEqual([1, 0]);
   });
 });

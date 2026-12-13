@@ -17,10 +17,10 @@ export function stormStep(snap: Snapshot): StepResult {
   }
   const stormy = left > 0;
   if (stormy) left -= 1;
-  return {
-    writes: [colony("stormDaysLeft", left, RULE, "colony", "same")],
-    events,
-    // rain: every storm brings rain, and other days may too.
-    today: { stormy, rainy: stormy || snap.rand("weather", "rain") < snap.num("rain", "chance") },
-  };
+  // rain: every storm brings rain, and other days may too.
+  const rainy = stormy || snap.rand("weather", "rain") < snap.num("rain", "chance");
+  const writes = [colony("stormDaysLeft", left, RULE, "colony", "same")];
+  if (stormy) writes.push(colony("stormDays", snap.state.stormDays + 1, RULE, "colony", "same"));
+  if (rainy) writes.push(colony("rainDays", snap.state.rainDays + 1, "rain", "colony", "same"));
+  return { writes, events, today: { stormy, rainy } };
 }
