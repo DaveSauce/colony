@@ -387,5 +387,12 @@
   ],
   "ui.soundOff": [
     "Sound: off"
+  ],
+  "digest.refuse": [
+    "{name} refused to work alongside {target}.",
+    "{name} won't set foot on the same site as {target}."
+  ],
+  "reveal.refuse": [
+    "Day {day}: {name} refused to work beside {target} ({cause})."
   ]
 }

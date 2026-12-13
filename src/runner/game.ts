@@ -61,7 +61,7 @@ export function playRun(
   const surlyBase = content.tuning.surly?.base as number;
   const surlyGrit = content.tuning.surly?.grit as number;
   while (state.ended === null) {
-    const orders = player(playerView(state, dayEvents, content), memory, seed);
+    const orders = player(playerView(state, dayEvents, content), memory, seed, config.player === "oracle" ? state : undefined);
     const r = step(state, orders, content, seed, config.stage === undefined ? {} : { stage: config.stage });
     state = r.state;
     dayEvents = r.events;

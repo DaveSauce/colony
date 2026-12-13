@@ -2,7 +2,7 @@
 // Each reads only the PlayerView, and keeps its own notes in `memory` between days.
 import type { PlayerView } from "../core/playerView";
 import { rand } from "../core/rng";
-import type { Id, JobId, Orders, SiteId, Starvation } from "../core/types";
+import type { Id, JobId, Orders, SiteId, Starvation, State } from "../core/types";
 import { SITE_IDS } from "../core/types";
 
 export interface PlayerMemory {
@@ -15,15 +15,16 @@ export interface PlayerMemory {
   dislikes?: Record<Id, JobId>;
 }
 
-export type Player = (view: PlayerView, memory: PlayerMemory, seed: number) => Orders;
-export type PlayerName = "static" | "rush" | "detective";
+/** `hidden` is passed only to the oracle, a measuring tool that cheats by reading hidden state. */
+export type Player = (view: PlayerView, memory: PlayerMemory, seed: number, hidden?: State) => Orders;
+export type PlayerName = "static" | "rush" | "detective" | "idle" | "oracle";
 
 export interface PlayerOptions {
   starvation?: Starvation;
   /** Static player only: on the evening view.day equals this, swap Rachel with the first member of fish2. */
   moveRachel?: number;
 }
-export const PLAYER_NAMES: readonly PlayerName[] = ["static", "rush", "detective"];
+export const PLAYER_NAMES: readonly PlayerName[] = ["static", "rush", "detective", "idle", "oracle"];
 
 /** The low-food move is a player setting, not a game rule. */
 export const RESERVE = 48;
@@ -209,5 +210,70 @@ export function makePlayer(name: PlayerName, opts: PlayerOptions = {}, jobNames?
       return rushPlayer(starvation);
     case "detective":
       return detectivePlayer(starvation, jobNames);
+    case "idle":
+      return (_view, memory) => {
+        const orders: Orders = {};
+        starting(memory, starvation, orders);
+        return orders;
+      };
+    case "oracle":
+      return oraclePlayer(starvation);
   }
+}
+
+/**
+ * A measuring tool, not a fair player: it reads hidden state. It makes the static player's low-food move, then swaps
+ * colonists between sites (keeping each crew's size) to put friends and partners together, keep grudges apart, and
+ * give colonists the job they prefer. Its results are the upper bound on what crew placement can achieve.
+ */
+export function oraclePlayer(starvation?: Starvation): Player {
+  return (view, memory, _seed, hidden) => {
+    if (!hidden) throw new Error("the oracle player needs hidden state");
+    const orders: Orders = {};
+    starting(memory, starvation, orders);
+    const crews = crewsOf(view);
+    lowFoodMove(view, memory, crews);
+    const pair = (a: Id, b: Id) => hidden.pairs[`${a}|${b}`] ?? { grievance: 0, bond: 0 };
+    const together = (a: Id, b: Id) => {
+      const g = Math.max(pair(a, b).grievance, pair(b, a).grievance);
+      const close = hidden.colonists[a]?.partner === b || pair(a, b).bond >= 5 || pair(b, a).bond >= 5;
+      return (close ? 1 : 0) - (g >= 3 ? 2 : 0) - g / 5;
+    };
+    const jobOf = (s: SiteId) => (s.startsWith("fish") ? "fish" : "wood");
+    const fit = (i: Id, s: SiteId) => {
+      const p = hidden.colonists[i]?.prefers;
+      return p != null && p !== jobOf(s) ? -0.5 : 0;
+    };
+    const siteScore = (s: SiteId, members: Id[]) => {
+      let t = 0;
+      for (let x = 0; x < members.length; x++) {
+        t += fit(members[x]!, s);
+        for (let y = x + 1; y < members.length; y++) t += together(members[x]!, members[y]!);
+      }
+      return t;
+    };
+    const sites = Object.keys(crews) as SiteId[];
+    for (let pass = 0; pass < 20; pass++) {
+      let improved = false;
+      for (const s1 of sites)
+        for (const s2 of sites) {
+          if (s1 >= s2) continue;
+          for (const a of [...crews[s1]])
+            for (const b of [...crews[s2]]) {
+              if (!crews[s1].includes(a) || !crews[s2].includes(b)) continue;
+              const before = siteScore(s1, crews[s1]) + siteScore(s2, crews[s2]);
+              const n1 = crews[s1].map((x) => (x === a ? b : x));
+              const n2 = crews[s2].map((x) => (x === b ? a : x));
+              if (siteScore(s1, n1) + siteScore(s2, n2) > before + 1e-9) {
+                crews[s1] = n1;
+                crews[s2] = n2;
+                improved = true;
+              }
+            }
+        }
+      if (!improved) break;
+    }
+    if (JSON.stringify(crews) !== JSON.stringify(crewsOf(view))) orders.crews = crews;
+    return orders;
+  };
 }

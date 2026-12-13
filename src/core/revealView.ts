@@ -31,6 +31,7 @@ export const TIMELINE_TYPES: readonly EventType[] = [
   "disabled",
   "recovered",
   "fight",
+  "refuse",
   "argue",
   "cold",
   "skip",
@@ -46,7 +47,7 @@ export const TIMELINE_TYPES: readonly EventType[] = [
 ];
 
 /** Repeating types: only the first for each set of actors is shown. */
-const FIRST_ONLY: ReadonlySet<EventType> = new Set(["argue", "cold", "skip", "disobey", "jealous", "rejected"]);
+const FIRST_ONLY: ReadonlySet<EventType> = new Set(["refuse", "argue", "cold", "skip", "disobey", "jealous", "rejected"]);
 
 const fmt = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(2));
 

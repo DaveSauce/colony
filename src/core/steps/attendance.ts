@@ -4,9 +4,24 @@ import type { Snapshot } from "../snapshot";
 import type { GameEvent, Id, SpotId, StepResult, Whereabouts, Write } from "../types";
 import { colonist, event } from "../write";
 
-declareRules("attendance", ["rest-day", "disabled-absent", "benched", "skip-work", "disobey", "leisure-spot"]);
+declareRules("attendance", ["rest-day", "disabled-absent", "benched", "refuse", "skip-work", "disobey", "leisure-spot"]);
 
 const SHARED_SPOTS: readonly SpotId[] = ["beach", "woods"];
+
+/**
+ * refuse: the lowest-ID crew-mate this colonist will not work beside today (heat at or above refuse.at), if any.
+ * Crew-mates on a rest day or disabled don't count, since they won't be there.
+ */
+function refusesWith(snap: Snapshot, i: Id): Id | undefined {
+  const site = snap.siteOf(i);
+  if (site === null) return undefined;
+  const weekday = snap.day % 7;
+  const at = snap.num("refuse", "at");
+  return snap.state.crews[site]
+    .filter((o) => o !== i && !snap.colonist(o).restDays.includes(weekday) && snap.colonist(o).level !== "disabled")
+    .filter((o) => snap.heat(i, o) >= at)
+    .sort((a, b) => a - b)[0];
+}
 
 export function attendanceStep(snap: Snapshot): StepResult {
   const whereabouts: Record<Id, Whereabouts> = {};
@@ -24,9 +39,14 @@ export function attendanceStep(snap: Snapshot): StepResult {
       atLeisure.push(i);
     } else if (c.level === "disabled") {
       whereabouts[i] = { kind: "disabled" };
-    } else if (c.benchedOn === snap.day) {
+    } else if (c.benchedOn !== null && snap.day >= c.benchedOn && snap.day < c.benchedOn + snap.num("fight", "benchDays")) {
       skipped.push(i);
       atLeisure.push(i);
+    } else if (snap.stage >= 2 && refusesWith(snap, i) !== undefined) {
+      skipped.push(i);
+      atLeisure.push(i);
+      const o = refusesWith(snap, i)!;
+      events.push(event(snap.day, "refuse", [i, o], "refuse", { heat: snap.heat(i, o), at: snap.num("refuse", "at") }));
     } else if (
       snap.stage >= 1 &&
       c.strain >= snap.num("skip-work", "base") + snap.num("skip-work", "dil") * c.traits.diligence &&
