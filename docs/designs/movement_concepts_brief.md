@@ -2,7 +2,7 @@
 
 * **Author:** DaveSauce
 * **Date:** 2026-12-14
-* **Status:** Brainstorm, first Goldfish round. Seven reviewers ran in parallel: design, codebase details, zoom-out, comprehension, implementation readiness, structural and inventive catalyst. None of the open decisions below has been taken by the author yet.
+* **Status:** Brainstorm, first Goldfish round. Seven reviewers ran in parallel: design, codebase details, zoom-out, comprehension, implementation readiness, structural and inventive catalyst. Author decisions taken so far are listed under "Key Decisions"; the rest are still open.
 
 ## Overview
 
@@ -160,7 +160,7 @@ The probe added whole-colony evening contact using the same friction and bond ru
 
 | Contradiction | Proposed resolution |
 |---|---|
-| More meetings mean more drama, but each one costs the player control (the probe) | Only contact the player arranges creates friction; meals build bond and show grudges (A in section 1) |
+| More meetings mean more drama, but each one costs the player control (the probe) | Author decision: meals cut both ways but weigh far less than work, held by a check that work supplies at least 70% of social change; eating alone is the release valve |
 | Meals bring everyone together, which also seats enemies at one table | Seat by the existing avoid-grudges, seek-friends rule; eating alone means every seat was closed |
 | Avoidance should help the avoider, yet ignoring it should hurt | Relief is only the missed contact; the cause keeps running at work or in the shelter |
 | Signals must be visible yet not tell the player why | Signals give who and where, never why; the reason stays hidden until the reveal |
@@ -173,7 +173,7 @@ Colonists move through slots of limited size:
 - the player assigns the forced slots: crews and shelters;
 - colonists choose the free slots: their seat at a meal, and whether to sleep out, using the existing avoid-grudges, seek-friends rule.
 
-All social rules read from one list of who met whom. Friction comes only from contact the player arranged, so every grudge has a cause the player can fix. Meals and nights build friendship and show grudges through who avoids whom, with no relief rule and no per-meal weight to tune. Where colonists eat and sleep is the readout: it shows the player who to separate, but not why, until the reveal. The existing gates hold after re-measuring, not after a fresh grievance retune.
+All social rules read from one list of who met whom. Most friction comes from contact the player arranged, so most grudges have a cause the player can fix. Meals add a smaller share of both friction and friendship, and show grudges through who avoids whom, with no separate relief rule. Where colonists eat and sleep is the readout: it shows the player who to separate, but not why, until the reveal. The existing gates hold after re-measuring, not after a fresh grievance retune.
 
 ## Goals vs. Non-Goals
 
@@ -186,7 +186,7 @@ All social rules read from one list of who met whom. Friction comes only from co
 - The existing design gates still pass after retuning, with re-worded gates for the shelter.
 
 **Out-of-scope non-goals:**
-- Player-assigned meals and cook fires.
+- Player-assigned meals, dinner tables and cook fires (dinner tables are a likely later lever, working like shelters).
 - A visual map or positions.
 - Play past the barn.
 - Making romance common in the standard scenario.
@@ -198,30 +198,35 @@ All social rules read from one list of who met whom. Friction comes only from co
   - Raised by every reviewer as not viable without a budget or a split by setting.
 - **Smallest version (zoom-out):** one shelter only, a night meeting and a dinner meeting that build friendship only, and avoidance through the existing leisure-spot rule. No multiple shelters, assignment, crowding or romance rules.
   - Not yet decided. It conflicts with the author's stated wish for multiple shelters.
+- **Meals build friendship only, with friction only from contact the player arranges** (inventive catalyst, zoom-out, design).
+  - Rejected by the author: meals must cut both ways so the player can see a colonist struggling. The balance comes from weighting work more heavily instead.
 - **Avoidance as a signal only, with no relief** (synthesizer). Simplest to tune. Not yet decided.
 - **A separate avoidance rule for meals and nights.** Reviewers recommend extending `chooseSpots` instead.
 - **Widening `sameSite` to cover meals and nights.** Reviewers advise against it: it would silently change clashes, flirting, affair discovery, jealousy, teamwork and cold-shoulder rules.
 
 ## Key Decisions & Staging for Next Steps
 
-**Decisions the author needs to make:**
+**Decided by the author (2026-12-14):**
 
-1. **How meals count:**
-   - (A) bond only, with friction only from contact the player arranged;
-   - (B) a daily contact budget;
-   - (C) contact thinning out with group size.
-   
-   This also settles whether the off-shift-grudge Non-Goal and Alternative Q are reversed or kept.
-2. **Shelters:**
-   - the cost of the second and later shelters;
+1. **Meals cut both ways.** Friction and friendship can both arise at breakfast and dinner, because meals are where the player sees a colonist struggling.
+   - **Reverses a recorded decision.** This reverses the spike's Non-Goal "grudges that build off-shift (apart from shared rest days)" and Alternative Q. Mark both as superseded in the design doc.
+   - **Most interaction stays at work.** Colonists spend more hours working than eating, and work is more stressful, so it counts for more. Each meal's weight is tuned to keep that true; it is not fixed up front.
+   - **Proposed check:** at least 70% of grudge and friendship gains, summed over the standard runs, come from work. This needs the per-setting tally from section 7.
+   - **Still applies:** the runaway guard from section 1 and the separate rule IDs from section 2.
+2. **Shelter cost is a tuning result.** The 50-wood price is a first guess, and finding the right cost is part of this work. Sweep the cost of the first shelter and of later ones, judged by the restated shelter gates.
+3. **Dinner tables come later.** Like shelters, they would let the player control who eats together. They are out of scope for this pass.
+
+**Decisions the author still needs to make:**
+
+1. **Shelters:**
    - the default for unassigned colonists;
    - the crowding penalty;
    - each scripted player's shelter policy;
    - the new wording for the camp-shelter-pays and camp-rack-pays gates.
-3. **Avoidance:** the trigger and threshold order (reuse the grudge-of-3 rule?), a band to stop flicker, and whether sleeping out is allowed in the rain.
-4. **Romance:** in this pass, or a second step after avoidance is proven.
-5. **Measuring the signals:** a new signal-reader player with gate bands, or the detective with signals on and off, and whether the detective reads the new signals.
-6. **Where it is written:** a new design doc (`docs/designs/movement.md`) linked from `barn_spike.md`, with the reversed Non-Goals marked as superseded.
+2. **Avoidance:** the trigger and threshold order (reuse the grudge-of-3 rule?), a band to stop flicker, and whether sleeping out is allowed in the rain.
+3. **Romance:** in this pass, or a second step after avoidance is proven.
+4. **Measuring the signals:** a new signal-reader player with gate bands, or the detective with signals on and off, and whether the detective reads the new signals.
+5. **Where it is written:** a new design doc (`docs/designs/movement.md`) linked from `barn_spike.md`, with the reversed Non-Goals marked as superseded.
 
 **Suggested build stages** (implementation readiness), each closed by design gates:
 
