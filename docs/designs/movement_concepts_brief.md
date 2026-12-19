@@ -215,6 +215,12 @@ All social rules read from one list of who met whom. Most friction comes from co
    - **Still applies:** the runaway guard from section 1 and the separate rule IDs from section 2.
 2. **Shelter cost is a tuning result.** The 50-wood price is a first guess, and finding the right cost is part of this work. Sweep the cost of the first shelter and of later ones, judged by the restated shelter gates.
 3. **Dinner tables come later.** Like shelters, they would let the player control who eats together. They are out of scope for this pass.
+4. **Avoidance only for a serious problem** (2026-12-19). Colonists should not eat alone or sleep out over a minor grudge.
+   - **Threshold:** the grudge trigger is tested at two levels on the grudge scale. One is about 3, the existing rest-day avoidance level, early, before work suffers. The other is about 5, the cold-shoulder level, so the signal comes with a work penalty already in place. The sweep shows which gives a clearer signal without flooding the digest.
+   - **Strain:** colonists close to their Surly line also withdraw, even with no grudge.
+   - **No flicker:** once a colonist withdraws, they keep doing so until the grudge or strain is clearly below the trigger.
+   - **Least-stress choice.** A colonist who passes the trigger picks whichever option is less stressful. For the night, that is staying in (stress from each resented shelter-mate present, plus crowding) or sleeping out (rain strain if it is raining, little or nothing if it is dry). For meals, it is the table (stress from each resented person present) or eating alone (the friendship and company they miss).
+   - **Rain:** on a dry night one serious grudge is enough to sleep out. On a wet night the rain usually wins unless the colonist resents several shelter-mates, or one very badly. The rule produces that without a special case. Calibrate it so that one ordinary serious grudge does not outweigh rain.
 
 **Decisions the author still needs to make:**
 
@@ -223,10 +229,9 @@ All social rules read from one list of who met whom. Most friction comes from co
    - the crowding penalty;
    - each scripted player's shelter policy;
    - the new wording for the camp-shelter-pays and camp-rack-pays gates.
-2. **Avoidance:** the trigger and threshold order (reuse the grudge-of-3 rule?), a band to stop flicker, and whether sleeping out is allowed in the rain.
-3. **Romance:** in this pass, or a second step after avoidance is proven.
-4. **Measuring the signals:** a new signal-reader player with gate bands, or the detective with signals on and off, and whether the detective reads the new signals.
-5. **Where it is written:** a new design doc (`docs/designs/movement.md`) linked from `barn_spike.md`, with the reversed Non-Goals marked as superseded.
+2. **Romance:** in this pass, or a second step after avoidance is proven.
+3. **Measuring the signals:** a new signal-reader player with gate bands, or the detective with signals on and off, and whether the detective reads the new signals.
+4. **Where it is written:** a new design doc (`docs/designs/movement.md`) linked from `barn_spike.md`, with the reversed Non-Goals marked as superseded.
 
 **Suggested build stages** (implementation readiness), each closed by design gates:
 
