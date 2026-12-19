@@ -221,6 +221,11 @@ All social rules read from one list of who met whom. Most friction comes from co
    - **No flicker:** once a colonist withdraws, they keep doing so until the grudge or strain is clearly below the trigger.
    - **Least-stress choice.** A colonist who passes the trigger picks whichever option is less stressful. For the night, that is staying in (stress from each resented shelter-mate present, plus crowding) or sleeping out (rain strain if it is raining, little or nothing if it is dry). For meals, it is the table (stress from each resented person present) or eating alone (the friendship and company they miss).
    - **Rain:** on a dry night one serious grudge is enough to sleep out. On a wet night the rain usually wins unless the colonist resents several shelter-mates, or one very badly. The rule produces that without a special case. Calibrate it so that one ordinary serious grudge does not outweigh rain.
+5. **Romance is part of this pass** (2026-12-19). It is built as the last stage, after avoidance is shown to work, so a failing gate can be traced to one change.
+   - **Reuse first:** a couple's time together comes from the meeting list. Friendship fades when they don't meet, and the existing couple-apart strain applies per setting (work, and now night). A separate time-together counter is added only if the triangle runs show these pieces can't produce a breakup.
+   - **Drift-apart breakups** get their own rule ID, cause record and reveal line, and the triangle story buckets are re-checked (gates s3-criterion-a and s3-rachel-drama).
+   - **The affair clue:** both lovers sleeping out on the same night raises the chance the affair is discovered. The digest never says "affair".
+   - **Tested on the triangle scenario.** Its scripted player needs a shelter policy so Sally and Hector can be kept together or split on purpose. Suggested check: the breakup rate when they are split is at least X points higher than when they share a shelter, over 2,000 triangle seeds.
 
 **Decisions the author still needs to make:**
 
@@ -229,7 +234,7 @@ All social rules read from one list of who met whom. Most friction comes from co
    - the crowding penalty;
    - each scripted player's shelter policy;
    - the new wording for the camp-shelter-pays and camp-rack-pays gates.
-2. **Romance:** in this pass, or a second step after avoidance is proven.
+2. **Where flirting happens:** only at work and rest-day spots as today, or also at meals and in a shared shelter.
 3. **Measuring the signals:** a new signal-reader player with gate bands, or the detective with signals on and off, and whether the detective reads the new signals.
 4. **Where it is written:** a new design doc (`docs/designs/movement.md`) linked from `barn_spike.md`, with the reversed Non-Goals marked as superseded.
 
