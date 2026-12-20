@@ -189,7 +189,7 @@ All social rules read from one list of who met whom. Most friction comes from co
 - Player-assigned meals, dinner tables and cook fires (dinner tables are a likely later lever, working like shelters).
 - A visual map or positions.
 - Play past the barn.
-- Making romance common in the standard scenario.
+- Making romance dominate the standard scenario (it should become possible before the barn, held by a measured couples-per-run check).
 
 ## Alternatives Weighed
 
@@ -226,6 +226,10 @@ All social rules read from one list of who met whom. Most friction comes from co
    - **Drift-apart breakups** get their own rule ID, cause record and reveal line, and the triangle story buckets are re-checked (gates s3-criterion-a and s3-rachel-drama).
    - **The affair clue:** both lovers sleeping out on the same night raises the chance the affair is discovered. The digest never says "affair".
    - **Tested on the triangle scenario.** Its scripted player needs a shelter policy so Sally and Hector can be kept together or split on purpose. Suggested check: the breakup rate when they are split is at least X points higher than when they share a shelter, over 2,000 triangle seeds.
+6. **Flirting happens everywhere** (2026-12-20): at work, on rest-day spots, at meals and in a shared shelter.
+   - **Weighted like friction.** Flirting at a meal counts for less than flirting during a shift, so the share of romance that starts at work stays the larger part. Flirting rules get their own row in the rule-by-setting table and their own rule IDs.
+   - **Side effects:** more flirting also means more rejections, harassment, jealousy and affairs. Whole-colony meals put every attracted pair together twice a day. The runaway guard and the 70% work-share check should count these events as well as friction.
+   - **New romance check:** couples now have a real chance to form before the barn in standard runs. Add a measured check on couples per run (target to be set from the first sweep), so romance neither stays absent nor takes over.
 
 **Decisions the author still needs to make:**
 
@@ -234,9 +238,8 @@ All social rules read from one list of who met whom. Most friction comes from co
    - the crowding penalty;
    - each scripted player's shelter policy;
    - the new wording for the camp-shelter-pays and camp-rack-pays gates.
-2. **Where flirting happens:** only at work and rest-day spots as today, or also at meals and in a shared shelter.
-3. **Measuring the signals:** a new signal-reader player with gate bands, or the detective with signals on and off, and whether the detective reads the new signals.
-4. **Where it is written:** a new design doc (`docs/designs/movement.md`) linked from `barn_spike.md`, with the reversed Non-Goals marked as superseded.
+2. **Measuring the signals:** a new signal-reader player with gate bands, or the detective with signals on and off, and whether the detective reads the new signals.
+3. **Where it is written:** a new design doc (`docs/designs/movement.md`) linked from `barn_spike.md`, with the reversed Non-Goals marked as superseded.
 
 **Suggested build stages** (implementation readiness), each closed by design gates:
 
