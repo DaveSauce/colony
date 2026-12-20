@@ -2,7 +2,7 @@
 
 * **Author:** DaveSauce
 * **Date:** 2026-12-14
-* **Status:** Brainstorm, first Goldfish round. Seven reviewers ran in parallel: design, codebase details, zoom-out, comprehension, implementation readiness, structural and inventive catalyst. Author decisions taken so far are listed under "Key Decisions"; the rest are still open.
+* **Status:** Brainstorm, first Goldfish round complete. Seven reviewers ran in parallel: design, codebase details, zoom-out, comprehension, implementation readiness, structural and inventive catalyst. All decisions from that round are taken; see "Key Decisions".
 
 ## Overview
 
@@ -237,15 +237,23 @@ All social rules read from one list of who met whom. Most friction comes from co
      - detective − signal reader between 0 and 10 points;
      - oracle − detective ≥ 8 points (the existing camp-insight gate).
    - **The detective also reads the new signals,** as any attentive player would. The signal reader falls short of it because it lacks the detective's other clues (complaints and output debuffs).
+8. **Shelter defaults** (2026-12-20).
+   - **Unassigned colonists** sleep at the fire: one shared group, wet when it rains.
+   - **Crowding** adds a little strain each night, more for each person over 4. The amount is tuned.
+   - **Scripted players' shelter policies:**
+     - idle builds nothing;
+     - static builds the rack, then one shelter, and puts everyone in it (crowded);
+     - detective splits people using the clues it can see;
+     - signal reader moves anyone who slept out;
+     - oracle splits people using hidden feelings, so it stays the upper bound.
+   - **Camp design checks.** "Rack pays" is unchanged. "Shelter pays" (rack + shelter against rack only, ≥ 5 points) assumes a single shelter, so it splits in two:
+     - **first shelter pays:** one shelter against none, so getting everyone out of the rain is worth the wood;
+     - **second shelter pays:** two shelters against one crowded shelter, so splitting people up is worth the wood.
+     
+     The second check is the measure for tuning shelter cost and the crowding penalty.
+9. **A new design doc,** `docs/designs/movement.md`, linked from `barn_spike.md`. The spike decisions this reverses (the off-shift-grudge Non-Goal, Alternative Q, and "three levers and only these") are marked as superseded, not deleted.
 
-**Decisions the author still needs to make:**
-
-1. **Shelters:**
-   - the default for unassigned colonists;
-   - the crowding penalty;
-   - each scripted player's shelter policy;
-   - the new wording for the camp-shelter-pays and camp-rack-pays gates.
-2. **Where it is written:** a new design doc (`docs/designs/movement.md`) linked from `barn_spike.md`, with the reversed Non-Goals marked as superseded.
+**Decisions the author still needs to make:** none from this round. Numbers marked "tuned" or "X" are set during the build by sweeps against the checks above.
 
 **Suggested build stages** (implementation readiness), each closed by design gates:
 
