@@ -2,7 +2,7 @@
 
 * **Author:** DaveSauce
 * **Date:** 2026-12-14
-* **Status:** Brainstorm, first Goldfish round complete. Seven reviewers ran in parallel: design, codebase details, zoom-out, comprehension, implementation readiness, structural and inventive catalyst. All decisions from that round are taken; see "Key Decisions".
+* **Status:** Brainstorm finalized by the author on 2026-12-20, after one Goldfish round. Seven reviewers ran in parallel: design, codebase details, zoom-out, comprehension, implementation readiness, structural and inventive catalyst. All decisions from that round are taken; see "Key Decisions".
 
 ## Overview
 
@@ -102,7 +102,7 @@ The probe added whole-colony evening contact using the same friction and bond ru
   - a new save format, since the save schema is strict.
 - **Wood and gates:**
   - Two uncrowded shelters cost 100 wood: half the barn. With the rack that is 310 wood per run.
-  - The camp-shelter-pays and camp-rack-pays gates assume one shelter covers everyone, so they need restating ("first shelter pays", "second shelter pays") or retiring by author decision.
+  - The two camp gates (today's IDs `camp-rack-pays` and `camp-shelter-pays`) assume one shelter covers everyone, so they need restating or retiring by author decision. Decision 8 under "Key Decisions" restates them.
   - Reviewers suggested making later shelters cheaper, for example lean-tos at about 25 wood, so splitting people at night costs about as much as moving a crew.
 - **Players:** every scripted player (idle, static, detective, oracle, signal reader) needs a shelter policy. The oracle has to use hidden feelings for its policy, or it stops being the upper bound and the order detective ≤ oracle can flip.
 - **A recorded decision is changed:** Goal 3 of the spike says the player has three levers "and only these". Shelter assignment is a fourth, and should be recorded as an author decision.
@@ -246,9 +246,12 @@ All social rules read from one list of who met whom. Most friction comes from co
      - detective splits people using the clues it can see;
      - signal reader moves anyone who slept out;
      - oracle splits people using hidden feelings, so it stays the upper bound.
-   - **Camp design checks.** "Rack pays" is unchanged. "Shelter pays" (rack + shelter against rack only, ≥ 5 points) assumes a single shelter, so it splits in two:
-     - **first shelter pays:** one shelter against none, so getting everyone out of the rain is worth the wood;
-     - **second shelter pays:** two shelters against one crowded shelter, so splitting people up is worth the wood.
+   - **Camp design checks.** Each check plays the detective 400 times with and without a building and requires the barn rate to improve by a set margin. The old word "pays" in their names is replaced by "improves results":
+     - **The rack improves results** (today's `camp-rack-pays`): the rack and shelters against no buildings. Unchanged apart from the name.
+     - **The first shelter improves results:** one shelter against none, so getting everyone out of the rain is worth the wood. This replaces `camp-shelter-pays` (rack + shelter against rack only, ≥ 5 points), which assumes a single shelter.
+     - **A second shelter improves results:** two shelters against one crowded shelter, so splitting people up is worth the wood.
+     
+     The gate IDs are renamed to match, for example `camp-rack-improves`, `camp-first-shelter-improves` and `camp-second-shelter-improves`.
      
      The second check is the measure for tuning shelter cost and the crowding penalty.
 9. **A new design doc,** `docs/designs/movement.md`, linked from `barn_spike.md`. The spike decisions this reverses (the off-shift-grudge Non-Goal, Alternative Q, and "three levers and only these") are marked as superseded, not deleted.
