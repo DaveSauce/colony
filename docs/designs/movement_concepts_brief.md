@@ -230,6 +230,13 @@ All social rules read from one list of who met whom. Most friction comes from co
    - **Weighted like friction.** Flirting at a meal counts for less than flirting during a shift, so the share of romance that starts at work stays the larger part. Flirting rules get their own row in the rule-by-setting table and their own rule IDs.
    - **Side effects:** more flirting also means more rejections, harassment, jealousy and affairs. Whole-colony meals put every attracted pair together twice a day. The runaway guard and the 70% work-share check should count these events as well as friction.
    - **New romance check:** couples now have a real chance to form before the barn in standard runs. Add a measured check on couples per run (target to be set from the first sweep), so romance neither stays absent nor takes over.
+7. **A new signal-reader player** (2026-12-20). It sees only who ate alone and who slept out, and acts on nothing else.
+   - **Proposed policy:** when a colonist ate alone or slept out on 2 of the last 3 days, move them away from the crew-mate or shelter-mate they shared the most signals with. It keeps the same low-food move and build plan as the other players, so the comparison is fair.
+   - **Proposed gates** (paired seeds, 400 standard runs):
+     - signal reader − static ≥ 10 points;
+     - detective − signal reader between 0 and 10 points;
+     - oracle − detective ≥ 8 points (the existing camp-insight gate).
+   - **The detective also reads the new signals,** as any attentive player would. The signal reader falls short of it because it lacks the detective's other clues (complaints and output debuffs).
 
 **Decisions the author still needs to make:**
 
@@ -238,8 +245,7 @@ All social rules read from one list of who met whom. Most friction comes from co
    - the crowding penalty;
    - each scripted player's shelter policy;
    - the new wording for the camp-shelter-pays and camp-rack-pays gates.
-2. **Measuring the signals:** a new signal-reader player with gate bands, or the detective with signals on and off, and whether the detective reads the new signals.
-3. **Where it is written:** a new design doc (`docs/designs/movement.md`) linked from `barn_spike.md`, with the reversed Non-Goals marked as superseded.
+2. **Where it is written:** a new design doc (`docs/designs/movement.md`) linked from `barn_spike.md`, with the reversed Non-Goals marked as superseded.
 
 **Suggested build stages** (implementation readiness), each closed by design gates:
 
