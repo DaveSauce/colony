@@ -1,31 +1,31 @@
-# Stage 1 of all-day movement: where the meeting record lives
+# Stage 2 of all-day movement: how meals are measured against work
 
-> **BLUF:** Recommend option A: the attendance step writes the day's meetings into `today.meetings`, next to `whereabouts`. Later stages decide eating alone and sleeping out in that same step, the log and the why-view can print the record, and event hashes stay unchanged because the record is state, not events. The cost is a little more state per day and one more field for `emptyToday()` and the commit paths.
+> **BLUF:** Recommend option A. Work rules stay exactly as they are, and a meal counts as a fraction of one work shift: (meal hours ÷ shift hours) × intensity ÷ (group size − 1). It is the only option that meets "work comes out the same at intensity 1" exactly, and it can be proved with stage 1's fingerprint check. The cost is that work is the reference unit rather than a term in the formula, so crew size still doesn't dilute work contact.
+
+(The stage 1 version of this file is in git history at commit c4849b4.)
 
 ## Alternatives Considered
 
-### A. Stored in `today.meetings`, written by the attendance step (recommended)
+### A. Work is the unit; meals are measured against it (recommended)
 
-The attendance step already settles everyone's whereabouts from the frozen start-of-day snapshot ([attendance.ts](../../src/core/steps/attendance.ts)). It would also write one list of meetings per setting:
+- **How:** every existing work rule is untouched. A meal gain is the work amount × (meal hours ÷ 9) × intensity ÷ (group size − 1). At a table of 8, breakfast and dinner together count as 0.024 of a shift per pair at intensity 1.
+- **Pros:**
+  - Work behaviour is identical by construction.
+  - With meal intensities at 0, the run fingerprints must match today's exactly, which is a strong, cheap check.
+  - Intensities stay readable: 1 means "an hour at a meal is as tense as an hour at work".
+- **Cons:** a crew of 3 still gets a full shift per pair, as today. The formula is applied in full only to the new settings.
+- **Measured** (400 standard seeds, static player, intensity 1): work is 85% of the contact where grudges can form (work and meals), and 70% if rest-day spots are counted too.
 
-- work: crew-mates present at the same site;
-- breakfast and dinner: everyone who attends;
-- night: the fire group, or shelter groups later;
-- rest spot: colonists at the same beach or woods spot.
+### B. The formula applies to work too, then retune
 
-- **For:** stages 3 and 4 add eat-alone and sleep-out choices, and those belong in the same step. Writing them into the same list keeps one source of truth. The single-seed log and the end-of-run reveal can read the list directly. It costs no extra computation in later steps.
-- **Against:** the list is stored in every day's state, so there is a new path in `commit.ts` and a new field in `Today`.
+- **How:** work contact becomes 9 × intensity ÷ (crew size − 1), so a crew of 3 halves each pair's friction and bond.
+- **Pros:** one formula everywhere. It suits the finished game, which will have larger crews.
+- **Cons:**
+  - It changes work at intensity 1: crews of 3 change, crews of 2 don't. That breaks the stage requirement and moves every gate.
+  - It mixes a work retune with the meal change, so a failing gate has two possible causes.
 
-### B. Worked out on demand by a Snapshot helper
+### C. Scale the roll instead of the amount
 
-`snap.meetings()` would derive the list from whereabouts and structures each time a step asks.
-
-- **For:** no new state, and no commit path.
-- **Against:** the eat-alone and sleep-out choices in later stages are decisions with random draws. They must be made once and stored, so the list would move into state in stage 4 anyway. Several steps would repeat the work.
-
-### C. A new step straight after attendance
-
-A separate "meetings" step builds the list.
-
-- **For:** attendance stays as it is.
-- **Against:** the step order and the stage switch both change for no behaviour gain. The precedence rules (disabled, benched, resting) would be split across two files.
+- **How:** a meal makes friction rarer (chance × factor) but keeps its full size (1.0).
+- **Pros:** gains are the same size as at work.
+- **Cons:** at a factor of about 0.01, meal friction becomes a rare one-point jolt rather than a steady small cost. That reads as noise the player can't respond to. Scaling the amount (A) keeps it smooth. Either way, each meal gets its own rule ID and draw, so no work roll moves.
