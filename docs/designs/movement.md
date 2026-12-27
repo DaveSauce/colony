@@ -27,7 +27,7 @@ The record is built from the day's settled whereabouts. It uses no random draws,
 
 ## Which rules apply where
 
-One row per rule that two colonists can trigger by being together. A number is the rule's weight in that setting: 1 is today's behaviour, and "—" means the rule does not apply there. In stage 1 every new cell is 0, so nothing changes. Each new weight gets its own rule ID when it first becomes non-zero, so a meal roll never reuses the work roll for the same pair and day.
+One row per rule that two colonists can trigger by being together. A number is the rule's intensity in that setting (see "The contact model"): 1 is today's behaviour, and "—" means the rule does not apply there. In stage 1 every new cell is 0, so nothing changes. Each new weight gets its own rule ID when it first becomes non-zero, so a meal roll never reuses the work roll for the same pair and day.
 
 | Rule (step) | work | breakfast | dinner | night | rest |
 |---|---|---|---|---|---|
@@ -64,14 +64,46 @@ Stage 1 sweep, 400 seeds, static player:
 | standard | 164 | 1,182 | 1,182 | 1,182 | 41 | 4% |
 | triangle | 181 | 1,332 | 1,332 | 1,332 | 48 | 4% |
 
-**What this means for stage 2.** Whole-colony meals put every pair together twice a day, so by raw counts work is only 4% of contact. To keep at least 70% of grudge and friendship gains coming from work (brief, decision 1), a meal pair-meeting must weigh well under a hundredth of a work pair-meeting, or meal contact must be scaled down by group size. Stage 2 sets this from a sweep against the 70% check. The count is only of meetings; the share of actual gains is tallied in stage 2, when meals first have an effect.
+**What this means for stage 2.** Whole-colony meals put every pair together twice a day, so by raw counts work is only 4% of contact. Counting meetings is the wrong measure; the contact model below replaces it.
+
+## The contact model (author decision, 2026-12-27)
+
+Contact between two colonists is measured in time, not meetings:
+
+> **contact = hours × intensity ÷ (group size − 1)**
+
+- **Hours:** how long the setting lasts. A day schedule in tuning, set once. The finished game's map needs this clock anyway.
+- **÷ (group size − 1):** attention is split. At a table of 8 you can't spend the whole hour with each of the other 7. On a crew of 3 you spend the whole shift with your two crew-mates.
+- **Intensity:** per rule and setting. This is where tuning happens, and the numbers stay readable (for example friction 1.0 per hour at work, 0.5 at meals).
+
+**Why time matters most for grudges** (author): a colonist who has to spend their waking hours beside someone they dislike will be unhappy. Someone they dislike just as much but only see at meals is easily tolerated. So every grudge effect scales with time together, not only new friction: the Surly-companion penalty and grudge strain as well. A short meal with an enemy costs little; a shift beside them costs a lot.
+
+**Starting schedule** (guesses, to be tuned):
+
+| Setting | Hours | Notes |
+|---|---|---|
+| work | 9 | includes lunch at the site |
+| breakfast | 0.5 | |
+| dinner | 1 | |
+| night | 2 | the awake evening only; sleep doesn't count |
+| rest | 6 | a day off at a shared spot |
+
+**Measured work share** (400 standard seeds, static player, schedule above, every intensity 1):
+
+| How contact is counted | Meals only | Meals + night |
+|---|---|---|
+| meetings | 4% | 4% |
+| hours together | 42% | 25% |
+| hours ÷ (group size − 1) | 67% | 53% |
+
+Average group sizes: work 2.5, rest 2.3, breakfast, dinner and night 7.6. Time and group size together bring work close to the 70% check before any tuning. Intensity closes the rest, because work is more stressful than a meal. Stage 2 sets the intensities by a sweep against that check; night stays at 0 until stage 3.
 
 ## Build stages
 
 Each stage is built and checked on its own, so a failing gate can be traced to one change.
 
 1. **The meeting record, with every new weight at 0.** Check: event fingerprints identical to the code before it, on 400 standard and 2,000 triangle seeds (static player). **Done 2026-12-27: 0 differences in 2,400 runs; all design gates pass with unchanged output.**
-2. **Meals.** Breakfast and dinner weights in tuning, a tally of grudge and friendship gains by setting, and the runaway guard from the brief. Check: the camp gates still pass, and at least 70% of gains come from work.
+2. **Meals.** The contact model: the day schedule and per-rule intensities in tuning, with breakfast and dinner switched on. A tally of grudge and friendship gains by setting, and the runaway guard from the brief. Check: the camp gates still pass, and at least 70% of gains come from work.
 3. **Several shelters:** assignment, crowding above 4, rain by shelter, and a shelter policy for every scripted player. Check: the camp gates, renamed "The rack improves results", "The first shelter improves results" and "A second shelter improves results".
 4. **Eating alone and sleeping out, the signals, and the signal-reader player.** Triggers tested at grudge levels of about 3 and about 5, plus a strain trigger, with hysteresis. Check: static < signal reader < detective ≤ oracle, with the margins in the brief.
 5. **Couples and affairs at night,** on the triangle scenario. Check: the new triangle checks, plus `s3-criterion-a` and `s3-rachel-drama`.
