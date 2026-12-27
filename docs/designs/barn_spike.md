@@ -75,7 +75,7 @@ The spike exists to test, with a playable build and measurable checks, whether e
         *   **Disabled:** after 7 short days in a row while at half output, or after 2 days in a row with no food at all.
         *   **Recovery:** 2 full days in a row move a colonist up one level (disabled → half → normal). Disabled colonists still receive rations.
     *   **Rationing:** greedy colonists take a full ration first. Everyone else gets 1 food. Leftovers top colonists up to a full ration, in the order set by the player's starvation rule.
-3.  **Three player levers, and only these:**
+3.  **Three player levers, and only these:** *(Superseded 2026-12-27 by [movement.md](movement.md): shelter assignment becomes a fourth lever, and the camp work had already added building.)*
     *   **Crews:** which site each colonist works at (2 fishing sites, 2 wood sites). Crews persist until the player changes them.
     *   **Rest days:** which days of the week each colonist rests, from 0 to 7. A rest day lowers strain, which makes the colonist happier: by a lot for a lazy colonist, and by little or nothing for one who loves to work (low or high Diligence). Each rest day costs that colonist's output.
     *   **Starvation rule:** when food runs short, top up the workers first, or the hungriest first.
@@ -138,7 +138,7 @@ The spike exists to test, with a playable build and measurable checks, whether e
 *   **Society.** Religion, government, crime and justice, and property.
 *   **Food detail.** Nutrition, food preservation, and any inventory beyond one colony-wide food number.
 *   **Gender.** Attraction is a type match only.
-*   **More social simulation.** Gossip, witnesses, and grudges that build off-shift (apart from shared rest days). Calm, productive workers are the intended reward for good management (author decision).
+*   **More social simulation.** *(Off-shift grudges superseded 2026-12-27 by [movement.md](movement.md): meals and nights now count, with work carrying most of the weight.)* Gossip, witnesses, and grudges that build off-shift (apart from shared rest days). Calm, productive workers are the intended reward for good management (author decision).
 *   **Character fields from the paper-notes schema that the spike does not use,** such as bladder, religion, fervor and criminal history.
 *   **More player levers.** No talking to colonists, punishing them, or overriding a disobedient colonist.
 *   **Other platforms.** React Native and native apps. The core is kept portable, but there is no cross-platform tooling in the spike.
@@ -412,6 +412,10 @@ The static player now does badly (about 11%): its low-food move piles every wood
 
 The new event changes the events hash, so saves made before this change replay under "the rules have changed"; the outcome is the same.
 
+### All-day movement (2026-12-27)
+
+Colonists now meet at breakfast, work, dinner, night and rest spots, not only at work. The design, its build stages and the rule-by-meeting-point table are in [movement.md](movement.md); the reasoning is in [movement_concepts_brief.md](movement_concepts_brief.md). It reverses three decisions in this doc, each marked "superseded" in place: Goal 3's "three player levers, and only these", the Non-Goal on off-shift grudges, and Alternative Q.
+
 ### Guard rails
 
 *   An eslint import rule stops `src/core` from importing React, the DOM, Node modules, `src/web` or `src/runner`. `npm test` runs lint first. Running `vitest` on its own skips lint, so CI and the stage gates always use `npm test`.
@@ -536,6 +540,8 @@ The save holds the full current state alongside the orders, and loads it directl
 *   **Reason for rejection:** Replaced by author with four sites and persistent crews (Analysis 19).
 
 #### Alternative Q: Extra visible drama for skilled players (off-shift grudges, reputations)
+
+*Superseded 2026-12-27 by [movement.md](movement.md): off-shift grudges are now part of the design, and trouble shows itself as signals for the player to read.*
 
 *   **Pros:** more story in well-run colonies.
 *   **Cons:** good management stops being rewarded with calm.

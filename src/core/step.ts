@@ -49,6 +49,7 @@ export function emptyToday(): Today {
     rations: {},
     skipped: [],
     resting: [],
+    meetings: { work: [], breakfast: [], dinner: [], night: [], rest: [] },
   };
 }
 

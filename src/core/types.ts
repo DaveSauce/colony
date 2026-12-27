@@ -94,6 +94,13 @@ export type Whereabouts =
   | { kind: "alone"; job: JobId }
   | { kind: "disabled" };
 
+/**
+ * The day's meeting points, where colonists can affect each other. See docs/designs/movement.md. In stage 1 only
+ * work and rest have any effect; the others are recorded but weigh 0.
+ */
+export const SETTING_IDS = ["work", "breakfast", "dinner", "night", "rest"] as const;
+export type SettingId = (typeof SETTING_IDS)[number];
+
 export interface Meals {
   caught: number;
   eatenFresh: number;
@@ -115,6 +122,8 @@ export interface Today {
   rations: Record<Id, number>;
   skipped: Id[];
   resting: Id[];
+  /** Who was together today, per setting: groups of two or more, each sorted by id. Written by attendance. */
+  meetings: Record<SettingId, Id[][]>;
 }
 
 export interface State {

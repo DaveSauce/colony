@@ -1,7 +1,7 @@
 // Step 3: each colonist's whereabouts for the day. See docs/designs/barn_spike.md, file 29.
 import { declareRules } from "../registry";
 import type { Snapshot } from "../snapshot";
-import type { GameEvent, Id, SpotId, StepResult, Whereabouts, Write } from "../types";
+import type { GameEvent, Id, SettingId, SpotId, StepResult, Whereabouts, Write } from "../types";
 import { colonist, event } from "../write";
 
 declareRules("attendance", ["rest-day", "disabled-absent", "benched", "refuse", "skip-work", "disobey", "leisure-spot"]);
@@ -77,8 +77,31 @@ export function attendanceStep(snap: Snapshot): StepResult {
   return {
     writes,
     events,
-    today: { whereabouts, resting: resting.sort(byId), skipped: skipped.sort(byId) },
+    today: { whereabouts, resting: resting.sort(byId), skipped: skipped.sort(byId), meetings: meetings(snap, whereabouts) },
   };
+}
+
+/**
+ * Who was together today, for docs/designs/movement.md. Pure and draw-free, and nothing reads it yet, so it can't
+ * change a run. Work groups are crews present at the same site; working alone meets nobody. Everyone not disabled eats
+ * breakfast and dinner together and spends the night at the one fire or shelter. Rest groups are the shared leisure
+ * spots; the tent is private, as in sharedSpot. Groups of one are dropped.
+ */
+export function meetings(snap: Snapshot, whereabouts: Readonly<Record<Id, Whereabouts>>): Record<SettingId, Id[][]> {
+  const byPlace = new Map<string, Id[]>();
+  for (const i of snap.ids()) {
+    const w = whereabouts[i];
+    const place = w?.kind === "site" ? `work:${w.site}` : w?.kind === "spot" && SHARED_SPOTS.includes(w.spot) ? `rest:${w.spot}` : null;
+    if (place !== null) byPlace.set(place, [...(byPlace.get(place) ?? []), i]);
+  }
+  const groups = (prefix: string) =>
+    [...byPlace.entries()]
+      .filter(([place, ids]) => place.startsWith(prefix) && ids.length >= 2)
+      .map(([, ids]) => [...ids].sort((a, b) => a - b))
+      .sort((a, b) => (a[0] as Id) - (b[0] as Id));
+  const awake = snap.ids().filter((i) => snap.colonist(i).level !== "disabled").sort((a, b) => a - b);
+  const together = awake.length >= 2 ? [awake] : [];
+  return { work: groups("work:"), breakfast: together, dinner: together.map((g) => [...g]), night: together.map((g) => [...g]), rest: groups("rest:") };
 }
 
 /**

@@ -4,7 +4,7 @@ import { createRun } from "../core/init";
 import { playerView, type PlayerView } from "../core/playerView";
 import { score } from "../core/score";
 import { step } from "../core/step";
-import type { CastFlavour, EventType, GameEvent, Orders, Starvation, State, StructureId } from "../core/types";
+import { SETTING_IDS, type CastFlavour, type EventType, type GameEvent, type Orders, type SettingId, type Starvation, type State, type StructureId } from "../core/types";
 import { label, type Bucket } from "./labeler";
 import { makePlayer, type PlayerMemory, type PlayerName } from "./players";
 
@@ -29,6 +29,8 @@ export interface RunSummary {
   counts: Partial<Record<EventType, number>>;
   surlyDays: number;
   debuffSiteDays: number;
+  /** Pair-meetings per setting over the run: a group of n counts n × (n − 1) / 2 each day. See docs/designs/movement.md. */
+  meetings: Record<SettingId, number>;
   /** The story bucket, for triangle runs. */
   bucket?: Bucket;
 }
@@ -63,6 +65,7 @@ export function playRun(
   const all: GameEvent[] = [];
   let surlyDays = 0;
   let debuffSiteDays = 0;
+  const meetings = Object.fromEntries(SETTING_IDS.map((k) => [k, 0])) as Record<SettingId, number>;
   const surlyBase = content.tuning.surly?.base as number;
   const surlyGrit = content.tuning.surly?.grit as number;
   while (state.ended === null) {
@@ -73,6 +76,7 @@ export function playRun(
     all.push(...dayEvents);
     surlyDays += state.colonists.filter((c) => c.strain >= surlyBase + surlyGrit * c.traits.grit).length;
     debuffSiteDays += Object.values(state.today.debuff).filter((d) => d > 0).length;
+    for (const k of SETTING_IDS) for (const g of state.today.meetings[k]) meetings[k] += (g.length * (g.length - 1)) / 2;
     if (onDay) onDay({ orders, events: dayEvents, view: playerView(state, dayEvents, content), state });
   }
   const counts: Partial<Record<EventType, number>> = {};
@@ -90,6 +94,7 @@ export function playRun(
       counts,
       surlyDays,
       debuffSiteDays,
+      meetings,
       ...(config.scenario === "triangle" ? { bucket: label(all) } : {}),
     },
   };

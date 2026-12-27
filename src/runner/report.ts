@@ -1,6 +1,6 @@
 // Runner output. See docs/designs/barn_spike.md, file 52.
 import type { PlayerView } from "../core/playerView";
-import type { GameEvent, State } from "../core/types";
+import { SETTING_IDS, type GameEvent, type State } from "../core/types";
 import type { RunSummary } from "./game";
 import { BUCKETS } from "./labeler";
 import type { GateResult } from "./targets";
@@ -21,8 +21,17 @@ export function sweepReport(label: string, runs: readonly RunSummary[]): string 
     `${label}: ${n} runs`,
     `  barn ${pct(count("barn"), n)}   perished ${pct(count("perished"), n)}   timeout ${pct(count("timeout"), n)}`,
     `  score mean ${mean(scores).toFixed(1)} (sd ${sd(scores).toFixed(1)})   barn day mean ${barnDays.length ? mean(barnDays).toFixed(1) : "–"}`,
+    meetingsLine(runs),
     ...bucketChart(runs),
   ].join("\n");
+}
+
+/** Average pair-meetings per run for each setting, and work's share of them. See docs/designs/movement.md. */
+function meetingsLine(runs: readonly RunSummary[]): string {
+  const avg = SETTING_IDS.map((k) => [k, mean(runs.map((r) => r.meetings[k]))] as const);
+  const total = avg.reduce((s, [, v]) => s + v, 0);
+  const work = avg.find(([k]) => k === "work")?.[1] ?? 0;
+  return `  meetings per run: ${avg.map(([k, v]) => `${k} ${v.toFixed(0)}`).join(", ")}   work share ${total > 0 ? ((100 * work) / total).toFixed(0) : "–"}%`;
 }
 
 /** A text bar chart of story buckets, for triangle runs. */
