@@ -4,7 +4,7 @@ import { range, type Content } from "./content";
 import { Snapshot } from "./snapshot";
 import { STEP_FNS } from "./steps";
 import type { GameEvent, Id, Orders, State, Today } from "./types";
-import { EVENT_TYPES } from "./types";
+import { emptyGains, EVENT_TYPES } from "./types";
 
 /** The 14 steps of a day, in order. */
 export const STEPS = [
@@ -50,6 +50,7 @@ export function emptyToday(): Today {
     skipped: [],
     resting: [],
     meetings: { work: [], breakfast: [], dinner: [], night: [], rest: [] },
+    gains: emptyGains(),
   };
 }
 

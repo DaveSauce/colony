@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { playRun } from "../../src/runner/game";
-import { SETTING_IDS } from "../../src/core/types";
-import { content } from "../helpers/state";
+import { emptyGains, SETTING_IDS } from "../../src/core/types";
+import { playRun, refusalPairShare, type RunSummary } from "../../src/runner/game";
+import { metric } from "../../src/runner/targets";
+import { content, makeState } from "../helpers/state";
 
 describe("playRun meetings tally", () => {
   it("counts n × (n − 1) / 2 pair-meetings per group, for all five settings", () => {
@@ -12,5 +13,42 @@ describe("playRun meetings tally", () => {
     expect(Object.keys(r.summary.meetings).sort()).toEqual([...SETTING_IDS].sort());
     expect(r.summary.meetings.work).toBe(work);
     expect(work).toBeGreaterThan(0);
+  });
+});
+
+describe("refusal pairs and the meal gates' metrics", () => {
+  it("counts the share of the 56 ordered pairs at refusal heat", () => {
+    const s = makeState((x) => {
+      for (const c of x.colonists) {
+        c.traits.temper = 0;
+        c.strain = 0;
+      }
+      x.pairs["0|1"]!.grievance = 7;
+      x.colonists[2]!.level = "disabled";
+      x.pairs["2|3"]!.grievance = 9; // disabled colonists still count
+    });
+    expect(refusalPairShare(s, content, 1)).toBeCloseTo((100 * 2) / 56, 12);
+  });
+
+  it("records refusal pairs after day 30, or null when the run ends sooner", () => {
+    const r = playRun({ scenario: "standard", cast: "random", player: "idle" }, 7, content);
+    expect(r.summary.day >= 30 ? typeof r.summary.refusalPairs : r.summary.refusalPairs).toBe(r.summary.day >= 30 ? "number" : null);
+  });
+
+  const withGains = (work: number, breakfast: number, other: number, refusal: number | null): RunSummary => {
+    const gains = emptyGains();
+    gains.work.grudge = work;
+    gains.breakfast.grudge = breakfast;
+    gains.other.grudge = other;
+    return { gains, refusalPairs: refusal } as RunSummary;
+  };
+
+  it("pools work's share of grudge gains, leaves out 'other', and reads no gains as 100", () => {
+    expect(metric("workGrudgeShare", [withGains(3, 1, 50, 0), withGains(5, 1, 0, 0)])).toBeCloseTo(80, 12);
+    expect(metric("workGrudgeShare", [withGains(0, 0, 4, 0)])).toBe(100);
+  });
+
+  it("averages refusal pairs over the runs that reached day 30", () => {
+    expect(metric("refusalPairsMean", [withGains(0, 0, 0, 2), withGains(0, 0, 0, null), withGains(0, 0, 0, 4)])).toBe(3);
   });
 });

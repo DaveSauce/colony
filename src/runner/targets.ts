@@ -1,6 +1,7 @@
 // The gate table: schema, metrics and evaluation. See docs/designs/barn_spike.md, file 49.
 import { z } from "zod";
 import type { Content } from "../core/content";
+import { SETTING_IDS, type SettingId } from "../core/types";
 import { seedRange, sweep, type GameConfig, type RunSummary } from "./game";
 import { BUCKETS, type Bucket } from "./labeler";
 import { PLAYER_NAMES } from "./players";
@@ -25,6 +26,8 @@ export const METRICS = [
   "bucketShare",
   "criterionA",
   "rachelDramaShare",
+  "workGrudgeShare",
+  "refusalPairsMean",
 ] as const;
 export type MetricId = (typeof METRICS)[number];
 
@@ -91,6 +94,14 @@ export function metric(id: MetricId, runs: readonly RunSummary[]): number {
       return (100 * runs.filter((r) => (r.counts.fight ?? 0) > 0).length) / runs.length;
     case "debuffSiteDaysMean":
       return mean(runs.map((r) => r.debuffSiteDays));
+    case "workGrudgeShare": {
+      // Pooled over the runs; "other" (hunger, covering) needs no meeting, so it is left out. No gains reads as 100.
+      const sum = (k: SettingId) => runs.reduce((s, r) => s + r.gains[k].grudge, 0);
+      const total = SETTING_IDS.reduce((s, k) => s + sum(k), 0);
+      return total > 0 ? (100 * sum("work")) / total : 100;
+    }
+    case "refusalPairsMean":
+      return mean(runs.flatMap((r) => (r.refusalPairs === null ? [] : [r.refusalPairs])));
   }
 }
 
@@ -152,6 +163,7 @@ export function evaluate(targets: readonly Target[], content: Content, onProgres
       return { target: t, value: largest, passed, detail: `largest ${largest.toFixed(1)}, ${over10} buckets > 10%, content ${shares.content.toFixed(1)}` };
     }
     let value: number;
+    let detail: string | undefined;
     if (t.compare) {
       const a = t.runs[t.compare.a];
       const b = t.runs[t.compare.b];
@@ -172,12 +184,17 @@ export function evaluate(targets: readonly Target[], content: Content, onProgres
     } else {
       const only = Object.values(t.runs)[0];
       if (!only) throw new Error(`target ${t.id}: no runs`);
-      value = metric(t.metric, runsFor(only, t.stage));
+      const runs = runsFor(only, t.stage);
+      value = metric(t.metric, runs);
+      if (t.metric === "refusalPairsMean") {
+        const reached = runs.filter((r) => r.refusalPairs !== null).length;
+        detail = `${reached} of ${runs.length} runs reached day 30`;
+      }
     }
     const passed =
       (p.range === undefined || (value >= p.range[0] && value <= p.range[1])) &&
       (p.min === undefined || value >= p.min) &&
       (p.max === undefined || value <= p.max);
-    return { target: t, value, passed };
+    return { target: t, value, passed, ...(detail ? { detail } : {}) };
   });
 }

@@ -100,6 +100,16 @@ export type Whereabouts =
  */
 export const SETTING_IDS = ["work", "breakfast", "dinner", "night", "rest"] as const;
 export type SettingId = (typeof SETTING_IDS)[number];
+/** Where a grudge or friendship gain came from: a setting, or "other" (hunger and covering, which need no meeting). */
+export type GainKey = SettingId | "other";
+export const GAIN_KEYS: readonly GainKey[] = [...SETTING_IDS, "other"];
+export interface Gain {
+  grudge: number;
+  friendship: number;
+}
+export function emptyGains(): Record<GainKey, Gain> {
+  return Object.fromEntries(GAIN_KEYS.map((k) => [k, { grudge: 0, friendship: 0 }])) as Record<GainKey, Gain>;
+}
 
 export interface Meals {
   caught: number;
@@ -124,6 +134,8 @@ export interface Today {
   resting: Id[];
   /** Who was together today, per setting: groups of two or more, each sorted by id. Written by attendance. */
   meetings: Record<SettingId, Id[][]>;
+  /** Grudge and friendship gained today in the pressures step, by where it came from. See docs/designs/movement.md. */
+  gains: Record<GainKey, Gain>;
 }
 
 export interface State {

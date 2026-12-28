@@ -1,5 +1,6 @@
 // Step 12: strain gains and fades, and job complaints. See docs/designs/barn_spike.md, file 38.
 import { range } from "../content";
+import { mealGroups } from "../contact";
 import { declareRules } from "../registry";
 import type { Snapshot } from "../snapshot";
 import type { GameEvent, StepResult, Write } from "../types";
@@ -46,7 +47,15 @@ export function strainStep(snap: Snapshot): StepResult {
     if (job !== null && c.prefers === job) s -= snap.num("strain-liked-job", "amt");
     const threshold = snap.num("strain-grudge", "threshold");
     const grudges = snap.ids().filter((o) => o !== i && snap.sameSite(i, o) && snap.g(i, o) >= threshold).length;
-    if (grudges > 0) gain("grudge", snap.num("strain-grudge", "amt") * grudges);
+    // Meals: each resented person at the table adds a share of a shift's grudge strain (the contact factor).
+    let mealGrudge = 0;
+    for (const { factor, group } of mealGroups(snap, i)) {
+      const resented = group.filter((o) => o !== i && snap.g(i, o) >= threshold).length;
+      mealGrudge += snap.num("strain-grudge", "amt") * factor * snap.num("meal-contact", "strainGrudge") * resented;
+    }
+    // One call: gain() sets the event's value rather than adding to it. Work first, so meals at 0 change nothing.
+    const grudgeStrain = (grudges > 0 ? snap.num("strain-grudge", "amt") * grudges : 0) + mealGrudge;
+    if (grudgeStrain > 0) gain("grudge", grudgeStrain);
     if (got >= need) s -= snap.num("strain-fade", "fed");
     // A lazy colonist gains a lot from a day off; one who loves to work gains almost nothing.
     if (rest) s -= snap.num("strain-fade", "rest") * (1 - dil);

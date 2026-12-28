@@ -1,7 +1,7 @@
 # All-day movement
 
 * **Author:** DaveSauce
-* **Status:** Stage 1 of 5 built (2026-12-27): the meeting record, with every new weight at 0.
+* **Status:** Stages 1 and 2 of 5 built: the meeting record (2026-12-27) and meals (2026-12-28).
 * **Brief:** [movement_concepts_brief.md](movement_concepts_brief.md) holds the reasoning, the reviewers' findings and the author's decisions. This doc is the working record of what is built.
 * **Changes:** [barn_spike.md](barn_spike.md). The decisions this reverses are listed under "Superseded decisions" below.
 
@@ -27,23 +27,23 @@ The record is built from the day's settled whereabouts. It uses no random draws,
 
 ## Which rules apply where
 
-One row per rule that two colonists can trigger by being together. A number is the rule's intensity in that setting (see "The contact model"): 1 is today's behaviour, and "—" means the rule does not apply there. In stage 1 every new cell is 0, so nothing changes. Each new weight gets its own rule ID when it first becomes non-zero, so a meal roll never reuses the work roll for the same pair and day.
+One row per rule that two colonists can trigger by being together. A number is the rule's intensity in that setting (see "The contact model"): 1 is today's behaviour, and "—" means the rule does not apply there. Cells marked "(stage 2)" are the `meal-contact` intensities in tuning; the hours and group size come from the schedule (see "The contact model"). Each meal rolls its own friction draw (`friction-breakfast`, `friction-dinner`), so a meal roll never reuses the work roll for the same pair and day. Other cells marked 0 are not yet switched on.
 
 | Rule (step) | work | breakfast | dinner | night | rest |
 |---|---|---|---|---|---|
-| `friction` (pressures) | 1 | 0 (stage 1) | 0 (stage 1) | 0 (stage 1) | — |
-| `surly-crewmate` (pressures) | 1 | 0 (stage 1) | 0 (stage 1) | 0 (stage 1) | — |
+| `friction` (pressures) | 1 | 1 (stage 2) | 1 (stage 2) | 0 | — |
+| `surly-crewmate` (pressures) | 1 | 1 (stage 2) | 1 (stage 2) | 0 | — |
 | `grievance-cover` (pressures) | 1 | — | — | — | — |
-| `bond-crew` (pressures) | 1 | 0 (stage 1) | 0 (stage 1) | 0 (stage 1) | — |
+| `bond-crew` (pressures), friendship from company | 1 | 1 (stage 2) | 1 (stage 2) | 0 | — |
 | `bond-good-catch` (pressures) | 1 | — | — | — | — |
 | `bond-shared-rest` (pressures) | — | 0 (stage 1) | 0 (stage 1) | 0 (stage 1) | 1 |
-| `bond-fade` (pressures) | applies when a pair had no contact today; it will count every setting with a non-zero bond weight | | | | |
+| `bond-fade` (pressures) | applies when a pair didn't work or rest together today. Meals don't stop it: meal friendship is added after the fade and its floor, so meals slow a fade without stopping it | | | | |
 | `argue`, `fight` (clashes) | 1 | 0 (stage 1) | 0 (stage 1) | 0 (stage 1) | — |
 | `flirt` and its outcomes (flirting) | 1 | 0 (stage 1) | 0 (stage 1) | 0 (stage 1) | 1 |
 | `affair-discovery` (affairs) | 1 | 0 (stage 1) | 0 (stage 1) | 0 (stage 1) | — |
 | `couple-apart` (jealousy) | 1 | — | — | 0 (stage 1) | — |
 | `jealous-of-rival` (jealousy) | 1 | 0 (stage 1) | 0 (stage 1) | 0 (stage 1) | — |
-| `strain-grudge` (strain) | 1 | 0 (stage 1) | 0 (stage 1) | 0 (stage 1) | — |
+| `strain-grudge` (strain) | 1 | 1 (stage 2) | 1 (stage 2) | 0 | — |
 | `teamwork` (work) | 1 | — | — | — | — |
 | `cold-shoulder` (work) | 1 | — | — | — | — |
 | `refuse` (attendance) | 1 | — | — | — | — |
@@ -98,12 +98,42 @@ Contact between two colonists is measured in time, not meetings:
 
 Average group sizes: work 2.5, rest 2.3, breakfast, dinner and night 7.6. Time and group size together bring work close to the 70% check before any tuning. Intensity closes the rest, because work is more stressful than a meal. Stage 2 sets the intensities by a sweep against that check; night stays at 0 until stage 3.
 
+## Stage 2 results: meals (2026-12-28)
+
+Breakfast and dinner now count for friction, the Surly-companion penalty, friendship and grudge strain, at intensity 1. With every meal intensity at 0, all 2,400 fingerprint runs match stage 1 exactly, so work is unchanged.
+
+**Sweep** (`npx tsx experiments/meals.ts`): all four intensities scaled together. Each cell is the gate's value, and * marks a fail.
+
+| Gate | 0 | 0.5 | **1** | 2 | 4 | 8 |
+|---|---|---|---|---|---|---|
+| camp-idle-fails (barn %, ≤ 30) | 5.0 | 4.8 | 4.8 | 4.5 | 3.8 | 3.0 |
+| camp-skill (≥ 30) | 62.0 | 62.0 | 61.8 | 60.0 | 59.0 | 54.5 |
+| camp-fair-player (detective, 50–80) | 67.0 | 66.8 | 66.5 | 64.5 | 62.8 | 57.5 |
+| camp-insight (oracle − detective, ≥ 8) | 11.5 | 11.5 | 12.0 | 14.8 | 14.8 | 18.8 |
+| camp-rack-pays (≥ 15) | 60.8 | 61.5 | 61.3 | 58.8 | 57.0 | 52.0 |
+| camp-shelter-pays (≥ 5) | 14.0 | 13.3 | 12.5 | 10.8 | 13.5 | 14.3 |
+| s3-criterion-a (largest bucket, ≤ 50) | 44.0 | 44.0 | 45.3 | 45.7 | 47.4 | 49.5 |
+| s3-rachel-drama (≥ 20) | 34.9 | 34.8 | 33.7 | 34.3 | 33.6 | 32.4 |
+| move-meal-work-share (≥ 70) | 100.0 | 92.4 | 85.9 | 75.1 | 59.9* | 42.3* |
+| move-meal-runaway (≤ 5.86) | 0.9 | 0.8 | 0.9 | 1.1 | 1.3 | 2.1 |
+
+- **Default: 1.** Every gate passes there. The first failure is at 4, on the work-share gate. So meals could be about twice as tense per hour as now before they stop being the minor source.
+- **The work-share gate binds first.** Grudges don't run away even at 8 (2.1% of pairs at refusal heat, against 0.9% with meals off). The triangle's largest story bucket creeps toward its limit of 50 as meals get stronger.
+- **The oracle's lead grows with meal intensity** (11.5 → 18.8 points). Meal grudges are hidden, so a player who reads hidden state gains. Stage 4's signals (eating alone) are meant to give the fair player a way to see them.
+- **At intensity 1,** for the detective on 400 standard seeds: grudge gains are work 67%, breakfast 4%, dinner 7% and other (hunger, covering) 21%. Friendship gains are work 85%, breakfast 3%, dinner 5% and rest 7%.
+
+**What the gates measure:**
+- `move-meal-work-share` counts pressures-step grudge gains only: friction, the Surly penalty, and the crew and meal terms. Grudge from flirting, jealousy and affairs isn't counted, and neither is "other".
+- `move-meal-runaway` measures after day 30, on the runs that got there (355 of 400 at intensity 1). Its baseline with meals off is 0.86%. The +5-point margin is loose against so small a base, and can be tightened once later stages show what a real runaway looks like.
+
+Old saves made before this stage replay under "The rules have changed".
+
 ## Build stages
 
 Each stage is built and checked on its own, so a failing gate can be traced to one change.
 
 1. **The meeting record, with every new weight at 0.** Check: event fingerprints identical to the code before it, on 400 standard and 2,000 triangle seeds (static player). **Done 2026-12-27: 0 differences in 2,400 runs; all design gates pass with unchanged output.**
-2. **Meals.** The contact model: the day schedule and per-rule intensities in tuning, with breakfast and dinner switched on. A tally of grudge and friendship gains by setting, and the runaway guard from the brief. Check: the camp gates still pass, and at least 70% of gains come from work.
+2. **Meals.** **Done 2026-12-28; see "Stage 2 results".** The contact model: the day schedule and per-rule intensities in tuning, with breakfast and dinner switched on. A tally of grudge and friendship gains by setting, and the runaway guard from the brief. Check: the camp gates still pass, and at least 70% of gains come from work.
 3. **Several shelters:** assignment, crowding above 4, rain by shelter, and a shelter policy for every scripted player. Check: the camp gates, renamed "The rack improves results", "The first shelter improves results" and "A second shelter improves results".
 4. **Eating alone and sleeping out, the signals, and the signal-reader player.** Triggers tested at grudge levels of about 3 and about 5, plus a strain trigger, with hysteresis. Check: static < signal reader < detective ≤ oracle, with the margins in the brief.
 5. **Couples and affairs at night,** on the triangle scenario. Check: the new triangle checks, plus `s3-criterion-a` and `s3-rachel-drama`.

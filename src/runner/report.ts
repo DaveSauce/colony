@@ -1,6 +1,6 @@
 // Runner output. See docs/designs/barn_spike.md, file 52.
 import type { PlayerView } from "../core/playerView";
-import { SETTING_IDS, type GameEvent, type State } from "../core/types";
+import { GAIN_KEYS, SETTING_IDS, type GameEvent, type State } from "../core/types";
 import type { RunSummary } from "./game";
 import { BUCKETS } from "./labeler";
 import type { GateResult } from "./targets";
@@ -22,8 +22,19 @@ export function sweepReport(label: string, runs: readonly RunSummary[]): string 
     `  barn ${pct(count("barn"), n)}   perished ${pct(count("perished"), n)}   timeout ${pct(count("timeout"), n)}`,
     `  score mean ${mean(scores).toFixed(1)} (sd ${sd(scores).toFixed(1)})   barn day mean ${barnDays.length ? mean(barnDays).toFixed(1) : "–"}`,
     meetingsLine(runs),
+    gainsLine(runs),
     ...bucketChart(runs),
   ].join("\n");
+}
+
+/** Where grudge and friendship gains came from (pressures step only), as shares of the run total. */
+function gainsLine(runs: readonly RunSummary[]): string {
+  const share = (field: "grudge" | "friendship") => {
+    const by = GAIN_KEYS.map((k) => [k, runs.reduce((s, r) => s + r.gains[k][field], 0)] as const);
+    const total = by.reduce((s, [, v]) => s + v, 0);
+    return by.filter(([, v]) => v > 0).map(([k, v]) => `${k} ${((100 * v) / Math.max(total, 1e-9)).toFixed(0)}%`).join(", ") || "none";
+  };
+  return `  grudge gains: ${share("grudge")}   friendship gains: ${share("friendship")}`;
 }
 
 /** Average pair-meetings per run for each setting, and work's share of them. See docs/designs/movement.md. */

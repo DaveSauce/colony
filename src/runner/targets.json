@@ -246,5 +246,47 @@
     "pass": {
       "min": 20
     }
+  },
+  {
+    "id": "move-meal-work-share",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "a": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ]
+      }
+    },
+    "metric": "workGrudgeShare",
+    "note": "Work stays the main source of grudges: at least 70% of pressures-step grudge gains from settings come from work (docs/designs/movement.md).",
+    "pass": {
+      "min": 70
+    }
+  },
+  {
+    "id": "move-meal-runaway",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "a": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ]
+      }
+    },
+    "metric": "refusalPairsMean",
+    "note": "Meals must not make grudges snowball: the share of ordered pairs at refusal heat after day 30 stays within 5 points of the meals-off baseline (0.86%, measured 2026-12-28).",
+    "pass": {
+      "max": 5.86
+    }
   }
 ]

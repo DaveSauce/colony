@@ -2,7 +2,7 @@
 import type { Content } from "./content";
 
 /** Tuning blocks shared by several steps, not owned by one rule. */
-export const GLOBAL_BLOCKS: readonly string[] = ["economy", "surly", "heat", "ranges", "score"];
+export const GLOBAL_BLOCKS: readonly string[] = ["economy", "surly", "heat", "ranges", "score", "schedule"];
 
 const declared = new Map<string, string[]>();
 

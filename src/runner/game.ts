@@ -3,8 +3,9 @@ import type { Content } from "../core/content";
 import { createRun } from "../core/init";
 import { playerView, type PlayerView } from "../core/playerView";
 import { score } from "../core/score";
+import { Snapshot } from "../core/snapshot";
 import { step } from "../core/step";
-import { SETTING_IDS, type CastFlavour, type EventType, type GameEvent, type Orders, type SettingId, type Starvation, type State, type StructureId } from "../core/types";
+import { emptyGains, GAIN_KEYS, SETTING_IDS, type CastFlavour, type Gain, type GainKey, type EventType, type GameEvent, type Orders, type SettingId, type Starvation, type State, type StructureId } from "../core/types";
 import { label, type Bucket } from "./labeler";
 import { makePlayer, type PlayerMemory, type PlayerName } from "./players";
 
@@ -31,6 +32,10 @@ export interface RunSummary {
   debuffSiteDays: number;
   /** Pair-meetings per setting over the run: a group of n counts n × (n − 1) / 2 each day. See docs/designs/movement.md. */
   meetings: Record<SettingId, number>;
+  /** Grudge and friendship gained in the pressures step over the run, by where it came from. */
+  gains: Record<GainKey, Gain>;
+  /** Percent of the 56 ordered pairs at refusal heat (refuse.at) after day 30; null if the run ended sooner. */
+  refusalPairs: number | null;
   /** The story bucket, for triangle runs. */
   bucket?: Bucket;
 }
@@ -66,6 +71,8 @@ export function playRun(
   let surlyDays = 0;
   let debuffSiteDays = 0;
   const meetings = Object.fromEntries(SETTING_IDS.map((k) => [k, 0])) as Record<SettingId, number>;
+  const gains = emptyGains();
+  let refusalPairs: number | null = null;
   const surlyBase = content.tuning.surly?.base as number;
   const surlyGrit = content.tuning.surly?.grit as number;
   while (state.ended === null) {
@@ -77,6 +84,11 @@ export function playRun(
     surlyDays += state.colonists.filter((c) => c.strain >= surlyBase + surlyGrit * c.traits.grit).length;
     debuffSiteDays += Object.values(state.today.debuff).filter((d) => d > 0).length;
     for (const k of SETTING_IDS) for (const g of state.today.meetings[k]) meetings[k] += (g.length * (g.length - 1)) / 2;
+    for (const k of GAIN_KEYS) {
+      gains[k].grudge += state.today.gains[k].grudge;
+      gains[k].friendship += state.today.gains[k].friendship;
+    }
+    if (state.day === 30) refusalPairs = refusalPairShare(state, content, seed);
     if (onDay) onDay({ orders, events: dayEvents, view: playerView(state, dayEvents, content), state });
   }
   const counts: Partial<Record<EventType, number>> = {};
@@ -95,9 +107,25 @@ export function playRun(
       surlyDays,
       debuffSiteDays,
       meetings,
+      gains,
+      refusalPairs,
       ...(config.scenario === "triangle" ? { bucket: label(all) } : {}),
     },
   };
+}
+
+/** Percent of ordered pairs whose heat is at or above refuse.at. Disabled colonists count: their grudges persist. */
+export function refusalPairShare(state: State, content: Content, seed: number): number {
+  const ids = state.colonists.map((c) => c.id);
+  const snap = new Snapshot(state, content, seed, ids);
+  const at = snap.num("refuse", "at");
+  let hot = 0;
+  let pairs = 0;
+  for (const a of ids) for (const b of ids) if (a !== b) {
+    pairs++;
+    if (snap.heat(a, b) >= at) hot++;
+  }
+  return (100 * hot) / pairs;
 }
 
 export function sweep(config: GameConfig, seeds: readonly number[], content: Content): RunSummary[] {
