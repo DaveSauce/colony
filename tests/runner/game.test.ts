@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyGains, SETTING_IDS } from "../../src/core/types";
+import { emptyGains, SETTING_IDS, type State } from "../../src/core/types";
 import { playRun, refusalPairShare, type RunSummary } from "../../src/runner/game";
 import { metric } from "../../src/runner/targets";
 import { content, makeState } from "../helpers/state";
@@ -30,9 +30,20 @@ describe("refusal pairs and the meal gates' metrics", () => {
     expect(refusalPairShare(s, content, 1)).toBeCloseTo((100 * 2) / 56, 12);
   });
 
-  it("records refusal pairs after day 30, or null when the run ends sooner", () => {
+  it("records refusal pairs from the state after day 30", () => {
+    let day30: State | undefined;
+    const r = playRun({ scenario: "standard", cast: "random", player: "detective" }, 1, content, (d) => {
+      if (d.state.day === 30) day30 = d.state;
+    });
+    expect(r.summary.day).toBeGreaterThan(30);
+    expect(day30).toBeDefined();
+    expect(r.summary.refusalPairs).toBe(refusalPairShare(day30!, content, 1));
+  });
+
+  it("records null refusal pairs when the run ends before day 30", () => {
     const r = playRun({ scenario: "standard", cast: "random", player: "idle" }, 7, content);
-    expect(r.summary.day >= 30 ? typeof r.summary.refusalPairs : r.summary.refusalPairs).toBe(r.summary.day >= 30 ? "number" : null);
+    expect(r.summary.day).toBeLessThan(30);
+    expect(r.summary.refusalPairs).toBeNull();
   });
 
   const withGains = (work: number, breakfast: number, other: number, refusal: number | null): RunSummary => {
@@ -50,5 +61,9 @@ describe("refusal pairs and the meal gates' metrics", () => {
 
   it("averages refusal pairs over the runs that reached day 30", () => {
     expect(metric("refusalPairsMean", [withGains(0, 0, 0, 2), withGains(0, 0, 0, null), withGains(0, 0, 0, 4)])).toBe(3);
+  });
+
+  it("reads no run reaching day 30 as NaN, so the runaway gate fails rather than passing on no data", () => {
+    expect(metric("refusalPairsMean", [withGains(0, 0, 0, null)])).toBeNaN();
   });
 });

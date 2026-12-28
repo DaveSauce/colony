@@ -100,8 +100,11 @@ export function metric(id: MetricId, runs: readonly RunSummary[]): number {
       const total = SETTING_IDS.reduce((s, k) => s + sum(k), 0);
       return total > 0 ? (100 * sum("work")) / total : 100;
     }
-    case "refusalPairsMean":
-      return mean(runs.flatMap((r) => (r.refusalPairs === null ? [] : [r.refusalPairs])));
+    case "refusalPairsMean": {
+      // NaN when no run reached day 30, so a max gate fails rather than passing on no data.
+      const reached = runs.flatMap((r) => (r.refusalPairs === null ? [] : [r.refusalPairs]));
+      return reached.length === 0 ? NaN : mean(reached);
+    }
   }
 }
 

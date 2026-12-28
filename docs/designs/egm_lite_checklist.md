@@ -4,7 +4,7 @@
 
 **Review baseline:** commit `8575e36` on `claude/eloquent-hamilton-xvxv2c`, with a clean working tree. (The stage 1 checklist is in git history at `67b1a11`.)
 
-**Result (2026-12-28):** meals off gives 0 fingerprint differences in 2,400 runs. All 10 design gates pass at the default intensity of 1, and 138 tests pass. The sweep's first failure is at 4 (`move-meal-work-share` 59.9). Runaway baseline: 0.86%. Built from `3ae6f74`.
+**Result (2026-12-28):** meals off gives 0 fingerprint differences in 2,400 runs. All 10 design gates pass at the default intensity of 1, and 138 tests pass (143 after the diff-review fixes, gates unchanged). The sweep's first failure is at 4 (`move-meal-work-share` 59.9). Runaway baseline: 0.86%. Built from `3ae6f74`.
 
 **Spec review:** one Goldfish round; all nine findings accepted and applied below.
 
@@ -74,6 +74,15 @@
   - Mark stage 2 done, with the sweep table, the chosen default, the headroom and both gate baselines.
   - Note that friendship fade still applies on days with only meals.
 - [x] **Run everything:** `npx tsc --noEmit`, `npx eslint src tests experiments`, `npx vitest run`, and `npm run -s check -- --all`. The 8 existing gates and the 2 new ones must all pass at the chosen default.
+
+## Diff review fixes (Goldfish round 1, all six accepted)
+
+- [x] **Runaway gate with no data:** `refusalPairsMean` returns NaN when no run reached day 30, so the gate fails instead of passing at 0. Test it.
+- [x] **Day-30 capture:** test a run that reaches day 30 and assert `summary.refusalPairs` equals `refusalPairShare` of the day-30 state. Keep a separate case for a run that ends sooner.
+- [x] **Grudge strain total:** test a colonist who resents a crew-mate at work and someone at dinner; the Surly event's `grudge` equals work + meal.
+- [x] **Separate meal draws:** assert the breakfast and dinner friction draws differ from the work draw, and test an in-between chance where they fall on opposite sides, with the work tally unchanged.
+- [x] **Stale comment:** the `meetings()` docstring in [attendance.ts](../../src/core/steps/attendance.ts) says nothing reads the record; pressures and strain do from stage 2.
+- [x] **Contact-factor test:** build meetings with the real `meetings()` builder and one colonist disabled; assert that colonist has no meal groups and a table-of-8 pair gets 0.5/9/7 and 1/9/7.
 
 ## Exclusions agreed before review
 

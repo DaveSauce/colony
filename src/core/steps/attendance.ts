@@ -82,8 +82,8 @@ export function attendanceStep(snap: Snapshot): StepResult {
 }
 
 /**
- * Who was together today, for docs/designs/movement.md. Pure and draw-free, and nothing reads it yet, so it can't
- * change a run. Work groups are crews present at the same site; working alone meets nobody. Everyone not disabled eats
+ * Who was together today, for docs/designs/movement.md. Pure and draw-free. From stage 2 the pressures and strain
+ * steps read the meal groups (src/core/contact.ts), so a change here can change a run. Work groups are crews present at the same site; working alone meets nobody. Everyone not disabled eats
  * breakfast and dinner together and spends the night at the one fire or shelter. Rest groups are the shared leisure
  * spots; the tent is private, as in sharedSpot. Groups of one are dropped.
  */

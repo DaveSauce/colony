@@ -1,6 +1,7 @@
 // Stage 2 of all-day movement: meal contact. See docs/designs/movement.md, "The contact model".
 import { describe, expect, it } from "vitest";
 import { mealContacts, mealGroups } from "../../../src/core/contact";
+import { meetings } from "../../../src/core/steps/attendance";
 import { withOverrides, type Content } from "../../../src/core/content";
 import { Snapshot } from "../../../src/core/snapshot";
 import type { Id, State, Whereabouts } from "../../../src/core/types";
@@ -33,17 +34,24 @@ const bond = (s: State, a: Id, b: Id) => s.pairs[`${a}|${b}`]!.bond;
 const run = (s: State, c: Content) => runStep("pressures", s, c).state;
 
 describe("contact factors", () => {
-  it("shrink with the table size and meal length, and leave out anyone not at the table", () => {
-    const s = makeState((x) => {
-      x.today.meetings.breakfast = [[0, 1, 2, 3, 4, 5, 6]];
-      x.today.meetings.dinner = [[0, 1]];
-    });
+  it("give a table of 8 (0.5 / 9 / 7) and (1 / 9 / 7), and nothing to a disabled colonist", () => {
+    const at8 = makeState();
+    at8.today.meetings = meetings(new Snapshot(at8, content, 1, ALL), {});
+    const f = mealContacts(new Snapshot(at8, content, 1, ALL), 0, 1).map((m) => [m.setting, m.factor]);
+    expect(f).toEqual([["breakfast", BREAKFAST_8], ["dinner", DINNER_8]]);
+
+    // With colonist 7 collapsed, the real builder leaves them off both tables, and the others sit at tables of 7.
+    const s = makeState((x) => (x.colonists[7]!.level = "disabled"));
+    s.today.meetings = meetings(new Snapshot(s, content, 1, ALL), {});
     const snap = new Snapshot(s, content, 1, ALL);
-    const f = mealContacts(snap, 0, 1).map((m) => [m.setting, m.factor]);
-    expect(f[0]).toEqual(["breakfast", 0.5 / 9 / 6]);
-    expect(f[1]).toEqual(["dinner", 1 / 9 / 1]);
-    expect(mealContacts(snap, 0, 7)).toEqual([]); // 7 is not at either table (disabled colonists aren't)
     expect(mealGroups(snap, 7)).toEqual([]);
+    expect(mealContacts(snap, 0, 7)).toEqual([]);
+    expect(mealContacts(snap, 0, 1).map((m) => m.factor)).toEqual([0.5 / 9 / 6, 1 / 9 / 6]);
+  });
+
+  it("gives a table of 2 the whole meal", () => {
+    const s = makeState((x) => (x.today.meetings.dinner = [[0, 1]]));
+    expect(mealContacts(new Snapshot(s, content, 1, ALL), 0, 1).map((m) => [m.setting, m.factor])).toEqual([["dinner", 1 / 9]]);
   });
 });
 
@@ -95,6 +103,29 @@ describe("pressures: meals", () => {
     expect(on.today.gains.dinner.grudge).toBeCloseTo(2 * (1 / 9) * 0.5, 12);
   });
 
+  it("rolls meal friction on its own draws, so a meal never reuses the work roll", () => {
+    // For pair (0, 2) on day 0, seed 1: work draw 0.32, breakfast 0.82, dinner 0.86. At chance 0.5 work hits and
+    // both meals miss; a meal reusing the work draw would hit too.
+    const s = makeState((x) => {
+      calm(x);
+      at(x, [0, 2], { kind: "site", site: "fish1" });
+      x.today.meetings.breakfast = [[0, 2]];
+      x.today.meetings.dinner = [[0, 2]];
+      x.pairs["0|2"]!.grievance = 2;
+    });
+    const snap = new Snapshot(s, content, 1, ALL);
+    const work = snap.rand("social", "friction", 0, 2);
+    expect(work).toBeLessThan(0.5);
+    expect(snap.rand("social", "friction-breakfast", 0, 2)).toBeGreaterThan(0.5);
+    expect(snap.rand("social", "friction-dinner", 0, 2)).toBeGreaterThan(0.5);
+    const half = withOverrides(content, { "friction.chance": 0.5 });
+    const on = run(s, half);
+    const off = run(s, withOverrides(half, MEALS_OFF));
+    expect(g(on, 0, 2)).toBe(g(off, 0, 2));
+    expect(g(on, 0, 2)).toBe(2 + 1 * 0.5 - 0.05);
+    expect(on.today.gains.work).toEqual(off.today.gains.work);
+  });
+
   it("tallies gains by where they came from", () => {
     const s = makeState((x) => {
       calm(x);
@@ -132,5 +163,21 @@ describe("strain: grudges at meals", () => {
     const turn = on.events.find((e) => e.type === "surly" && e.actors[0] === 0);
     expect(turn?.cause.grudge).toBeCloseTo(1, 12);
     expect(off.events.find((e) => e.type === "surly" && e.actors[0] === 0)).toBeUndefined();
+  });
+
+  it("records work and meal grudge strain as one total in the Surly turn", () => {
+    const s = makeState((x) => {
+      calm(x);
+      at(x, [0, 2], { kind: "site", site: "fish1" });
+      x.today.meetings.breakfast = [];
+      x.today.meetings.dinner = [[0, 1]];
+      x.pairs["0|2"]!.grievance = 5; // resented at work
+      x.pairs["0|1"]!.grievance = 5; // resented at dinner
+      x.colonists[0]!.strain = 5.6; // + 2.0 grudge − 0.5 fed − 0.5 liked job (fishing) = 6.6, over the Surly line of 6
+    });
+    // Work: 1.8 × 1 crew-mate. Dinner at a table of 2: 1.8 × (1 / 9) = 0.2. Total 2.0.
+    const c = withOverrides(content, { "strain-grudge.amt": 1.8 });
+    const turn = runStep("strain", s, c).events.find((e) => e.type === "surly" && e.actors[0] === 0);
+    expect(turn?.cause.grudge).toBeCloseTo(1.8 + 0.2, 12);
   });
 });
