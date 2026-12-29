@@ -1,102 +1,127 @@
-# EGM-lite checklist: all-day movement, stage 2 (meals)
+# EGM-lite checklist: all-day movement, stage 3A (shelters: engine, players, gates)
 
-**Task:** switch on breakfast and dinner for four rules: friction, the Surly-companion penalty, grudge strain and friendship. Use the contact model in [movement.md](movement.md). Work behaviour stays identical. Add a per-setting tally of grudge and friendship gains and two new design gates. Sweep the meal intensities against those gates and the camp gates.
+**Task:** let the colony build more than one shelter and choose who sleeps where.
+- Anyone at the fire gets wet when it rains.
+- A shelter of more than 4 is crowded: dry, but with a little strain each night.
+- Night meetings follow the shelters, and night contact switches on with the stage 2 formula.
+- Every scripted player gets a shelter policy, and the camp gates are restated.
+- Sweep the shelter costs and the crowding strain.
 
-**Review baseline:** commit `8575e36` on `claude/eloquent-hamilton-xvxv2c`, with a clean working tree. (The stage 1 checklist is in git history at `67b1a11`.)
+Stage 3B (plan panel, day report, CLI log, end-screen wording) gets its own checklist after this one is reviewed.
 
-**Result (2026-12-28):** meals off gives 0 fingerprint differences in 2,400 runs. All 10 design gates pass at the default intensity of 1, and 138 tests pass (143 after the diff-review fixes, gates unchanged). The sweep's first failure is at 4 (`move-meal-work-share` 59.9). Runaway baseline: 0.86%. Built from `3ae6f74`.
+**Review baseline:** commit `fd516e6` on `claude/eloquent-hamilton-xvxv2c`, with a clean working tree. The stage 2 checklist is in git history at `6dd7bf2`.
 
-**Spec review:** one Goldfish round; all nine findings accepted and applied below.
-
-**Chosen approach:** option A in [egm_lite_alternatives.md](egm_lite_alternatives.md).
-- Work is the unit, and work rules are untouched.
-- Meal contact for a pair = (meal hours ÷ work hours) × intensity ÷ (group size − 1).
-- Meals shrink the size of each gain, not its chance of happening.
+**Chosen approach:** option A in [egm_lite_alternatives.md](egm_lite_alternatives.md). Each built shelter is a list of who sleeps there. A new shelter takes everyone at the fire.
 
 ## Change targets
 
-- [x] **Day schedule in tuning:** [src/content/tuning.json](../../src/content/tuning.json).
-  - Add a global `schedule` block of hours: work 9, breakfast 0.5, dinner 1, night 2, rest 6.
-  - Add `schedule` to `GLOBAL_BLOCKS` in [src/core/registry.ts](../../src/core/registry.ts) (line 5). The schedule is read by more than one step, like `heat` and `surly`.
-  - Night and rest hours are stored but not read until stage 3. They are in the block now so the schedule is complete in one place.
-- [x] **Meal intensities in tuning:** a `meal-contact` block with `friction`, `surly`, `bond` and `strainGrudge`, all 1 by default. The default is confirmed or changed by the sweep below.
-  - One intensity per rule covers both meals; the schedule's hours already make dinner count twice as much as breakfast.
-  - Only `meal-contact` is declared as a rule, in [pressures.ts](../../src/core/steps/pressures.ts). The registry requires a tuning block for every declared rule, so the draw names `friction-breakfast` and `friction-dinner` are passed straight to `snap.rand()` and not declared. Each meal rolls separately, and no work roll moves. *(Review fix 1.)*
-- [x] **Contact helper:** a small pure function `mealContacts(snap, a, b)` in a new [src/core/contact.ts](../../src/core/contact.ts). It returns `{ setting, factor }` for each meal group in `today.meetings` that holds both a and b, where factor = (hours ÷ work hours) ÷ (group size − 1).
-  - Pressures and strain both use it, so the formula lives in one place.
-- [x] **Pressures step:** [src/core/steps/pressures.ts](../../src/core/steps/pressures.ts), the per-pair loop (lines 36–72).
-  - **Friction:** for each meal setting the pair shares, roll `friction-<setting>` against `friction.chance`. On a hit, add `friction.amt × factor × meal-contact.friction` to the pair's gain.
-  - **Surly-companion penalty:** if b is Surly, add `surly-crewmate.amt × factor × meal-contact.surly` for each shared meal.
-  - Meal gains join the same sum as the work gains. They then go through the existing temper and bond scaling and the daily fade, so there is still one grievance write per pair.
-  - **Friendship:** add `bond-crew.amt × (warmthBase + warmth) × factor × meal-contact.bond` per shared meal, on top of whichever existing branch applies. The fade branch still runs when the pair didn't work or rest together, so meals alone don't stop friendships fading. They slow the fade. Order: the existing branch (including the fade and its floor) runs first, then the meal gain is added, then the cap. *(Review fix 5.)*
-  - **Exact work values:** meal gains are added after the existing work terms, so with meal intensities at 0 every sum is bit-for-bit the same as today.
-  - **Tally:** return `today.gains`, holding grudge and friendship gained per setting, summed over pairs.
-    - The grudge gain is recorded after temper and bond scaling and before the fade. Each setting's share is its raw gain × the scale.
-    - The friendship gain is recorded before the cap.
-    - Work holds the crew and good-catch terms, rest holds shared-rest, and each meal holds its own terms. Grudge from hunger and covering for someone isn't tied to a meeting, so it goes under a separate `other` key. That keeps it out of the 70% share.
-    - Each pair's gains are collected first, then summed in sorted pair-key order, so the tally doesn't depend on processing order (the fairness test compares whole states). *(Review fix 2.)*
-- [x] **Today type:** [src/core/types.ts](../../src/core/types.ts) gets `Today.gains: Record<SettingId | "other", { grudge: number; friendship: number }>`, and [step.ts](../../src/core/step.ts) `emptyToday()` sets every entry to zero.
-- [x] **Grudge strain:** [src/core/steps/strain.ts](../../src/core/steps/strain.ts), lines 47–49.
-  - Keep the work count as it is.
-  - For each meal group, add `strain-grudge.amt × factor × meal-contact.strainGrudge` for each person present that i holds a grudge of at least `strain-grudge.threshold` against.
-  - Work and meal grudge strain are added into one total first, and `gain("grudge", total)` is called once, only if the total is above 0. The helper sets rather than adds, and this also covers colonists with no work grudge (resting, working alone). With meals off, nothing new reaches the event data. *(Review fix 4.)*
-- [x] **Run summary:** [src/runner/game.ts](../../src/runner/game.ts).
-  - **Gains:** `RunSummary.gains` sums `today.gains` over the run.
-  - **Refusal pairs:** `RunSummary.refusalPairs` is the percentage of all 56 ordered pairs with heat at or above `refuse.at`, measured when `state.day === 30` (after day 30's step). Disabled colonists still count, since their grudges persist. It is `null` for runs that end before then. Heat is read through a `Snapshot` of that state, so the formula isn't copied. *(Review fix 7.)*
-- [x] **Gate metrics:** [src/runner/targets.ts](../../src/runner/targets.ts) `METRICS` and `metric()`.
-  - `workGrudgeShare`: work grudge gains ÷ grudge gains from all settings except `other`, pooled over the runs, in percent. It returns 100 when there are no such gains. It covers pressures-step gains only (friction, the Surly penalty, crew and meal terms); grudge from flirting, jealousy and affairs isn't counted. *(Review fix 6.)*
-  - `refusalPairsMean`: the mean of `refusalPairs` over the runs that reached day 30. The gate's detail line reports how many did.
-- [x] **Gates:** [src/runner/targets.json](../../src/runner/targets.json), on 400 standard seeds (0–399) with the detective player, stage 3, kind design.
-  - `move-meal-work-share`: `workGrudgeShare` at least 70.
-  - `move-meal-runaway`: `refusalPairsMean` at most the baseline + 5 points. The baseline is measured first with every meal intensity at 0, and the value goes into the gate's note.
-- [x] **Sweep report:** [src/runner/report.ts](../../src/runner/report.ts) adds the grudge and friendship shares by setting under the meetings line.
-- [x] **Sweep script:** a new [experiments/meals.ts](../../experiments/meals.ts), in the same style as [experiments/camp.ts](../../experiments/camp.ts).
-  - Scales all four meal intensities together over 0, 0.5, 1, 2, 4 and 8.
-  - For each value, runs the full gate evaluator in [targets.ts](../../src/runner/targets.ts) over every target with `withOverrides`, and prints each gate's value and pass or fail. *(Review fix 3.)*
-  - **Rule for the default:** keep 1 if every gate passes there. Otherwise use the largest grid value at which every gate passes. Report the headroom, meaning the first value that fails and which gate fails, to the author, or "no failure up to 8".
-- [x] **Tests.**
-  - **contact.ts:** factors for a table of 8 (breakfast 0.5 ÷ 9 ÷ 7, dinner 1 ÷ 9 ÷ 7) and a table of 2, and no contact for a disabled colonist.
-  - **Pressures, with b Surly and a pair that only shares meals:**
-    - the grievance gain equals the formula;
-    - the gain is 0 when `meal-contact.surly` is 0;
-    - the pair's friendship both fades and gains, giving the exact net value.
-  - **Strain:** a grudge-holder present at dinner adds the formula's amount, and the `surly-turn` gains record it under `grudge`.
-  - **Tally:** a hand-built day splits gains into work, breakfast, dinner, rest and `other` as expected.
-  - **Metrics:** `workGrudgeShare` and `refusalPairsMean` on hand-built summaries.
-  - **Work unchanged with meals on:** a pressures test for a pair who work together and also share meals, at default intensities. The grudge gain = (work terms + meal terms) × scale, and the work `friction` draw is the same value as with meals off. *(Review fix 8.)*
-  - **Friendship order:** a meal-only pair starting at bond 0 ends at exactly the meal gain (fade floored at 0 first).
-  - **Zero share:** `workGrudgeShare` returns 100 on summaries with no grudge gains.
-  - **Order:** the fairness shuffle test in [tests/core/fairness.test.ts](../../tests/core/fairness.test.ts) still passes with meals on, unchanged.
-  - **Existing tests** that assert exact work-only values and now fail because of meal contact are run with every meal intensity set to 0 through `withOverrides`, as `SPIKE1` does. Their asserted numbers are not changed or loosened.
-- [x] **Unchanged-work check (one-off, not committed):** rerun the scratchpad script `fp_movement.ts` with every meal intensity at 0, on standard seeds 1–400 and triangle seeds 1–2,000. Compare against the stage 1 baseline `fp_before.json` in the same scratchpad folder. It must show 0 differences. *(Review fix 9.)*
-- [x] **Design doc:** [docs/designs/movement.md](movement.md).
-  - Fill in the breakfast and dinner cells for the four rules with their intensities.
-  - Mark stage 2 done, with the sweep table, the chosen default, the headroom and both gate baselines.
-  - Note that friendship fade still applies on days with only meals.
-- [x] **Run everything:** `npx tsc --noEmit`, `npx eslint src tests experiments`, `npx vitest run`, and `npm run -s check -- --all`. The 8 existing gates and the 2 new ones must all pass at the chosen default.
-
-## Diff review fixes (Goldfish round 1, all six accepted)
-
-- [x] **Runaway gate with no data:** `refusalPairsMean` returns NaN when no run reached day 30, so the gate fails instead of passing at 0. Test it.
-- [x] **Day-30 capture:** test a run that reaches day 30 and assert `summary.refusalPairs` equals `refusalPairShare` of the day-30 state. Keep a separate case for a run that ends sooner.
-- [x] **Grudge strain total:** test a colonist who resents a crew-mate at work and someone at dinner; the Surly event's `grudge` equals work + meal.
-- [x] **Separate meal draws:** assert the breakfast and dinner friction draws differ from the work draw, and test an in-between chance where they fall on opposite sides, with the work tally unchanged.
-- [x] **Stale comment:** the `meetings()` docstring in [attendance.ts](../../src/core/steps/attendance.ts) says nothing reads the record; pressures and strain do from stage 2.
-- [x] **Contact-factor test:** build meetings with the real `meetings()` builder and one colonist disabled; assert that colonist has no meal groups and a table-of-8 pair gets 0.5/9/7 and 1/9/7.
+- [ ] **State and orders types:** [src/core/types.ts](../../src/core/types.ts).
+  - `State.shelters: Id[][]`, one list per built shelter, starting empty in [init.ts](../../src/core/init.ts). Anyone in no list sleeps at the fire.
+  - `Colonist.wetNights: number`, starting at 0.
+  - `Orders.sleep?: Record<Id, number | null>`: move a colonist to a shelter (by index) or to the fire (null).
+  - A new write path, `{ shelters: true }`, that replaces the whole list. Supported in [commit.ts](../../src/core/commit.ts) `pathKey`, `get` and `set`, like `structures`.
+- [ ] **Shelter built:** [src/core/snapshot.ts](../../src/core/snapshot.ts) `built("shelter")` returns true when at least one shelter stands. The rack stays in `structures`; shelters are no longer inserted there.
+- [ ] **Tuning:** [src/content/tuning.json](../../src/content/tuning.json).
+  - `build.shelterAfter: 50`, the cost of each shelter after the first. `build.shelter` stays the first shelter's cost.
+  - `strain-crowding: { amt: 0.2, room: 4 }`: each colonist in a shelter of n > room gains amt × (n − room) strain a night. Declared in [strain.ts](../../src/core/steps/strain.ts).
+  - `night-contact: { friction: 1, surly: 1, bond: 1, strainGrudge: 1 }`, separate from `meal-contact` so the two can be tuned apart. Declared in [pressures.ts](../../src/core/steps/pressures.ts).
+- [ ] **Orders step:** [src/core/steps/orders.ts](../../src/core/steps/orders.ts).
+  - **Validation:**
+    - A shelter build may repeat, costing `build.shelter` for the first and `build.shelterAfter` after that. The rack can still be built only once.
+    - `sleep` keys must be known colonists, and values must be `null` or the index of a shelter that exists after today's build.
+  - **Applying it:** build first. A new shelter takes everyone at the fire, in id order. Then apply the `sleep` moves, each colonist leaving whatever list they were in. Write `shelters` once.
+  - **Event:** the `built` event keeps `what: "shelter"`.
+- [ ] **Night meetings:** [src/core/steps/attendance.ts](../../src/core/steps/attendance.ts) `meetings()`.
+  - One night group per shelter, plus one for the fire, each holding its colonists who are not disabled. Groups of one are dropped, and groups are sorted.
+  - With no shelters, everyone not disabled is in the one fire group, as now.
+  - Update the docstring and the movement.md attendance table.
+- [ ] **Contact helper:** [src/core/contact.ts](../../src/core/contact.ts).
+  - Extend the meal helpers to the off-shift settings: breakfast, dinner and night.
+  - Each setting's factor = (hours ÷ work hours) ÷ (group size − 1), where night is 2 hours.
+  - Return the intensity block for each setting: `meal-contact` for the meals, `night-contact` for night.
+  - Rename `mealGroups` and `mealContacts` to `contactGroups` and `contacts`, and update their callers and tests.
+- [ ] **Pressures:** [pressures.ts](../../src/core/steps/pressures.ts).
+  - The loops over meal contacts now cover night too, reading each setting's own intensity block.
+  - Night friction rolls on `friction-night`.
+  - Night gains go to the tally's `night` entry.
+- [ ] **Strain:** [strain.ts](../../src/core/steps/strain.ts).
+  - **Rain:** wet = rainy and the colonist is at the fire. `strain-rain` applies per colonist, and the colonist's `wetNights` goes up by 1. The colony's `wetNights` now counts rainy nights on which anyone slept at the fire.
+  - **Crowding:** `gain("crowding", amt × (n − room))` for a colonist in a shelter of n > room.
+  - **Grudge strain:** includes night through the contact helper, still as one `gain("grudge", total)`.
+  - **Text:** add `digest.surly.crowding` lines to [text.json](../../src/content/text.json). They describe a cramped shelter, never a trait or a hidden pressure. This is the only new player-facing text in 3A, and the views test checks it.
+- [ ] **Player view:** [src/core/playerView.ts](../../src/core/playerView.ts).
+  - `shelters: { members: Id[] }[]` and `fire: Id[]`.
+  - `nextShelterCost`: `build.shelter` if none stand, else `build.shelterAfter`.
+  - `named: [Id, Id][]`: the pairs named by the fight and refusal lines actually shown in today's digest.
+    - Export the digest's event selection from [digest.ts](../../src/core/digest.ts), so the list matches what the player sees.
+  - The `structures` entry for the shelter keeps `built: shelters.length > 0`, so the web plan panel is unchanged until 3B.
+- [ ] **Save format:** [src/core/save.ts](../../src/core/save.ts) `ordersSchema` accepts `sleep` (string keys, values an integer of at least 0 or null). Old saves still parse; they replay under "The rules have changed".
+- [ ] **Scripted players:** [src/runner/players.ts](../../src/runner/players.ts).
+  - **Build plans:** `withBuilds` counts repeated `"shelter"` entries against `view.shelters.length`, using `view.nextShelterCost`.
+    - idle: none.
+    - static and rush: rack, then one shelter.
+    - detective and oracle: rack, then two shelters.
+  - **Static and rush** give no sleep orders: the first shelter takes everyone.
+  - **Detective:** remembers every pair in `view.named`. When it has two or more shelters, it assigns everyone not disabled to a shelter on two occasions: on the day after a new shelter is built, and on the day after it learns a new pair.
+    - Colonists are placed in id order.
+    - Each goes into the shelter with the fewest remembered enemies already in it.
+    - Ties go to the shelter with fewer people, then the lower index, keeping each shelter at most ceil(n ÷ shelters).
+  - **Oracle:** the same placement, scored by hidden heat and friendship, with the `together` score it already uses for crews. It improves the result with swap passes, keeping shelter sizes.
+  - Policies only send `sleep` when it changes something.
+- [ ] **Gate runs:** [src/runner/targets.ts](../../src/runner/targets.ts) `runSchema.builds` accepts repeated `"shelter"`.
+- [ ] **Gates:** [src/runner/targets.json](../../src/runner/targets.json).
+  - `camp-rack-pays` becomes **`camp-rack-improves`**: the default plan against `builds: []`, at least 15. Unchanged apart from the name.
+  - `camp-shelter-pays` becomes **`camp-first-shelter-improves`**: `builds: ["rack", "shelter"]` against `["rack"]`, at least 5.
+  - New **`camp-second-shelter-improves`**: the detective's default plan (two shelters) against `["rack", "shelter"]`, compared as `pairedDiff`, at least 3.
+  - Notes use the brief's wording ("The rack improves results", and so on).
+  - The meal gates now count night through the tally.
+- [ ] **Sweep script:** a new [experiments/shelters.ts](../../experiments/shelters.ts), running the full gate evaluator at each setting, like [experiments/meals.ts](../../experiments/meals.ts).
+  - **Pass 1:** `strain-crowding.amt` at 0.1, 0.2 and 0.4, with both shelter costs at 50.
+  - **Pass 2:** first shelter at 30, 40 and 50, and later shelters at 20, 30, 40 and 50, at the chosen crowding value.
+  - **Rule for choosing:** take the setting where every gate passes with the largest `camp-second-shelter-improves` margin, breaking ties toward the higher cost. If no setting passes the second-shelter gate, stop and report to the author rather than retune.
+- [ ] **Tests.**
+  - **Orders:**
+    - building the first shelter moves everyone at the fire into it;
+    - a second build takes no one when no one is at the fire;
+    - sleep moves are applied after the build;
+    - invalid shelter indexes and unknown colonists are rejected;
+    - the rack still can't be built twice;
+    - the second shelter costs `shelterAfter`.
+  - **Meetings:** night groups per shelter and the fire; disabled colonists left out; one fire group with no shelters.
+  - **Strain:**
+    - only colonists at the fire get wet, and their `wetNights` rises;
+    - crowding strain at 5 and 6 in a shelter, none at 4;
+    - night grudge strain through the helper.
+  - **Pressures:** a night-only pair gains night friction and friendship by the formula; `night-contact` at 0 gives none.
+  - **Players:**
+    - the detective separates a named pair across two shelters and keeps sizes within ceil(n ÷ shelters);
+    - the oracle splits a pair with high hidden heat;
+    - the static player sends no sleep orders.
+  - **Player view:** `named` lists the pairs from shown fight and refusal lines only.
+  - **Save:** a save with `sleep` orders round-trips.
+  - **Fairness:** the shuffle test still passes.
+- [ ] **Unchanged-behaviour check (one-off, not committed):**
+  - Rerun the scratchpad `fp_movement.ts` for the static player with `night-contact` at 0 and `strain-crowding.amt` at 0, on standard seeds 1–400 and triangle seeds 1–2,000.
+  - Compare against the stage 2 fingerprints in `fp_stage2_on.json`. There must be 0 differences.
+  - The static player's single shelter holds everyone, so nobody is at the fire, as before.
+- [ ] **Design doc:** [docs/designs/movement.md](movement.md).
+  - Night cells in the rule table.
+  - Stage 3A results: the sweep tables, the chosen costs and crowding, the new gate values, and work's share now that night counts.
+  - Rename the gate rows in the stage 2 sweep table to the new IDs, with a note.
+- [ ] **Run everything:** `npx tsc --noEmit`, `npx eslint src tests experiments`, `npx vitest run`, and `npm run -s check -- --all`. All 11 design gates must pass at the chosen settings.
 
 ## Exclusions agreed before review
 
-- **Work-only rules:** fights, arguments, flirting, jealousy and affair discovery. Their meal cells stay 0 until a later stage.
-- **Night stays at 0:** night contact comes with shelters in stage 3.
-- **No new player-facing text:** meal grudges show up only through existing effects (Surly turns, refusals, cold shoulders).
-- **Old saves:** the event hashes change in this stage, so saves made before it replay under "The rules have changed". This is expected and needs no migration.
-- **Friendship share:** no gate. Rest days already give a large share of friendship, so it is reported only.
-- **Crew size:** work contact is not divided by crew size (option B in the alternatives was not chosen).
+- **Stage 3B items:** the web plan panel's shelter building and assignment, "who slept where" in the day report and the CLI log, and the end-screen and CLI wording for per-colonist wet nights. Until 3B the web game behaves as now: it can build one shelter, which takes everyone.
+- **Couple-apart at night:** stage 5.
+- **Eating alone and sleeping out:** stage 4.
+- **Night intensity is not swept;** it stays at 1. If a gate fails because of night contact, stop and report.
+- **Old saves:** they replay under "The rules have changed".
 
 ## Deferred empirical tests
 
-- [⏳ ACK] **Starting hours are the author's guesses** (work 9, breakfast 0.5, dinner 1). The sweep scales intensity, not hours, so hours are only revisited if the sweep shows no workable intensity.
-- [⏳ ACK] **The runaway margin of +5 points is a judgement call,** about two standard errors at 400 seeds. Its baseline is measured during exec, before any meal intensity is switched on.
+- [⏳ ACK] **The +3-point margin for the second shelter is a judgement call.** Paired seeds cut the noise below the ±2.5 points of unpaired runs, but the real gain may be small. The sweep shows whether any setting reaches it. If none does, the author decides.
+- [⏳ ACK] **The detective's split uses only the fight and refusal pairs shown in the digest.** The digest shows at most 6 lines a day, so some clues are cut on busy days. That is deliberate: it is what a player sees.
 
 ---
 
