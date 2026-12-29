@@ -13,6 +13,8 @@ Stage 3B (plan panel, day report, CLI log, end-screen wording) gets its own chec
 
 **Spec review:** one Goldfish round; all seven findings accepted and applied below.
 
+**Revision 2 (after exec stopped at the sweep):** the author's direction is that the barn is an arbitrary yardstick for the early stages, so shelters get their own suites. An **effect suite** checks that less crowding and sleeping apart lift morale, with the wood taken out. A **cost suite** checks that each shelter's price is right for its value. The two shelter barn gates become the cost suite's price bands. The design is option A and option C1 in [egm_lite_alternatives.md](egm_lite_alternatives.md); the storage alternatives are in git history at `fd516e6`. Revision 2's targets are listed under "Revision 2: shelter suites" below. This revision is not yet spec-reviewed.
+
 **Chosen approach:** option A in [egm_lite_alternatives.md](egm_lite_alternatives.md). Each built shelter is a list of who sleeps there. A new shelter takes everyone at the fire.
 
 ## Change targets
@@ -79,7 +81,7 @@ Stage 3B (plan panel, day report, CLI log, end-screen wording) gets its own chec
   - New **`camp-second-shelter-improves`**: the detective's default plan (two shelters) against `["rack", "shelter"]`, compared as `pairedDiff`, at least 3.
   - Notes use the brief's wording ("The rack improves results", and so on).
   - The meal gates now count night through the tally.
-- [ ] **Sweep script:** *(script written; pass 1 hit the stop rule, see below)* a new [experiments/shelters.ts](../../experiments/shelters.ts), running the full gate evaluator at each setting, like [experiments/meals.ts](../../experiments/meals.ts).
+- [x] **Sweep script, first version:** *(written and run; pass 1 hit the stop rule, see "Sweep pass 1" below; revision 2 replaces its choosing rule)* a new [experiments/shelters.ts](../../experiments/shelters.ts), running the full gate evaluator at each setting, like [experiments/meals.ts](../../experiments/meals.ts).
   - **Pass 1:** `strain-crowding.amt` with both shelter costs at 50.
   - **Pass 2:** first shelter at 30, 40 and 50, and later shelters at 20, 30, 40 and 50, at the chosen crowding value.
   - **Pass 1 values** are 0.025, 0.05, 0.1 and 0.2. *(Review fix 1.)*
@@ -116,13 +118,55 @@ Stage 3B (plan panel, day report, CLI log, end-screen wording) gets its own chec
   - Rerun the scratchpad `fp_movement.ts` for the static player with `night-contact` at 0 and `strain-crowding.amt` at 0, on standard seeds 1–400 and triangle seeds 1–2,000.
   - Compare against the stage 2 fingerprints in `fp_stage2_on.json`. There must be 0 differences.
   - The static player's single shelter holds everyone, so nobody is at the fire, as before.
+
+## Revision 2: shelter suites
+
+- [ ] **Run options:** [src/runner/targets.ts](../../src/runner/targets.ts) `runSchema` and [src/runner/game.ts](../../src/runner/game.ts) `GameConfig`.
+  - `tuning?: Record<string, number>`: per-run tuning overrides, applied with `withOverrides` before the runs. They are part of the run's cache key (`specKey` already hashes the whole spec). The effect arms use it to make shelters free; later items' suites can reuse it.
+  - `sleep?: "clues" | "even"`: the detective's shelter policy. `clues` is today's policy and the default. `even` places everyone once, on the day after each new shelter, with every score 0, so the split depends only on ids and shelter sizes, never on clues. Any other player given `sleep` is an error.
+- [ ] **Even policy:** [src/runner/players.ts](../../src/runner/players.ts). `evenSleep` reuses `placeInShelters` and `sleepOrders`, so *even* and *clues* place people the same way until the detective learns its first pair. That keeps the two arms paired.
+- [ ] **Morale metric:** `earlySurlyShare` in `METRICS`.
+  - [game.ts](../../src/runner/game.ts) `RunSummary.earlySurly: { surly: number; colonistDays: number }`, counted over days 0–29, or until the run ends if sooner. Every colonist counts each day, disabled ones included, with Surly judged as `surlyDays` already judges it.
+  - Per run: 100 × surly ÷ colonistDays. Over runs: the mean of the per-run values, so `pairedDiff` works through `perRun`.
+- [ ] **Suites:** [targets.ts](../../src/runner/targets.ts) `targetSchema` gains `suite?: string`. [cli.ts](../../src/runner/cli.ts) `check --suite <name>` runs just that suite, and cannot be combined with `--stage`. `--all` still runs every gate.
+- [ ] **Effect suite** (`suite: "shelter-effect"`, stage 3, design) in [targets.json](../../src/runner/targets.json). Three arms, each the detective on standard seeds 0–399, with `tuning` setting `build.shelter` and `build.shelterAfter` to 0:
+
+  | Arm | Builds | Sleep |
+  |---|---|---|
+  | one | shelter, rack | — |
+  | even | shelter, shelter, rack | even |
+  | clues | shelter, shelter, rack | clues |
+
+  - **`shelter-less-crowding-lifts-morale`**: `pairedDiff` of one − even on `earlySurlyShare`, at least a margin to be set (see the deferred tests).
+  - **`shelter-sleeping-apart-lifts-morale`**: `pairedDiff` of even − clues on `earlySurlyShare`, at least a margin to be set.
+  - The shelters go up on days 0 and 1, and the rack follows when there is wood for it, in every arm.
+- [ ] **Cost suite** (`suite: "shelter-cost"`): the two shelter barn gates become price bands.
+  - `camp-first-shelter-improves` becomes **`shelter-first-price`**: the same runs and `diff`, but `range: [-5, 10]` in place of `min: 5`.
+  - `camp-second-shelter-improves` becomes **`shelter-second-price`**: the same runs and `pairedDiff`, with `range: [-5, 10]` in place of `min: 3`.
+  - Notes: below the band nobody would build it; above it, building it is a must.
+  - `camp-rack-improves` stays as it is: the rack has no suite yet.
+- [ ] **Setting the effect margins:**
+  1. Run `check --suite shelter-effect` at the defaults (crowding 0.1, both shelters at 50) and record both effects.
+  2. Set each gate's `min` to half the measured effect, rounded down to 0.5 points.
+  3. If either effect is under 1 point, or has the wrong sign, stop and report to the author rather than retune.
+- [ ] **Sweep script** [experiments/shelters.ts](../../experiments/shelters.ts): report, don't choose.
+  - Run both shelter suites at crowding 0.025, 0.05, 0.1 and 0.2, with both shelters at 50.
+  - Then run the cost suite at first-shelter costs 30, 40 and 50 × later-shelter costs 20, 30, 40 and 50, with crowding at 0.1.
+  - Print a table for each; no setting is chosen.
+  - The defaults stay at crowding 0.1 and 50 wood for each shelter, unless a gate fails at the defaults: then stop and report.
+- [ ] **Tests:**
+  - `earlySurlyShare` on hand-built summaries, including a run that ends before day 30;
+  - the run schema accepting `tuning` and `sleep`, and rejecting `sleep` for a player other than the detective;
+  - `evenSleep` splitting 8 into 4 and 4 by id order, ignoring a named pair;
+  - per-run `tuning` reaching the run: a free shelter built on day 0 in a one-run sweep;
+  - the suite filter on `TARGETS`.
 - [ ] **Design doc:** [docs/designs/movement.md](movement.md).
   - Night cells in the rule table.
-  - Stage 3A results: the sweep tables, the chosen costs and crowding, the new gate values, and work's share now that night counts.
+  - Stage 3A results: the sweep-pass-1 table, the suites and why (the barn is a trend check), the measured effects and margins, the price-band values, the sweep tables, and work's share now that night counts.
   - Rename the gate rows in the stage 2 sweep table to the new IDs, with a note.
-- [ ] **Run everything:** `npx tsc --noEmit`, `npx eslint src tests experiments`, `npx vitest run`, and `npm run -s check -- --all`. All 11 design gates must pass at the chosen settings.
+- [ ] **Run everything:** `npx tsc --noEmit`, `npx eslint src tests experiments`, `npx vitest run`, and `npm run -s check -- --all`. All 12 design gates must pass at the defaults.
 
-## Sweep status: stopped for the author
+## Sweep pass 1: why the suites exist
 
 Pass 1 (both shelters at 50 wood) found no crowding value that passes every gate:
 
@@ -133,7 +177,7 @@ Pass 1 (both shelters at 50 wood) found no crowding value that passes every gate
 | 0.1 | 7.3 | −1.5 ✗ | 71.1 |
 | 0.2 | −6.8 ✗ | 9.3 | 70.7 |
 
-Probe at crowding 0.1: a free second shelter gives +5.0, with night contact off it gives 0.0, and crowding 0.4 makes the first shelter cost 51.3 points. The split helps; the 50 wood is what makes it a loss. Pass 2 (costs) has not been run.
+Probe at crowding 0.1: a free second shelter gives +5.0, with night contact off it gives 0.0, and crowding 0.4 makes the first shelter cost 51.3 points. The split helps; the 50 wood is what makes it a loss. Pass 2 (costs) was not run; revision 2 replaced it.
 
 ## Exclusions agreed before review
 
@@ -145,7 +189,9 @@ Probe at crowding 0.1: a free second shelter gives +5.0, with night contact off 
 
 ## Deferred empirical tests
 
-- [⏳ ACK] **The +3-point margin for the second shelter is a judgement call.** Paired seeds cut the noise below the ±2.5 points of unpaired runs, but the real gain may be small. The sweep shows whether any setting reaches it. If none does, the author decides.
+- [⏳ ACK] **The effect margins are set from one measurement.** Half the measured effect leaves room for noise and later tuning; paired seeds keep the noise small. If an effect is under 1 point, the author decides.
+- [⏳ ACK] **The −5 to +10 price band is a judgement call** about what makes a build "worth considering". The sweep's cost table shows how far it sits from the edges.
+- [⏳ ACK] **The Surly share over the first 30 days stands for morale.** It is what the player sees, but it misses strain below the Surly line. Mean strain could be added later as a second measure.
 - [⏳ ACK] **The detective's split uses only the fight and refusal pairs shown in the digest.** The digest shows at most 6 lines a day, so some clues are cut on busy days. That is deliberate: it is what a player sees.
 
 ---
