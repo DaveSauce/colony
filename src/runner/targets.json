@@ -115,7 +115,7 @@
     }
   },
   {
-    "id": "camp-rack-pays",
+    "id": "camp-rack-improves",
     "stage": 3,
     "kind": "design",
     "runs": {
@@ -145,13 +145,13 @@
       "b": "none",
       "op": "diff"
     },
-    "note": "The camp structures are worth their wood.",
+    "note": "The camp buildings improve results: the detective's default plan (the rack, then two shelters) against no buildings. Renamed from camp-rack-pays in movement stage 3.",
     "pass": {
       "min": 15
     }
   },
   {
-    "id": "camp-shelter-pays",
+    "id": "camp-first-shelter-improves",
     "stage": 3,
     "kind": "design",
     "runs": {
@@ -162,6 +162,10 @@
         "seeds": [
           0,
           399
+        ],
+        "builds": [
+          "rack",
+          "shelter"
         ]
       },
       "rack": {
@@ -183,9 +187,48 @@
       "b": "rack",
       "op": "diff"
     },
-    "note": "The shelter is worth its wood, on top of the rack.",
+    "note": "The first shelter improves results, on top of the rack. Renamed from camp-shelter-pays in movement stage 3.",
     "pass": {
       "min": 5
+    }
+  },
+  {
+    "id": "camp-second-shelter-improves",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "two": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ]
+      },
+      "one": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ],
+        "builds": [
+          "rack",
+          "shelter"
+        ]
+      }
+    },
+    "metric": "barnRate",
+    "compare": {
+      "a": "two",
+      "b": "one",
+      "op": "pairedDiff"
+    },
+    "note": "A second shelter improves results over one crowded shelter, when the detective splits people by the clues it sees. Paired seeds.",
+    "pass": {
+      "min": 3
     }
   },
   {

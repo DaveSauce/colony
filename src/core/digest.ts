@@ -20,14 +20,18 @@ export function digestKey(e: GameEvent): string {
   return top ? `digest.surly.${top[0].replace(" ", "-")}` : "digest.surly";
 }
 
-export function digest(dayEvents: readonly GameEvent[], state: Pick<State, "seed" | "colonists">, content: Content): string[] {
+/** The events the digest shows today, by priority, at most DIGEST_LINES; k is each event's index in the day. */
+export function shownEvents(dayEvents: readonly GameEvent[]): { e: GameEvent; k: number }[] {
   const rank = (e: GameEvent) => SIGNIFICANT.indexOf(e.type);
-  const picked = dayEvents
+  return dayEvents
     .map((e, k) => ({ e, k }))
     .filter(({ e }) => e.significant)
     .sort((x, y) => rank(x.e) - rank(y.e) || x.k - y.k)
     .slice(0, DIGEST_LINES);
-  return picked.map(({ e, k }) => {
+}
+
+export function digest(dayEvents: readonly GameEvent[], state: Pick<State, "seed" | "colonists">, content: Content): string[] {
+  return shownEvents(dayEvents).map(({ e, k }) => {
     const variants = content.text[digestKey(e)] ?? content.text[`digest.${e.type}`];
     if (!variants) throw new Error(`text.json: no digest template for ${e.type}`);
     const template = pick(variants, state.seed, "social", e.day, "digest", k);

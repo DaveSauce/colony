@@ -1,20 +1,24 @@
 // Step 12: strain gains and fades, and job complaints. See docs/designs/barn_spike.md, file 38.
 import { range } from "../content";
-import { mealGroups } from "../contact";
+import { contactGroups } from "../contact";
 import { declareRules } from "../registry";
 import type { Snapshot } from "../snapshot";
 import type { GameEvent, StepResult, Write } from "../types";
 import { colonist, colony, event } from "../write";
 
-declareRules("strain", ["strain-hunger", "strain-no-rest", "strain-disliked-job", "strain-liked-job", "strain-rain", "strain-grudge", "strain-fade", "job-complaint", "surly-turn"]);
+declareRules("strain", ["strain-hunger", "strain-no-rest", "strain-disliked-job", "strain-liked-job", "strain-rain", "strain-crowding", "strain-grudge", "strain-fade", "job-complaint", "surly-turn"]);
 
 export function strainStep(snap: Snapshot): StepResult {
   const need = snap.num("ration", "need");
   const [lo, hi] = range(snap.content, "ranges", "pressure");
   const writes: Write[] = [];
   const events: GameEvent[] = [];
-  const wet = snap.state.today.rainy && !snap.built("shelter");
-  if (wet && snap.stage >= 1) writes.push(colony("wetNights", snap.state.wetNights + 1, "strain-rain", "colony", "same"));
+  // Shelter-mates: who sleeps where tonight. Anyone in no shelter is at the fire, and gets wet if it rains.
+  const shelterOf = new Map<number, readonly number[]>();
+  for (const s of snap.state.shelters) for (const i of s) shelterOf.set(i, s);
+  const wetTonight = (i: number) => snap.state.today.rainy && !shelterOf.has(i);
+  // The colony tally counts rainy nights on which anyone slept at the fire.
+  if (snap.stage >= 1 && snap.ids().some(wetTonight)) writes.push(colony("wetNights", snap.state.wetNights + 1, "strain-rain", "colony", "same"));
   for (const i of snap.ids()) {
     const c = snap.colonist(i);
     // Local chain: daysSinceRest → gains and fades → the new strain → the job complaint.
@@ -41,17 +45,23 @@ export function strainStep(snap: Snapshot): StepResult {
     const job = snap.jobToday(i);
     const disliked = job !== null && snap.dislikes(i, job);
     if (disliked) gain("job", snap.num("strain-disliked-job", "amt") * (snap.num("strain-disliked-job", "dilBase") - dil));
-    // strain-rain: a wet night in the open, unless the shelter is built.
-    if (wet) gain("rain", snap.num("strain-rain", "amt"));
+    // strain-rain: a wet night at the fire. Each colonist keeps their own count.
+    if (wetTonight(i)) {
+      gain("rain", snap.num("strain-rain", "amt"));
+      writes.push(colonist(i, "wetNights", c.wetNights + 1, "strain-rain"));
+    }
+    // strain-crowding: a shelter over its room. Everyone listed takes up room, disabled colonists too.
+    const crowd = (shelterOf.get(i)?.length ?? 0) - snap.num("strain-crowding", "room");
+    if (crowd > 0 && snap.num("strain-crowding", "amt") > 0) gain("crowding", snap.num("strain-crowding", "amt") * crowd);
     // strain-liked-job: doing the job they prefer is restful in itself.
     if (job !== null && c.prefers === job) s -= snap.num("strain-liked-job", "amt");
     const threshold = snap.num("strain-grudge", "threshold");
     const grudges = snap.ids().filter((o) => o !== i && snap.sameSite(i, o) && snap.g(i, o) >= threshold).length;
-    // Meals: each resented person at the table adds a share of a shift's grudge strain (the contact factor).
+    // Meals and the night: each resented person there adds a share of a shift's grudge strain (the contact factor).
     let mealGrudge = 0;
-    for (const { factor, group } of mealGroups(snap, i)) {
+    for (const { factor, group, intensity } of contactGroups(snap, i)) {
       const resented = group.filter((o) => o !== i && snap.g(i, o) >= threshold).length;
-      mealGrudge += snap.num("strain-grudge", "amt") * factor * snap.num("meal-contact", "strainGrudge") * resented;
+      mealGrudge += snap.num("strain-grudge", "amt") * factor * snap.num(intensity, "strainGrudge") * resented;
     }
     // One call: gain() sets the event's value rather than adding to it. Work first, so meals at 0 change nothing.
     const grudgeStrain = (grudges > 0 ? snap.num("strain-grudge", "amt") * grudges : 0) + mealGrudge;

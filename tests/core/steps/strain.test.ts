@@ -108,7 +108,7 @@ describe("strain", () => {
         "strain",
         makeState((x) => {
           x.today.rainy = true;
-          if (built) x.structures = ["shelter"];
+          if (built) x.shelters = [[0, 1, 2, 3, 4, 5, 6, 7]];
         }),
         content,
       ).state.wetNights;

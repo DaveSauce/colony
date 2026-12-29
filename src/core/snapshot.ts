@@ -107,7 +107,7 @@ export class Snapshot {
 
   /** The camp structure is built. */
   built(id: StructureId): boolean {
-    return this.state.structures.includes(id);
+    return id === "shelter" ? this.state.shelters.length > 0 : this.state.structures.includes(id);
   }
 
   resting(i: Id): boolean {

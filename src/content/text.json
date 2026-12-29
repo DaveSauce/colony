@@ -447,6 +447,10 @@
   "digest.surly.job": [
     "{name} has turned Surly, sick of {job}."
   ],
+  "digest.surly.crowding": [
+    "{name} has turned Surly after another night packed into a cramped shelter.",
+    "Elbow to elbow in the shelter again, {name} has turned Surly."
+  ],
   "digest.surly.grudge": [
     "{name} has turned Surly, stuck working beside someone they resent."
   ],

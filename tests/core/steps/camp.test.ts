@@ -53,7 +53,8 @@ describe("rain and the shelter", () => {
       for (const c of x.colonists) c.strain = 5;
     };
     const open = runStep("strain", makeState(wet));
-    const sheltered = runStep("strain", makeState((x) => (wet(x), (x.structures = ["shelter"]))));
+    // Two shelters of 4, so no one is crowded.
+    const sheltered = runStep("strain", makeState((x) => (wet(x), (x.shelters = [[0, 1, 2, 3], [4, 5, 6, 7]]))));
     for (let i = 0; i < 8; i++) {
       expect(open.state.colonists[i]!.strain - sheltered.state.colonists[i]!.strain).toBeCloseTo(1.5);
     }

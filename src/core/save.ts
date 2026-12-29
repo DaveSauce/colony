@@ -12,6 +12,7 @@ const ordersSchema = z
     restDays: z.record(z.string(), z.array(z.number().int().min(0).max(6))).optional(),
     starvation: z.enum(["workers-first", "hungriest-first"]).optional(),
     build: z.enum(["rack", "shelter"]).optional(),
+    sleep: z.record(z.string(), z.number().int().min(0).nullable()).optional(),
   })
   .strict();
 

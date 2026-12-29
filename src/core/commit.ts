@@ -6,7 +6,7 @@ export interface Ranges {
 }
 
 const COLONIST_PRESSURES = new Set<keyof Colonist>(["strain"]);
-const COLONIST_COUNTERS = new Set<keyof Colonist>(["daysSinceRest", "shortStreak", "fullStreak", "noFoodStreak"]);
+const COLONIST_COUNTERS = new Set<keyof Colonist>(["daysSinceRest", "shortStreak", "fullStreak", "noFoodStreak", "wetNights"]);
 const PAIR_PRESSURES = new Set<keyof Pair>(["grievance", "bond", "scar"]);
 
 function pathKey(p: Path): string {
@@ -15,6 +15,7 @@ function pathKey(p: Path): string {
   if ("pair" in p) return `pair:${p.pair}:${String(p.key)}`;
   if ("crews" in p) return `crews:${p.crews}`;
   if ("structures" in p) return "structures";
+  if ("shelters" in p) return "shelters";
   return "affairs";
 }
 
@@ -71,6 +72,7 @@ class Draft {
     if ("pair" in p) return s.pairs[p.pair]?.[p.key];
     if ("crews" in p) return s.crews[p.crews];
     if ("structures" in p) return s.structures;
+    if ("shelters" in p) return s.shelters;
     return s.affairs;
   }
   set(p: Path, value: unknown, ranges: Ranges): void {
@@ -92,6 +94,8 @@ class Draft {
       this.state.crews = { ...this.state.crews, [p.crews]: value as number[] };
     } else if ("structures" in p) {
       this.state.structures = value as State["structures"];
+    } else if ("shelters" in p) {
+      this.state.shelters = value as State["shelters"];
     } else {
       this.state.affairs = value as PairKey[];
     }

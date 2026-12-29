@@ -83,8 +83,9 @@ export function attendanceStep(snap: Snapshot): StepResult {
 
 /**
  * Who was together today, for docs/designs/movement.md. Pure and draw-free. From stage 2 the pressures and strain
- * steps read the meal groups (src/core/contact.ts), so a change here can change a run. Work groups are crews present at the same site; working alone meets nobody. Everyone not disabled eats
- * breakfast and dinner together and spends the night at the one fire or shelter. Rest groups are the shared leisure
+ * steps read the meal and night groups (src/core/contact.ts), so a change here can change a run. Work groups are
+ * crews present at the same site; working alone meets nobody. Everyone not disabled eats breakfast and dinner
+ * together. At night each shelter is a group, and so is everyone at the fire. Rest groups are the shared leisure
  * spots; the tent is private, as in sharedSpot. Groups of one are dropped.
  */
 export function meetings(snap: Snapshot, whereabouts: Readonly<Record<Id, Whereabouts>>): Record<SettingId, Id[][]> {
@@ -101,7 +102,13 @@ export function meetings(snap: Snapshot, whereabouts: Readonly<Record<Id, Wherea
       .sort((a, b) => (a[0] as Id) - (b[0] as Id));
   const awake = snap.ids().filter((i) => snap.colonist(i).level !== "disabled").sort((a, b) => a - b);
   const together = awake.length >= 2 ? [awake] : [];
-  return { work: groups("work:"), breakfast: together, dinner: together.map((g) => [...g]), night: together.map((g) => [...g]), rest: groups("rest:") };
+  const awakeSet = new Set(awake);
+  const inside = new Set(snap.state.shelters.flat());
+  const night = [...snap.state.shelters, awake.filter((i) => !inside.has(i))]
+    .map((g) => g.filter((i) => awakeSet.has(i)).sort((a, b) => a - b))
+    .filter((g) => g.length >= 2)
+    .sort((a, b) => (a[0] as Id) - (b[0] as Id));
+  return { work: groups("work:"), breakfast: together, dinner: together.map((g) => [...g]), night, rest: groups("rest:") };
 }
 
 /**

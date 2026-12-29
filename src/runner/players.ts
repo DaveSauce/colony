@@ -13,6 +13,10 @@ export interface PlayerMemory {
   lastSwap?: Record<SiteId, number>;
   /** Colonists known to dislike a job, from mood lines that named it or from working alone at the other job. */
   dislikes?: Record<Id, JobId>;
+  /** Pairs seen fighting or refusing each other in the digest, as "a|b" with a < b. */
+  enemies?: string[];
+  /** How many shelters stood when sleeping places were last chosen. */
+  shelterCount?: number;
 }
 
 /** `hidden` is passed only to the oracle, a measuring tool that cheats by reading hidden state. */
@@ -23,7 +27,10 @@ export interface PlayerOptions {
   starvation?: Starvation;
   /** Static player only: on the evening view.day equals this, swap Rachel with the first member of fish2. */
   moveRachel?: number;
-  /** Camp structures to build, in order, each as soon as there is wood for it. Default: none for idle, else rack then shelter. */
+  /**
+   * Camp structures to build, in order, each as soon as there is wood for it; "shelter" may repeat. Default: none for
+   * idle, rack and two shelters for the detective and the oracle, else rack and one shelter.
+   */
   builds?: StructureId[];
 }
 export const PLAYER_NAMES: readonly PlayerName[] = ["static", "rush", "detective", "idle", "oracle"];
@@ -202,19 +209,132 @@ export function detectivePlayer(starvation?: Starvation, jobNames: Record<JobId,
 
 const DEFAULT_JOB_NAMES: Record<JobId, string> = { fish: "fishing", wood: "woodcutting" };
 
+/** The next structure in the plan that doesn't stand yet; each "shelter" entry counts as one more shelter. */
+export function nextBuild(view: PlayerView, plan: readonly StructureId[]): { id: StructureId; cost: number } | null {
+  let shelters = 0;
+  for (const id of plan) {
+    if (id === "shelter") {
+      shelters += 1;
+      if (view.shelters.length < shelters) return { id, cost: view.nextShelterCost };
+    } else {
+      const s = view.structures.find((x) => x.id === id);
+      if (s && !s.built) return { id, cost: s.cost };
+    }
+  }
+  return null;
+}
+
 /** Adds a build plan to a player: the next unbuilt structure in the plan, once there is wood for it. */
 export function withBuilds(player: Player, plan: readonly StructureId[]): Player {
   return (view, memory, seed, hidden) => {
     const orders = player(view, memory, seed, hidden);
-    const next = plan.map((id) => view.structures.find((s) => s.id === id)).find((s) => s && !s.built);
+    const next = nextBuild(view, plan);
     if (next && view.wood >= next.cost) orders.build = next.id;
     return orders;
   };
 }
 
+/**
+ * Fills shelters one colonist at a time, in id order, keeping each to at most ceil(n ÷ shelters). `score` rates
+ * putting i beside the colonists already in a shelter (higher is better); ties go to the emptier, then lower, shelter.
+ * Disabled colonists are placed too: they still take up room.
+ */
+export function placeInShelters(ids: readonly Id[], count: number, score: (i: Id, members: readonly Id[]) => number): Id[][] {
+  const cap = Math.ceil(ids.length / count);
+  const out: Id[][] = Array.from({ length: count }, () => []);
+  for (const i of [...ids].sort((a, b) => a - b)) {
+    let best = -1;
+    for (let k = 0; k < count; k++) {
+      if (out[k]!.length >= cap) continue;
+      if (best < 0) {
+        best = k;
+        continue;
+      }
+      const d = score(i, out[k]!) - score(i, out[best]!);
+      if (d > 1e-9 || (Math.abs(d) <= 1e-9 && out[k]!.length < out[best]!.length)) best = k;
+    }
+    out[best]!.push(i);
+  }
+  return out;
+}
+
+/** The sleep orders that move colonists from where they are to `want`, or undefined if nothing changes. */
+export function sleepOrders(view: PlayerView, want: readonly Id[][]): Orders["sleep"] {
+  const now = new Map<Id, number>();
+  view.shelters.forEach((s, k) => s.members.forEach((i) => now.set(i, k)));
+  const sleep: Record<Id, number | null> = {};
+  want.forEach((s, k) => s.forEach((i) => now.get(i) !== k && (sleep[i] = k)));
+  return Object.keys(sleep).length > 0 ? sleep : undefined;
+}
+
+/**
+ * The detective's shelter policy: keep apart the pairs it has seen fight or refuse each other in the digest. It
+ * re-places everyone the day after a shelter is built or a new pair is seen, once there are two or more shelters.
+ */
+export function detectiveSleep(player: Player): Player {
+  return (view, memory, seed, hidden) => {
+    const orders = player(view, memory, seed, hidden);
+    const known = new Set(memory.enemies ?? []);
+    let learned = false;
+    for (const [a, b] of view.named) {
+      if (!known.has(`${a}|${b}`)) {
+        known.add(`${a}|${b}`);
+        learned = true;
+      }
+    }
+    memory.enemies = [...known].sort();
+    const newShelter = view.shelters.length !== (memory.shelterCount ?? 0);
+    memory.shelterCount = view.shelters.length;
+    if (view.shelters.length < 2 || (!learned && !newShelter)) return orders;
+    const enemy = (i: Id, o: Id) => known.has(i < o ? `${i}|${o}` : `${o}|${i}`);
+    const want = placeInShelters(view.colonists.map((c) => c.id), view.shelters.length, (i, members) => -members.filter((o) => enemy(i, o)).length);
+    const sleep = sleepOrders(view, want);
+    if (sleep) orders.sleep = sleep;
+    return orders;
+  };
+}
+
+/** The oracle's shelter policy: every day, put friends together and grudges apart, by hidden feelings. */
+export function oracleSleep(player: Player): Player {
+  return (view, memory, seed, hidden) => {
+    const orders = player(view, memory, seed, hidden);
+    if (!hidden) throw new Error("the oracle player needs hidden state");
+    const count = view.shelters.length;
+    if (count < 2) return orders;
+    const together = oracleTogether(hidden);
+    const total = (s: readonly Id[]) => s.reduce((t, a, x) => t + s.slice(x + 1).reduce((u, b) => u + together(a, b), 0), 0);
+    const want = placeInShelters(view.colonists.map((c) => c.id), count, (i, members) => members.reduce((t, o) => t + together(i, o), 0));
+    // Swap passes, keeping shelter sizes, while the total improves.
+    for (let pass = 0; pass < 20; pass++) {
+      let improved = false;
+      for (let p = 0; p < count; p++)
+        for (let q = p + 1; q < count; q++)
+          for (const a of [...want[p]!])
+            for (const b of [...want[q]!]) {
+              if (!want[p]!.includes(a) || !want[q]!.includes(b)) continue;
+              const np = want[p]!.map((x) => (x === a ? b : x));
+              const nq = want[q]!.map((x) => (x === b ? a : x));
+              if (total(np) + total(nq) > total(want[p]!) + total(want[q]!) + 1e-9) {
+                want[p] = np;
+                want[q] = nq;
+                improved = true;
+              }
+            }
+      if (!improved) break;
+    }
+    const sleep = sleepOrders(view, want);
+    if (sleep) orders.sleep = sleep;
+    return orders;
+  };
+}
+
 export function makePlayer(name: PlayerName, opts: PlayerOptions = {}, jobNames?: Record<JobId, string>): Player {
-  const plan = opts.builds ?? (name === "idle" ? [] : (["rack", "shelter"] as StructureId[]));
-  return withBuilds(basePlayer(name, opts, jobNames), plan);
+  const plan =
+    opts.builds ??
+    (name === "idle" ? [] : name === "detective" || name === "oracle" ? (["rack", "shelter", "shelter"] as StructureId[]) : (["rack", "shelter"] as StructureId[]));
+  const base = basePlayer(name, opts, jobNames);
+  const sleeping = name === "detective" ? detectiveSleep(base) : name === "oracle" ? oracleSleep(base) : base;
+  return withBuilds(sleeping, plan);
 }
 
 function basePlayer(name: PlayerName, opts: PlayerOptions, jobNames?: Record<JobId, string>): Player {
@@ -239,6 +359,26 @@ function basePlayer(name: PlayerName, opts: PlayerOptions, jobNames?: Record<Job
 }
 
 /**
+ * The oracle's score for keeping a and b together, from hidden state: friends and partners score up, hot or
+ * resentful pairs score down. Shared by its crew and shelter placement.
+ */
+export function oracleTogether(hidden: State): (a: Id, b: Id) => number {
+  const pair = (a: Id, b: Id) => hidden.pairs[`${a}|${b}`] ?? { grievance: 0, bond: 0 };
+  // Heat, as the rules compute it with the default tuning: grievance, plus temper, plus a Surly bonus.
+  const heat = (a: Id, b: Id) => {
+    const c = hidden.colonists[a]!;
+    const surly = c.strain >= 4 + 2 * c.traits.grit;
+    return pair(a, b).grievance + 2 * c.traits.temper + (surly ? 1.5 : 0);
+  };
+  return (a, b) => {
+    const h = Math.max(heat(a, b), heat(b, a));
+    const g = Math.max(pair(a, b).grievance, pair(b, a).grievance);
+    const close = hidden.colonists[a]?.partner === b || pair(a, b).bond >= 3 || pair(b, a).bond >= 3;
+    return (close ? 1 : 0) - (h >= 7 ? 4 : h >= 5 ? 2 : 0) - g / 5;
+  };
+}
+
+/**
  * A measuring tool, not a fair player: it reads hidden state. It makes the static player's low-food move, then swaps
  * colonists between sites (keeping each crew's size) to put friends and partners together, keep grudges apart, and
  * give colonists the job they prefer. Its results are the upper bound on what crew placement can achieve.
@@ -250,19 +390,7 @@ export function oraclePlayer(starvation?: Starvation): Player {
     starting(memory, starvation, orders);
     const crews = crewsOf(view);
     lowFoodMove(view, memory, crews);
-    const pair = (a: Id, b: Id) => hidden.pairs[`${a}|${b}`] ?? { grievance: 0, bond: 0 };
-    // Heat, as the rules compute it with the default tuning: grievance, plus temper, plus a Surly bonus.
-    const heat = (a: Id, b: Id) => {
-      const c = hidden.colonists[a]!;
-      const surly = c.strain >= 4 + 2 * c.traits.grit;
-      return pair(a, b).grievance + 2 * c.traits.temper + (surly ? 1.5 : 0);
-    };
-    const together = (a: Id, b: Id) => {
-      const h = Math.max(heat(a, b), heat(b, a));
-      const g = Math.max(pair(a, b).grievance, pair(b, a).grievance);
-      const close = hidden.colonists[a]?.partner === b || pair(a, b).bond >= 3 || pair(b, a).bond >= 3;
-      return (close ? 1 : 0) - (h >= 7 ? 4 : h >= 5 ? 2 : 0) - g / 5;
-    };
+    const together = oracleTogether(hidden);
     const jobOf = (s: SiteId) => (s.startsWith("fish") ? "fish" : "wood");
     const fit = (i: Id, s: SiteId) => {
       const p = hidden.colonists[i]?.prefers;

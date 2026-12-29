@@ -72,6 +72,8 @@ export interface Colonist {
   shortStreak: number;
   fullStreak: number;
   noFoodStreak: number;
+  /** Rainy nights this colonist spent at the fire, for the end screen. */
+  wetNights: number;
   level: HungerLevel;
   complained: boolean;
   benchedOn: number | null;
@@ -151,7 +153,10 @@ export interface State {
   stormDays: number;
   rainDays: number;
   wetNights: number;
+  /** The rack, once built. Shelters are kept in `shelters`. */
   structures: StructureId[];
+  /** One list per built shelter: who sleeps there. Anyone in no list sleeps at the fire. See docs/designs/movement.md. */
+  shelters: Id[][];
   starvation: Starvation;
   crews: Record<SiteId, Id[]>;
   colonists: Colonist[];
@@ -165,8 +170,10 @@ export interface Orders {
   crews?: Record<SiteId, Id[]>;
   restDays?: Record<Id, Weekday[]>;
   starvation?: Starvation;
-  /** Spend wood on a camp structure. */
+  /** Spend wood on a camp structure. Shelters may be built more than once; the rack only once. */
   build?: StructureId;
+  /** Where colonists sleep from tonight: a shelter's index, or null for the fire. Applied after today's build. */
+  sleep?: Record<Id, number | null>;
 }
 
 export type Path =
@@ -175,7 +182,8 @@ export type Path =
   | { pair: PairKey; key: keyof Pair }
   | { crews: SiteId }
   | { affairs: true }
-  | { structures: true };
+  | { structures: true }
+  | { shelters: true };
 
 export type Combine = "sum" | "same" | "max" | "insert" | "remove";
 

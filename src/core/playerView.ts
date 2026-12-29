@@ -1,7 +1,7 @@
 // The player projection: only what the player may see. See docs/designs/barn_spike.md, file 22.
 import type { Content } from "./content";
 import { num } from "./content";
-import { digest, fill } from "./digest";
+import { digest, fill, shownEvents } from "./digest";
 import { pick } from "./rng";
 import type { Ended, GameEvent, Id, JobId, Meals, SiteId, SpotId, Starvation, State, StructureId, Weekday } from "./types";
 import { SITE_IDS, STRUCTURE_IDS } from "./types";
@@ -25,6 +25,13 @@ export interface PlayerView {
   foodNeed: number;
   /** Camp structures: what each costs in wood and whether it stands. */
   structures: { id: StructureId; cost: number; built: boolean }[];
+  /** Who sleeps in each built shelter, and who is at the fire (wet when it rains). */
+  shelters: { members: Id[] }[];
+  fire: Id[];
+  /** What the next shelter costs: later shelters have their own price. */
+  nextShelterCost: number;
+  /** Pairs named by today's shown fight and refusal lines, lower id first: clues the player can act on. */
+  named: [Id, Id][];
   starvation: Starvation;
   sites: { id: SiteId; name: string; job: JobId; crew: { id: Id; name: string }[]; present: { id: Id; name: string }[]; debuffPct: number; /** What the crew there brought in yesterday; null if no one worked there. */ collected: number | null }[];
   aroundCamp: { id: Id; name: string; spot: SpotId }[];
@@ -32,6 +39,17 @@ export interface PlayerView {
   colonists: { id: Id; name: string; quote: string; restDays: Weekday[]; condition: Condition; meal: Meal; /** Surly now. The mood word says so too, except for a "Fond" mood, which has no Surly word. */ surly: boolean; /** Gave a crew-mate the cold shoulder yesterday. */ coldShoulder: boolean; moodWord: string; moodLine: string }[];
   digest: string[];
   ended: Ended;
+}
+
+/** Fight and refusal pairs among the events the digest shows, lower id first, without repeats. */
+export function namedPairs(dayEvents: readonly GameEvent[]): [Id, Id][] {
+  const seen = new Map<string, [Id, Id]>();
+  for (const { e } of shownEvents(dayEvents)) {
+    if ((e.type !== "fight" && e.type !== "refuse") || e.actors.length < 2) continue;
+    const [a, b] = [e.actors[0] as Id, e.actors[1] as Id].sort((x, y) => x - y) as [Id, Id];
+    seen.set(`${a}|${b}`, [a, b]);
+  }
+  return [...seen.values()].sort((x, y) => x[0] - y[0] || x[1] - y[1]);
 }
 
 export function playerView(state: State, dayEvents: readonly GameEvent[], content: Content): PlayerView {
@@ -48,7 +66,16 @@ export function playerView(state: State, dayEvents: readonly GameEvent[], conten
     rain: t.rainy,
     meals: { ...t.meals },
     foodNeed: need * state.colonists.length,
-    structures: STRUCTURE_IDS.map((id) => ({ id, cost: num(content, "build", id), built: state.structures.includes(id) })),
+    // The shelter counts as built once one stands, so the plan panel (one shelter) is unchanged until stage 3B.
+    structures: STRUCTURE_IDS.map((id) => ({
+      id,
+      cost: num(content, "build", id),
+      built: id === "shelter" ? state.shelters.length > 0 : state.structures.includes(id),
+    })),
+    shelters: state.shelters.map((s) => ({ members: [...s] })),
+    fire: state.colonists.map((c) => c.id).filter((i) => !state.shelters.some((s) => s.includes(i))),
+    nextShelterCost: num(content, "build", state.shelters.length > 0 ? "shelterAfter" : "shelter"),
+    named: namedPairs(dayEvents),
     starvation: state.starvation,
     sites: SITE_IDS.map((id) => {
       const site = content.sites.find((s) => s.id === id);

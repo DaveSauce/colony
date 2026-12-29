@@ -2,7 +2,7 @@
 import { range } from "../content";
 import { declareRules } from "../registry";
 import type { Snapshot } from "../snapshot";
-import { mealContacts } from "../contact";
+import { contacts } from "../contact";
 import type { Gain, GainKey, Id, SpotId, StepResult, Write } from "../types";
 import { emptyGains, GAIN_KEYS, pairKey } from "../types";
 import { pair } from "../write";
@@ -19,6 +19,7 @@ declareRules("pressures", [
   "bond-shared-rest",
   "bond-fade",
   "meal-contact",
+  "night-contact",
 ]);
 
 function sharedSpot(snap: Snapshot, i: Id): SpotId | null {
@@ -72,12 +73,12 @@ export function pressuresStep(snap: Snapshot): StepResult {
         add("work", n("surly-crewmate", "amt"), 0);
       }
     }
-    // Meals: the same rules, scaled by the contact factor. Each meal rolls its own friction draw.
-    const meals = mealContacts(snap, a, b);
-    for (const { setting, factor } of meals) {
+    // Meals and the night: the same rules, scaled by the contact factor. Each setting rolls its own friction draw.
+    const meals = contacts(snap, a, b);
+    for (const { setting, factor, intensity } of meals) {
       let x = 0;
-      if (snap.rand("social", `friction-${setting}`, a, b) < n("friction", "chance")) x += n("friction", "amt") * factor * n("meal-contact", "friction");
-      if (snap.isSurly(b)) x += n("surly-crewmate", "amt") * factor * n("meal-contact", "surly");
+      if (snap.rand("social", `friction-${setting}`, a, b) < n("friction", "chance")) x += n("friction", "amt") * factor * n(intensity, "friction");
+      if (snap.isSurly(b)) x += n("surly-crewmate", "amt") * factor * n(intensity, "surly");
       gain += x;
       add(setting, x, 0);
     }
@@ -108,8 +109,8 @@ export function pressuresStep(snap: Snapshot): StepResult {
     }
     // Meal company: after the branch above (so a fade and its floor come first), before the cap. Meals slow a
     // friendship's fade but don't stop it.
-    for (const { setting, factor } of meals) {
-      const x = crewBond * factor * n("meal-contact", "bond");
+    for (const { setting, factor, intensity } of meals) {
+      const x = crewBond * factor * n(intensity, "bond");
       newB += x;
       add(setting, 0, x);
     }

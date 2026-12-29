@@ -1,6 +1,6 @@
 // Stage 2 of all-day movement: meal contact. See docs/designs/movement.md, "The contact model".
 import { describe, expect, it } from "vitest";
-import { mealContacts, mealGroups } from "../../../src/core/contact";
+import { contacts, contactGroups } from "../../../src/core/contact";
 import { meetings } from "../../../src/core/steps/attendance";
 import { withOverrides, type Content } from "../../../src/core/content";
 import { Snapshot } from "../../../src/core/snapshot";
@@ -37,21 +37,21 @@ describe("contact factors", () => {
   it("give a table of 8 (0.5 / 9 / 7) and (1 / 9 / 7), and nothing to a disabled colonist", () => {
     const at8 = makeState();
     at8.today.meetings = meetings(new Snapshot(at8, content, 1, ALL), {});
-    const f = mealContacts(new Snapshot(at8, content, 1, ALL), 0, 1).map((m) => [m.setting, m.factor]);
-    expect(f).toEqual([["breakfast", BREAKFAST_8], ["dinner", DINNER_8]]);
+    const f = contacts(new Snapshot(at8, content, 1, ALL), 0, 1).map((m) => [m.setting, m.factor]);
+    expect(f).toEqual([["breakfast", BREAKFAST_8], ["dinner", DINNER_8], ["night", 2 / 9 / 7]]);
 
     // With colonist 7 collapsed, the real builder leaves them off both tables, and the others sit at tables of 7.
     const s = makeState((x) => (x.colonists[7]!.level = "disabled"));
     s.today.meetings = meetings(new Snapshot(s, content, 1, ALL), {});
     const snap = new Snapshot(s, content, 1, ALL);
-    expect(mealGroups(snap, 7)).toEqual([]);
-    expect(mealContacts(snap, 0, 7)).toEqual([]);
-    expect(mealContacts(snap, 0, 1).map((m) => m.factor)).toEqual([0.5 / 9 / 6, 1 / 9 / 6]);
+    expect(contactGroups(snap, 7)).toEqual([]);
+    expect(contacts(snap, 0, 7)).toEqual([]);
+    expect(contacts(snap, 0, 1).map((m) => m.factor)).toEqual([0.5 / 9 / 6, 1 / 9 / 6, 2 / 9 / 6]);
   });
 
   it("gives a table of 2 the whole meal", () => {
     const s = makeState((x) => (x.today.meetings.dinner = [[0, 1]]));
-    expect(mealContacts(new Snapshot(s, content, 1, ALL), 0, 1).map((m) => [m.setting, m.factor])).toEqual([["dinner", 1 / 9]]);
+    expect(contacts(new Snapshot(s, content, 1, ALL), 0, 1).map((m) => [m.setting, m.factor])).toEqual([["dinner", 1 / 9]]);
   });
 });
 

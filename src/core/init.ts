@@ -43,6 +43,7 @@ export function createRun(scenarioId: string, content: Content, seed: number, ca
     shortStreak: 0,
     fullStreak: 0,
     noFoodStreak: 0,
+    wetNights: 0,
     level: "normal",
     complained: false,
     benchedOn: null,
@@ -90,6 +91,7 @@ export function createRun(scenarioId: string, content: Content, seed: number, ca
     pairs,
     affairs: [],
     structures: [],
+    shelters: [],
     today: emptyToday(),
     ended: null,
   };
