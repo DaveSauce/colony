@@ -1,38 +1,47 @@
-# Stage 3 of all-day movement: how shelters and sleeping places are stored
+# EGM-lite alternatives: shelter test suites (stage 3A, revised)
 
-> **BLUF:** Recommend option A. Keep "shelter" as one structure that can be built more than once, and store each built shelter as a list of who sleeps there (`state.shelters: Id[][]`). A new shelter takes everyone who was at the fire, so building the first shelter keeps everyone dry, as it does today, and the static player needs no assignment logic. The cost is that a player who wants to split people must move them after building. Option B, where a new shelter starts empty, is more literal to "unassigned sleep at the fire", but it makes forgetting to assign people a silent, wet trap.
+> **BLUF:** Measure what shelters are for, morale, with the wood taken out of the picture. Hand the shelters out free in three paired arms: one shelter of 8, two shelters split evenly without clues, and two shelters split by the detective's clues. The two effects are the differences between neighbouring arms. Price the shelter separately: at its real cost, building it should change the barn rate by an amount inside a band, neither a must-buy nor a never-buy. Option A for the morale measure and option C1 for the cost test are recommended.
 
-(The stage 2 version of this file is in git history at commit 8575e36.)
+The storage alternatives for stage 3 (option A, shelters as lists of who sleeps where) are in git history at `fd516e6`.
+
+## Context
+
+The barn-rate gate for the second shelter failed at every tuning (stage 3A sweep, pass 1). A probe showed that splitting people helps (+5 points with a free shelter), and that the 50 wood is what turns it into a loss. The author's view: the barn is a somewhat arbitrary yardstick for the early stages, so a barn gate shows a trend, not an item's value. Each item should get its own effect and cost suites.
 
 ## Alternatives Considered
 
-### A. A list of shelters; a new shelter takes everyone at the fire (recommended)
+### Isolating the effect from the wood
 
-- **How:**
-  - `state.shelters` holds one list of colonist IDs per built shelter. Anyone in no list sleeps at the fire.
-  - `orders.build: "shelter"` may repeat, with the cost of the first and of each later shelter set in tuning.
-  - A new order, `orders.sleep`, moves colonists between shelters and the fire. It is validated like crews: each colonist at most once.
-  - When a shelter is built, everyone at the fire moves into it.
-- **Pros:**
-  - The first shelter behaves as today: everyone dry, one group, crowded above 4.
-  - The static player and the web player's first build need no extra step.
-  - The night meeting groups are the lists themselves.
-  - Saves stay readable: an old `build: "shelter"` order still means "build a shelter".
-- **Cons:**
-  - Splitting people takes a second action after the second build. The plan panel has to make that obvious.
-  - `structures` is no longer the single record of what is built. The rack stays there; shelters move to their own field.
+- **Free shelters in the effect arms (recommended).** A run spec gains per-run tuning overrides. The effect arms set both shelter costs to 0 and build two shelters on days 0 and 1, so wood never enters the comparison. The same override field serves later items' suites.
+- **Start the scenario with shelters standing.** Cleaner days 0–1, but it needs a new scenario field and is less reusable.
+- **Keep real costs and subtract the wood's effect.** The two effects would get tangled again; rejected.
 
-### B. A map from colonist to shelter; a new shelter starts empty
+### The morale measure
 
-- **How:** `state.sleepAt: Record<Id, number | "fire">`, with an empty shelter on each build.
-- **Pros:** it matches the brief's wording exactly ("unassigned colonists sleep at the fire").
-- **Cons:**
-  - Building the first shelter changes nothing until the player assigns people. A web player who builds and forgets stays wet, with no sign why.
-  - Every scripted player needs assignment logic, even static.
-  - The first-shelter gate would measure the assignment policy as much as the shelter.
+- **A. Surly share (recommended).** Surly colonist-days per 100 colonist-days over days 0–29, or until the run ends if sooner. It is visible to the player, and it is what crowding strain and grudge strain feed. The window and the per-day rate keep runs of different length comparable.
+- **B. Mean strain.** Smoother, but hidden, and a small strain change below the Surly line means nothing to a player.
+- **C. Hot pairs at day 30 (refusal heat).** It measures grudges, not morale, and it is null for runs that end early. Good as a second gate for "separate shelters", not as the main one.
 
-### C. Keep one shelter, and add "capacity" upgrades
+### The arms
 
-- **How:** the shelter gains room in steps rather than becoming several buildings.
-- **Pros:** a smaller change.
-- **Cons:** there's nothing to assign, so it can't split people. That defeats the point of the stage, and it can't feed stage 4 (sleeping out) or stage 5 (couples apart).
+| Arm | Shelters | Split |
+|---|---|---|
+| one | 1 (all 8) | none |
+| even | 2 | 4 and 4, in id order, ignoring clues |
+| clues | 2 | the detective's split by fight and refusal pairs |
+
+- **Crowding effect** = one − even: Surly share falls with less crowding.
+- **Separation effect** = even − clues: Surly share falls when people with grudges sleep apart.
+- **All arms:** the detective's crews and the same seeds (paired).
+
+### The cost test
+
+- **C1. A choice band (recommended).** At the real price, the barn-rate difference with and without that shelter lies inside a band, such as −5 to +10 points, for the first shelter and for the second. Below the band nobody should build it; above it, building it is a must. It keeps the barn as a trend check, which is what it is good for.
+- **C2. Value per wood against the rack.** It needs a shared unit for morale and food; there is none yet.
+- **C3. A break-even price.** Sweep the price to find where the barn effect crosses 0, and require the real price within a set distance of it. It is the most informative, but it means a sweep in every check run.
+
+### What changes in the main gates
+
+- `camp-second-shelter-improves` (≥ 3) becomes the second shelter's cost band.
+- `camp-first-shelter-improves` (≥ 5) becomes the first shelter's cost band.
+- `camp-rack-improves` stays: the rack has no suite yet.
