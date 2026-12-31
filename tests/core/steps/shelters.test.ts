@@ -9,7 +9,7 @@ import { event } from "../../../src/core/write";
 import { content, makeState, runStep } from "../../helpers/state";
 
 const ALL: Id[] = [0, 1, 2, 3, 4, 5, 6, 7];
-const NIGHT_OFF = { "night-contact.friction": 0, "night-contact.surly": 0, "night-contact.bond": 0, "night-contact.strainGrudge": 0 };
+const NIGHT_OFF = { "night-contact.friction": 0, "night-contact.surly": 0, "night-contact.bond": 0 };
 const MEALS_OFF = { "meal-contact.friction": 0, "meal-contact.surly": 0, "meal-contact.bond": 0, "meal-contact.strainGrudge": 0 };
 
 /** Plain traits and full rations, so strain moves only by what a test adds. */
@@ -153,18 +153,35 @@ describe("night contact", () => {
     expect(r.state.today.gains.breakfast.grudge).toBe(0);
   });
 
-  it("adds night grudge strain for a resented shelter-mate", () => {
-    const strain = (c = content) =>
+  it("adds a flat night penalty for each resented person in the same night group, whatever its size", () => {
+    // Colonist 0 resents 1 (and 2 when `two`); the others in the group are neutral.
+    const strain = (group: Id[], two = false, amt = 0.1) =>
       runStep(
         "strain",
         makeState((x) => {
           calm(x);
-          x.today.meetings.night = [[0, 1]];
+          x.today.meetings.night = [group];
           x.pairs["0|1"]!.grievance = 5;
+          if (two) x.pairs["0|2"]!.grievance = 5;
         }),
-        c,
+        withOverrides(content, { "strain-night-grudge.amt": amt }),
       ).state.colonists[0]!.strain;
-    expect(strain() - strain(withOverrides(content, NIGHT_OFF))).toBeCloseTo(0.1 * (2 / 9));
+    const alone = strain([0, 3]);
+    expect(strain([0, 1]) - alone).toBeCloseTo(0.1);
+    expect(strain([0, 1, 3, 4, 5, 6]) - alone).toBeCloseTo(0.1);
+    expect(strain([0, 1, 2], true) - alone).toBeCloseTo(0.2);
+    expect(strain([0, 1], false, 0)).toBeCloseTo(alone);
+  });
+
+  it("no longer adds contact-scaled grudge strain at night", () => {
+    const off = withOverrides(content, { "strain-night-grudge.amt": 0 });
+    const strain = (night: Id[][]) =>
+      runStep(
+        "strain",
+        makeState((x) => (calm(x), (x.today.meetings.night = night), (x.pairs["0|1"]!.grievance = 5))),
+        off,
+      ).state.colonists[0]!.strain;
+    expect(strain([[0, 1]])).toBeCloseTo(strain([]));
   });
 });
 

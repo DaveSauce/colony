@@ -18,7 +18,7 @@ export interface GameConfig {
   stage?: number;
   moveRachel?: number;
   builds?: StructureId[];
-  /** The detective's shelter policy: "clues" (the default) or "even", which ignores clues. */
+  /** Shelter policy: "clues" (detective) or "feelings" (oracle), the defaults, or "even", which ignores both. */
   sleep?: SleepPolicy;
 }
 

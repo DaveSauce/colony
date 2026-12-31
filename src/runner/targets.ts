@@ -14,12 +14,15 @@ export const runSchema = z.object({
   starvation: z.enum(["workers-first", "hungriest-first"]).optional(),
   moveRachel: z.number().int().optional(),
   builds: z.array(z.enum(["rack", "shelter"])).optional(),
-  /** Detective only: its shelter policy. */
+  /** Shelter policy: "clues" for the detective, "feelings" for the oracle, "even" for either. */
   sleep: z.enum(SLEEP_POLICIES).optional(),
   /** Per-run tuning overrides, applied on top of the content being checked, e.g. free shelters for an effect suite. */
   tuning: z.record(z.string(), z.number()).optional(),
   seeds: z.tuple([z.number().int(), z.number().int()]),
-}).refine((r) => r.sleep === undefined || r.player === "detective", { message: "only the detective has a shelter policy (sleep)" });
+}).refine(
+  (r) => r.sleep === undefined || (r.sleep === "clues" ? r.player === "detective" : r.sleep === "feelings" ? r.player === "oracle" : ["detective", "oracle"].includes(r.player)),
+  { message: "sleep: clues is the detective's, feelings the oracle's, and even is for either" },
+);
 
 export const METRICS = [
   "barnRate",

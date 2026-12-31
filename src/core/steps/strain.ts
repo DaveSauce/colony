@@ -6,7 +6,7 @@ import type { Snapshot } from "../snapshot";
 import type { GameEvent, StepResult, Write } from "../types";
 import { colonist, colony, event } from "../write";
 
-declareRules("strain", ["strain-hunger", "strain-no-rest", "strain-disliked-job", "strain-liked-job", "strain-rain", "strain-crowding", "strain-grudge", "strain-fade", "job-complaint", "surly-turn"]);
+declareRules("strain", ["strain-hunger", "strain-no-rest", "strain-disliked-job", "strain-liked-job", "strain-rain", "strain-crowding", "strain-night-grudge", "strain-grudge", "strain-fade", "job-complaint", "surly-turn"]);
 
 export function strainStep(snap: Snapshot): StepResult {
   const need = snap.num("ration", "need");
@@ -57,11 +57,18 @@ export function strainStep(snap: Snapshot): StepResult {
     if (job !== null && c.prefers === job) s -= snap.num("strain-liked-job", "amt");
     const threshold = snap.num("strain-grudge", "threshold");
     const grudges = snap.ids().filter((o) => o !== i && snap.sameSite(i, o) && snap.g(i, o) >= threshold).length;
-    // Meals and the night: each resented person there adds a share of a shift's grudge strain (the contact factor).
+    // Meals: each resented person at the table adds a share of a shift's grudge strain (the contact factor).
     let mealGrudge = 0;
-    for (const { factor, group, intensity } of contactGroups(snap, i)) {
+    for (const { setting, factor, group, intensity } of contactGroups(snap, i)) {
+      if (setting === "night") continue;
       const resented = group.filter((o) => o !== i && snap.g(i, o) >= threshold).length;
       mealGrudge += snap.num("strain-grudge", "amt") * factor * snap.num(intensity, "strainGrudge") * resented;
+    }
+    // strain-night-grudge: a flat amount a night for each resented person sleeping in the same place, whatever its
+    // size. The shelter decides whether a colonist can get away from a grudge at night.
+    for (const group of snap.state.today.meetings.night) {
+      if (!group.includes(i)) continue;
+      mealGrudge += snap.num("strain-night-grudge", "amt") * group.filter((o) => o !== i && snap.g(i, o) >= threshold).length;
     }
     // One call: gain() sets the event's value rather than adding to it. Work first, so meals at 0 change nothing.
     const grudgeStrain = (grudges > 0 ? snap.num("strain-grudge", "amt") * grudges : 0) + mealGrudge;

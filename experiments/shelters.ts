@@ -1,44 +1,40 @@
-// Shelter sweep: npx tsx experiments/shelters.ts [crowding ...]
-// Runs every design gate at each setting. See docs/designs/movement.md, stage 3A.
-// Pass 1: crowding strain (strain-crowding.amt) with both shelter costs at 50. Default grid 0.025 0.05 0.1 0.2.
-// Pass 2: first-shelter cost 30/40/50 × later-shelter cost 20/30/40/50, at the crowding chosen in pass 1.
-// Choosing: crowding is the lowest value at which every gate passes; costs are the highest first cost, then the highest
-// later cost, at which every gate passes. If nothing passes, it says so and stops: the author decides.
+// Shelter tables: npx tsx experiments/shelters.ts
+// Tries several values of one setting at a time and prints the gates side by side. See docs/designs/movement.md,
+// stage 3A. Nothing is chosen for you except the night penalty, where it names the lowest amount at which the
+// sleeping-apart mechanic shows at least 1 point and every gate passes.
+// 1. The night penalty (strain-night-grudge.amt): every gate.
+// 2. Crowding strain (strain-crowding.amt): the shelter suites.
+// 3. Shelter costs (build.shelter × build.shelterAfter): the cost suite.
 import { defaultContent } from "../src/content";
 import { withOverrides } from "../src/core/content";
-import { evaluate, TARGETS } from "../src/runner/targets";
+import { evaluate, suiteTargets, TARGETS, type GateResult } from "../src/runner/targets";
 
-const crowding = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [0.025, 0.05, 0.1, 0.2];
+const NIGHT = [0.05, 0.1, 0.2, 0.4];
+const CROWDING = [0.025, 0.05, 0.1, 0.2];
 const FIRST = [30, 40, 50];
 const LATER = [20, 30, 40, 50];
-const SHOW = ["camp-rack-improves", "camp-first-shelter-improves", "camp-second-shelter-improves", "move-meal-work-share"];
+const SHELTER = [...suiteTargets(TARGETS, "shelter-effect"), ...suiteTargets(TARGETS, "shelter-cost")];
 
-function run(label: string, overrides: Record<string, number>): boolean {
-  const results = evaluate(TARGETS, withOverrides(defaultContent(), overrides));
-  const failed = results.filter((r) => !r.passed && r.target.kind === "design");
-  console.log(`\n${label}: ${failed.length === 0 ? "all design gates pass" : `FAILS ${failed.map((r) => r.target.id).join(", ")}`}`);
-  for (const r of results) {
-    const mark = SHOW.includes(r.target.id) ? "*" : " ";
-    console.log(` ${mark}${r.passed ? "pass" : "FAIL"}  ${r.target.id.padEnd(30)} ${r.value.toFixed(1)}${r.detail ? `   (${r.detail})` : ""}`);
-  }
-  return failed.length === 0;
-}
-
-console.log("Pass 1: crowding strain, both shelters 50 wood");
-const passing = crowding.filter((amt) => run(`crowding ${amt}`, { "strain-crowding.amt": amt }));
-if (passing.length === 0) {
-  console.log("\nNo crowding value passes every gate. Stop and report to the author.");
-  process.exit(0);
-}
-const amt = Math.min(...passing);
-console.log(`\nChosen crowding: ${amt}`);
-
-console.log("\nPass 2: shelter costs");
-let chosen: [number, number] | null = null;
-for (const first of [...FIRST].reverse()) {
-  for (const later of [...LATER].reverse()) {
-    const ok = run(`first ${first}, later ${later}`, { "strain-crowding.amt": amt, "build.shelter": first, "build.shelterAfter": later });
-    if (ok && chosen === null) chosen = [first, later];
+function table(title: string, rows: [string, GateResult[]][]): void {
+  console.log(`\n${title}`);
+  const ids = rows[0]![1].map((r) => r.target.id);
+  for (const id of ids) {
+    const cells = rows.map(([label, rs]) => {
+      const r = rs.find((x) => x.target.id === id)!;
+      return `${label}: ${r.value.toFixed(1)}${r.passed ? "" : "✗"}`;
+    });
+    console.log(`  ${id.padEnd(36)} ${cells.join("   ")}`);
   }
 }
-console.log(chosen === null ? "\nNo cost pair passes every gate. Stop and report to the author." : `\nChosen costs: first ${chosen[0]}, later ${chosen[1]} (crowding ${amt})`);
+
+const night = NIGHT.map((amt) => [`${amt}`, evaluate(TARGETS, withOverrides(defaultContent(), { "strain-night-grudge.amt": amt }))] as [string, GateResult[]]);
+table("1. Night penalty (strain-night-grudge.amt), every gate", night);
+const ok = night.find(([, rs]) => rs.every((r) => r.passed || r.target.id.startsWith("shelter-sleeping-apart")) && rs.find((r) => r.target.id === "shelter-sleeping-apart-works")!.value >= 1);
+console.log(ok ? `\nLowest night penalty that works: ${ok[0]}` : "\nNo night penalty works: stop and report to the author.");
+
+table("2. Crowding strain (strain-crowding.amt), shelter suites", CROWDING.map((amt) => [`${amt}`, evaluate(SHELTER, withOverrides(defaultContent(), { "strain-crowding.amt": amt }))]));
+const costs: [string, GateResult[]][] = [];
+for (const first of FIRST) for (const later of LATER) {
+  costs.push([`${first}/${later}`, evaluate(suiteTargets(TARGETS, "shelter-cost"), withOverrides(defaultContent(), { "build.shelter": first, "build.shelterAfter": later }))]);
+}
+table("3. Shelter costs (first/later), cost suite", costs);

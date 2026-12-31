@@ -386,6 +386,62 @@
     }
   },
   {
+    "id": "shelter-sleeping-apart-works",
+    "suite": "shelter-effect",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "even": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "oracle",
+        "seeds": [
+          0,
+          399
+        ],
+        "builds": [
+          "shelter",
+          "shelter",
+          "rack"
+        ],
+        "sleep": "even",
+        "tuning": {
+          "build.shelter": 0,
+          "build.shelterAfter": 0
+        }
+      },
+      "feelings": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "oracle",
+        "seeds": [
+          0,
+          399
+        ],
+        "builds": [
+          "shelter",
+          "shelter",
+          "rack"
+        ],
+        "sleep": "feelings",
+        "tuning": {
+          "build.shelter": 0,
+          "build.shelterAfter": 0
+        }
+      }
+    },
+    "metric": "earlySurlyShare",
+    "compare": {
+      "a": "even",
+      "b": "feelings",
+      "op": "pairedDiff"
+    },
+    "note": "Sleeping apart works as a mechanic: two free shelters split by hidden feelings (the oracle), against the same shelters split evenly by id, cut the share of colonist-days spent Surly in the first 30 days. It measures the rule, not the detective's skill.",
+    "pass": {
+      "min": 0
+    }
+  },
+  {
     "id": "s3-criterion-a",
     "stage": 3,
     "kind": "design",

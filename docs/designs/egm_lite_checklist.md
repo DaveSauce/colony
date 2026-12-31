@@ -166,6 +166,37 @@ Stage 3B (plan panel, day report, CLI log, end-screen wording) gets its own chec
   - Rename the gate rows in the stage 2 sweep table to the new IDs, with a note.
 - [ ] **Run everything:** `npx tsc --noEmit`, `npx eslint src tests experiments`, `npx vitest run`, and `npm run -s check -- --all`. All 13 design gates must pass (the effect suite adds two gates, not one) at the defaults.
 
+## Revision 3: a flat night penalty
+
+The author chose a flat penalty over stronger night contact: grudges still grow at work, and the shelter decides whether a colonist can get away from them at night.
+
+- [x] **Rule:** `strain-night-grudge: { amt }`, declared in [strain.ts](../../src/core/steps/strain.ts). Each night, a colonist gains amt strain for each person in their night group (their shelter, or the fire) whom they resent, at `strain-grudge.threshold` or more. It depends on neither the night's hours nor the group's size. It is added into the one `gain("grudge", …)` call, only when above 0.
+- [x] **No double count:** night no longer feeds the contact-scaled grudge strain. `night-contact.strainGrudge` is removed from [tuning.json](../../src/content/tuning.json), and the strain step's contact loop skips night. Night friction, the Surly companion and friendship keep the contact formula.
+- [x] **Feelings policy:** `sleep: "feelings" | "even"` for the oracle. `feelings` is its existing policy and the default; `even` is the same control the detective uses. `clues` stays detective-only, and `feelings` oracle-only.
+- [ ] **Effect gates:**
+  - `shelter-less-crowding-lifts-morale`: unchanged (detective, one − even, at least 2.5).
+  - New **`shelter-sleeping-apart-works`**: the oracle, free shelters, `even` − `feelings` on `earlySurlyShare`, paired. It proves the mechanic, apart from the detective's skill.
+  - `shelter-sleeping-apart-lifts-morale` (detective, `even` − `clues`): kept if its measured effect is at least 1 point. Otherwise it is removed, and the movement doc records it as stage 4's question (clues come too late).
+- [ ] **Try several amounts:** *(run; no amount works, see "Night penalty status" below)* run both shelter suites with `strain-night-grudge.amt` at 0.05, 0.1, 0.2 and 0.4. Choose the lowest amount at which `shelter-sleeping-apart-works` is at least 1 point and every other gate passes. Set its margin to half the measured effect. If none passes, stop and report.
+- [x] **Tests:** the flat penalty for one and two resented shelter-mates, the same at shelter sizes 2 and 6, none at 0, and none from night through the contact loop; the oracle's `even` policy; the schema rejecting `feelings` for the detective and `clues` for the oracle.
+
+## Night penalty status: stopped for the author
+
+Every gate at night penalties 0.05, 0.1, 0.2 and 0.4 (all others pass at each):
+
+| Gate | 0.05 | 0.1 | 0.2 | 0.4 |
+|---|---|---|---|---|
+| Sleeping apart works (oracle) | −0.1 | −0.1 | −0.0 | −0.0 |
+| Sleeping apart, detective | 0.0 | 0.0 | 0.0 | 0.0 |
+| Less crowding | 5.0 | 5.0 | 5.0 | 5.0 |
+| Second shelter's price | −1.3 | −1.0 | −1.0 | 1.5 |
+
+Cause: resentment at the threshold (a grudge of 4 or more) is rare in the first 30 days. The share of colonist-days resenting anyone is 0.1% in week 1, 1.8% in week 2, 6.2% in week 3, 10.2% in week 4, 12.8% in week 5 and 20.4% in weeks 7–8. The 30-day morale window ends as grudges begin.
+
+Crowding table (shelter suites): less crowding gives 1.0, 2.1, 5.0 and 13.9 at crowding 0.025, 0.05, 0.1 and 0.2; first shelter's price 12.3, 11.3, 8.0, −8.0. Only 0.1 keeps both inside their gates.
+
+Cost table: the first shelter's price is 11.0 at 30 wood, 10.5 at 40 and 8.0 at 50 (band −5 to +10). The second shelter's price runs from 4.8 (30/20) to −1.0 (50/50).
+
 ## Effect suite status: stopped for the author
 
 Measured at the defaults (crowding 0.1, night contact 1), detective, standard seeds 0–399, paired:

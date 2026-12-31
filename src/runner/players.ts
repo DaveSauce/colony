@@ -22,8 +22,11 @@ export interface PlayerMemory {
 /** `hidden` is passed only to the oracle, a measuring tool that cheats by reading hidden state. */
 export type Player = (view: PlayerView, memory: PlayerMemory, seed: number, hidden?: State) => Orders;
 export type PlayerName = "static" | "rush" | "detective" | "idle" | "oracle";
-/** The detective's shelter policies: split by clues, or evenly by id, ignoring clues (a control for the suites). */
-export const SLEEP_POLICIES = ["clues", "even"] as const;
+/**
+ * Shelter policies: the detective splits by clues, the oracle by hidden feelings, and either can instead split evenly
+ * by id, ignoring both (a control for the shelter suites).
+ */
+export const SLEEP_POLICIES = ["clues", "feelings", "even"] as const;
 export type SleepPolicy = (typeof SLEEP_POLICIES)[number];
 
 export interface PlayerOptions {
@@ -35,7 +38,7 @@ export interface PlayerOptions {
    * idle, rack and two shelters for the detective and the oracle, else rack and one shelter.
    */
   builds?: StructureId[];
-  /** Detective only: its shelter policy. Default "clues". */
+  /** Detective ("clues", the default, or "even") and oracle ("feelings", the default, or "even") only. */
   sleep?: SleepPolicy;
 }
 export const PLAYER_NAMES: readonly PlayerName[] = ["static", "rush", "detective", "idle", "oracle"];
@@ -355,9 +358,16 @@ export function makePlayer(name: PlayerName, opts: PlayerOptions = {}, jobNames?
     opts.builds ??
     (name === "idle" ? [] : name === "detective" || name === "oracle" ? (["rack", "shelter", "shelter"] as StructureId[]) : (["rack", "shelter"] as StructureId[]));
   const base = basePlayer(name, opts, jobNames);
-  if (opts.sleep !== undefined && name !== "detective") throw new Error(`the ${name} player has no shelter policy to choose`);
+  const allowed: Partial<Record<PlayerName, readonly SleepPolicy[]>> = { detective: ["clues", "even"], oracle: ["feelings", "even"] };
+  if (opts.sleep !== undefined && !allowed[name]?.includes(opts.sleep)) throw new Error(`the ${name} player has no "${opts.sleep}" shelter policy`);
   const sleeping =
-    name === "detective" ? (opts.sleep === "even" ? evenSleep(base) : detectiveSleep(base)) : name === "oracle" ? oracleSleep(base) : base;
+    opts.sleep === "even"
+      ? evenSleep(base)
+      : name === "detective"
+        ? detectiveSleep(base)
+        : name === "oracle"
+          ? oracleSleep(base)
+          : base;
   return withBuilds(sleeping, plan);
 }
 

@@ -34,8 +34,19 @@ describe("run options", () => {
     expect(runSchema.parse({ ...base, sleep: "even", tuning: { "build.shelter": 0 } }).sleep).toBe("even");
   });
 
-  it("reject a sleep policy for any player but the detective", () => {
-    expect(() => runSchema.parse({ ...base, player: "static", sleep: "even" })).toThrow(/only the detective/);
+  it("match each sleep policy to its player", () => {
+    expect(() => runSchema.parse({ ...base, player: "static", sleep: "even" })).toThrow(/sleep:/);
+    expect(() => runSchema.parse({ ...base, sleep: "feelings" })).toThrow(/sleep:/);
+    expect(() => runSchema.parse({ ...base, player: "oracle", sleep: "clues" })).toThrow(/sleep:/);
+    expect(runSchema.parse({ ...base, player: "oracle", sleep: "even" }).sleep).toBe("even");
+  });
+
+  it("give the oracle the even control", () => {
+    const free = withOverrides(content, { "build.shelter": 0, "build.shelterAfter": 0 });
+    const run = (sleep: "even" | "feelings") =>
+      playRun({ scenario: "standard", cast: "random", player: "oracle", builds: ["shelter", "shelter"], sleep }, 1, free).state.shelters;
+    expect(run("even").map((s) => s.length)).toEqual([4, 4]);
+    expect(run("even")).not.toEqual(run("feelings"));
   });
 
   it("free shelters go up on days 0 and 1", () => {
@@ -62,7 +73,7 @@ describe("evenSleep", () => {
 
 describe("suites", () => {
   it("group the shelter gates", () => {
-    expect(suiteTargets(TARGETS, "shelter-effect").map((t) => t.id)).toEqual(["shelter-less-crowding-lifts-morale", "shelter-sleeping-apart-lifts-morale"]);
+    expect(suiteTargets(TARGETS, "shelter-effect").map((t) => t.id)).toEqual(["shelter-less-crowding-lifts-morale", "shelter-sleeping-apart-lifts-morale", "shelter-sleeping-apart-works"]);
     expect(suiteTargets(TARGETS, "shelter-cost").map((t) => t.id)).toEqual(["shelter-first-price", "shelter-second-price"]);
   });
 });
