@@ -121,15 +121,15 @@ Stage 3B (plan panel, day report, CLI log, end-screen wording) gets its own chec
 
 ## Revision 2: shelter suites
 
-- [ ] **Run options:** [src/runner/targets.ts](../../src/runner/targets.ts) `runSchema` and [src/runner/game.ts](../../src/runner/game.ts) `GameConfig`.
+- [x] **Run options:** [src/runner/targets.ts](../../src/runner/targets.ts) `runSchema` and [src/runner/game.ts](../../src/runner/game.ts) `GameConfig`.
   - `tuning?: Record<string, number>`: per-run tuning overrides, applied with `withOverrides` before the runs. They are part of the run's cache key (`specKey` already hashes the whole spec). The effect arms use it to make shelters free; later items' suites can reuse it.
   - `sleep?: "clues" | "even"`: the detective's shelter policy. `clues` is today's policy and the default. `even` places everyone once, on the day after each new shelter, with every score 0, so the split depends only on ids and shelter sizes, never on clues. Any other player given `sleep` is an error.
-- [ ] **Even policy:** [src/runner/players.ts](../../src/runner/players.ts). `evenSleep` reuses `placeInShelters` and `sleepOrders`, so *even* and *clues* place people the same way until the detective learns its first pair. That keeps the two arms paired.
-- [ ] **Morale metric:** `earlySurlyShare` in `METRICS`.
+- [x] **Even policy:** [src/runner/players.ts](../../src/runner/players.ts). `evenSleep` reuses `placeInShelters` and `sleepOrders`, so *even* and *clues* place people the same way until the detective learns its first pair. That keeps the two arms paired.
+- [x] **Morale metric:** `earlySurlyShare` in `METRICS`.
   - [game.ts](../../src/runner/game.ts) `RunSummary.earlySurly: { surly: number; colonistDays: number }`, counted over days 0–29, or until the run ends if sooner. Every colonist counts each day, disabled ones included, with Surly judged as `surlyDays` already judges it.
   - Per run: 100 × surly ÷ colonistDays. Over runs: the mean of the per-run values, so `pairedDiff` works through `perRun`.
-- [ ] **Suites:** [targets.ts](../../src/runner/targets.ts) `targetSchema` gains `suite?: string`. [cli.ts](../../src/runner/cli.ts) `check --suite <name>` runs just that suite, and cannot be combined with `--stage`. `--all` still runs every gate.
-- [ ] **Effect suite** (`suite: "shelter-effect"`, stage 3, design) in [targets.json](../../src/runner/targets.json). Three arms, each the detective on standard seeds 0–399, with `tuning` setting `build.shelter` and `build.shelterAfter` to 0:
+- [x] **Suites:** [targets.ts](../../src/runner/targets.ts) `targetSchema` gains `suite?: string`. [cli.ts](../../src/runner/cli.ts) `check --suite <name>` runs just that suite, and cannot be combined with `--stage`. `--all` still runs every gate.
+- [x] **Effect suite** (`suite: "shelter-effect"`, stage 3, design) in [targets.json](../../src/runner/targets.json). Three arms, each the detective on standard seeds 0–399, with `tuning` setting `build.shelter` and `build.shelterAfter` to 0:
 
   | Arm | Builds | Sleep |
   |---|---|---|
@@ -140,12 +140,12 @@ Stage 3B (plan panel, day report, CLI log, end-screen wording) gets its own chec
   - **`shelter-less-crowding-lifts-morale`**: `pairedDiff` of one − even on `earlySurlyShare`, at least a margin to be set (see the deferred tests).
   - **`shelter-sleeping-apart-lifts-morale`**: `pairedDiff` of even − clues on `earlySurlyShare`, at least a margin to be set.
   - The shelters go up on days 0 and 1, and the rack follows when there is wood for it, in every arm.
-- [ ] **Cost suite** (`suite: "shelter-cost"`): the two shelter barn gates become price bands.
+- [x] **Cost suite** (`suite: "shelter-cost"`): the two shelter barn gates become price bands.
   - `camp-first-shelter-improves` becomes **`shelter-first-price`**: the same runs and `diff`, but `range: [-5, 10]` in place of `min: 5`.
   - `camp-second-shelter-improves` becomes **`shelter-second-price`**: the same runs and `pairedDiff`, with `range: [-5, 10]` in place of `min: 3`.
   - Notes: below the band nobody would build it; above it, building it is a must.
   - `camp-rack-improves` stays as it is: the rack has no suite yet.
-- [ ] **Setting the effect margins:**
+- [ ] **Setting the effect margins:** *(step 1 run; crowding set to 2.5; sleeping apart hit the stop rule, see "Effect suite status" below)*
   1. Run `check --suite shelter-effect` at the defaults (crowding 0.1, both shelters at 50) and record both effects.
   2. Set each gate's `min` to half the measured effect, rounded down to 0.5 points.
   3. If either effect is under 1 point, or has the wrong sign, stop and report to the author rather than retune.
@@ -164,7 +164,21 @@ Stage 3B (plan panel, day report, CLI log, end-screen wording) gets its own chec
   - Night cells in the rule table.
   - Stage 3A results: the sweep-pass-1 table, the suites and why (the barn is a trend check), the measured effects and margins, the price-band values, the sweep tables, and work's share now that night counts.
   - Rename the gate rows in the stage 2 sweep table to the new IDs, with a note.
-- [ ] **Run everything:** `npx tsc --noEmit`, `npx eslint src tests experiments`, `npx vitest run`, and `npm run -s check -- --all`. All 12 design gates must pass at the defaults.
+- [ ] **Run everything:** `npx tsc --noEmit`, `npx eslint src tests experiments`, `npx vitest run`, and `npm run -s check -- --all`. All 13 design gates must pass (the effect suite adds two gates, not one) at the defaults.
+
+## Effect suite status: stopped for the author
+
+Measured at the defaults (crowding 0.1, night contact 1), detective, standard seeds 0–399, paired:
+
+| Gate | Effect (Surly share, points) | Result |
+|---|---|---|
+| Less crowding lifts morale (one − even) | 5.0 | margin set to 2.5 |
+| Sleeping apart lifts morale (even − clues) | −0.0 | under 1 point: stop |
+
+Probes:
+- The detective's clues come late or never: in 269 of 400 runs it sees no fight or refusal at all, and where it does, the median first clue is on day 31. Only 76 of the 400 paired runs differ at all.
+- Splitting by hidden feelings (the oracle's score) instead of clues gives 0.04 points. So the shelter mechanic itself barely moves morale: a night with a resented shelter-mate counts 2 hours ÷ 9 ÷ (n − 1) of a shift, about 0.07 at n = 4.
+- Cost suite at the defaults: first shelter +7.3, second −1.5, both inside −5 to +10.
 
 ## Sweep pass 1: why the suites exist
 

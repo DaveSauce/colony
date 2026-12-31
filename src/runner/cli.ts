@@ -14,7 +14,7 @@ import type { CastFlavour, GameEvent, Starvation } from "../core/types";
 import { playRun, seedRange, sweep, type GameConfig } from "./game";
 import { PLAYER_NAMES, type PlayerName } from "./players";
 import { dayReport, gateReport, sweepReport } from "./report";
-import { evaluate, TARGETS } from "./targets";
+import { evaluate, suiteTargets, TARGETS } from "./targets";
 
 const USAGE = `Usage:
   npm run sim -- sweep <scenario> --seeds N --player P [--cast random|quick-tempered|gentle]
@@ -77,6 +77,7 @@ function main(argv: string[]): number {
       "engine-stage": { type: "string" },
       "move-rachel": { type: "string" },
       all: { type: "boolean" },
+      suite: { type: "string" },
     },
   });
   const [command, scenario] = positionals;
@@ -111,10 +112,17 @@ function main(argv: string[]): number {
       return 0;
     }
     case "check": {
-      if (values.stage !== undefined && values.all) fail("pass --stage N or --all, not both");
+      if ([values.stage !== undefined, values.all === true, values.suite !== undefined].filter(Boolean).length > 1) {
+        fail("pass one of --stage N, --suite NAME or --all");
+      }
       const stage = values.stage === undefined ? undefined : Number(values.stage);
-      const targets = values.all || stage === undefined ? TARGETS : TARGETS.filter((t) => t.stage === stage);
-      if (targets.length === 0) fail(`no gates for stage ${stage}`);
+      const targets =
+        values.suite !== undefined
+          ? suiteTargets(TARGETS, values.suite)
+          : values.all || stage === undefined
+            ? TARGETS
+            : TARGETS.filter((t) => t.stage === stage);
+      if (targets.length === 0) fail(values.suite !== undefined ? `no gates in suite ${values.suite}` : `no gates for stage ${stage}`);
       const results = evaluate(targets, content, (msg) => console.error(msg));
       console.log(gateReport(results));
       const failed = results.filter((r) => !r.passed && r.target.kind === "design");

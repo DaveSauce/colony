@@ -22,6 +22,9 @@ export interface PlayerMemory {
 /** `hidden` is passed only to the oracle, a measuring tool that cheats by reading hidden state. */
 export type Player = (view: PlayerView, memory: PlayerMemory, seed: number, hidden?: State) => Orders;
 export type PlayerName = "static" | "rush" | "detective" | "idle" | "oracle";
+/** The detective's shelter policies: split by clues, or evenly by id, ignoring clues (a control for the suites). */
+export const SLEEP_POLICIES = ["clues", "even"] as const;
+export type SleepPolicy = (typeof SLEEP_POLICIES)[number];
 
 export interface PlayerOptions {
   starvation?: Starvation;
@@ -32,6 +35,8 @@ export interface PlayerOptions {
    * idle, rack and two shelters for the detective and the oracle, else rack and one shelter.
    */
   builds?: StructureId[];
+  /** Detective only: its shelter policy. Default "clues". */
+  sleep?: SleepPolicy;
 }
 export const PLAYER_NAMES: readonly PlayerName[] = ["static", "rush", "detective", "idle", "oracle"];
 
@@ -294,6 +299,23 @@ export function detectiveSleep(player: Player): Player {
   };
 }
 
+/**
+ * The even shelter policy, a control for the shelter suites: the day after each new shelter, once there are two or
+ * more, everyone is placed with every score 0. The split then depends only on ids and shelter sizes, and matches the
+ * detective's until it learns its first pair.
+ */
+export function evenSleep(player: Player): Player {
+  return (view, memory, seed, hidden) => {
+    const orders = player(view, memory, seed, hidden);
+    const newShelter = view.shelters.length !== (memory.shelterCount ?? 0);
+    memory.shelterCount = view.shelters.length;
+    if (view.shelters.length < 2 || !newShelter) return orders;
+    const sleep = sleepOrders(view, placeInShelters(view.colonists.map((c) => c.id), view.shelters.length, () => 0));
+    if (sleep) orders.sleep = sleep;
+    return orders;
+  };
+}
+
 /** The oracle's shelter policy: every day, put friends together and grudges apart, by hidden feelings. */
 export function oracleSleep(player: Player): Player {
   return (view, memory, seed, hidden) => {
@@ -333,7 +355,9 @@ export function makePlayer(name: PlayerName, opts: PlayerOptions = {}, jobNames?
     opts.builds ??
     (name === "idle" ? [] : name === "detective" || name === "oracle" ? (["rack", "shelter", "shelter"] as StructureId[]) : (["rack", "shelter"] as StructureId[]));
   const base = basePlayer(name, opts, jobNames);
-  const sleeping = name === "detective" ? detectiveSleep(base) : name === "oracle" ? oracleSleep(base) : base;
+  if (opts.sleep !== undefined && name !== "detective") throw new Error(`the ${name} player has no shelter policy to choose`);
+  const sleeping =
+    name === "detective" ? (opts.sleep === "even" ? evenSleep(base) : detectiveSleep(base)) : name === "oracle" ? oracleSleep(base) : base;
   return withBuilds(sleeping, plan);
 }
 

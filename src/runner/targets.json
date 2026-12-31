@@ -151,7 +151,7 @@
     }
   },
   {
-    "id": "camp-first-shelter-improves",
+    "id": "shelter-first-price",
     "stage": 3,
     "kind": "design",
     "runs": {
@@ -187,13 +187,17 @@
       "b": "rack",
       "op": "diff"
     },
-    "note": "The first shelter improves results, on top of the rack. Renamed from camp-shelter-pays in movement stage 3.",
+    "note": "The first shelter's price suits its value: building it, on top of the rack, moves the barn rate by -5 to +10 points. Below the band nobody would build it; above it, building it is a must. Was camp-first-shelter-improves.",
     "pass": {
-      "min": 5
-    }
+      "range": [
+        -5,
+        10
+      ]
+    },
+    "suite": "shelter-cost"
   },
   {
-    "id": "camp-second-shelter-improves",
+    "id": "shelter-second-price",
     "stage": 3,
     "kind": "design",
     "runs": {
@@ -226,9 +230,159 @@
       "b": "one",
       "op": "pairedDiff"
     },
-    "note": "A second shelter improves results over one crowded shelter, when the detective splits people by the clues it sees. Paired seeds.",
+    "note": "The second shelter's price suits its value: over one crowded shelter, it moves the barn rate by -5 to +10 points (paired seeds). Below the band nobody would build it; above it, building it is a must. Was camp-second-shelter-improves.",
     "pass": {
-      "min": 3
+      "range": [
+        -5,
+        10
+      ]
+    },
+    "suite": "shelter-cost"
+  },
+  {
+    "id": "shelter-less-crowding-lifts-morale",
+    "suite": "shelter-effect",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "one": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ],
+        "builds": [
+          "shelter",
+          "rack"
+        ],
+        "tuning": {
+          "build.shelter": 0,
+          "build.shelterAfter": 0
+        }
+      },
+      "even": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ],
+        "builds": [
+          "shelter",
+          "shelter",
+          "rack"
+        ],
+        "tuning": {
+          "build.shelter": 0,
+          "build.shelterAfter": 0
+        },
+        "sleep": "even"
+      },
+      "clues": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ],
+        "builds": [
+          "shelter",
+          "shelter",
+          "rack"
+        ],
+        "tuning": {
+          "build.shelter": 0,
+          "build.shelterAfter": 0
+        },
+        "sleep": "clues"
+      }
+    },
+    "metric": "earlySurlyShare",
+    "compare": {
+      "a": "one",
+      "b": "even",
+      "op": "pairedDiff"
+    },
+    "note": "Less crowding lifts morale: two free shelters split evenly by id, against one free shelter of 8, cut the share of colonist-days spent Surly in the first 30 days. Paired seeds; the wood plays no part.",
+    "pass": {
+      "min": 2.5
+    }
+  },
+  {
+    "id": "shelter-sleeping-apart-lifts-morale",
+    "suite": "shelter-effect",
+    "stage": 3,
+    "kind": "design",
+    "runs": {
+      "one": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ],
+        "builds": [
+          "shelter",
+          "rack"
+        ],
+        "tuning": {
+          "build.shelter": 0,
+          "build.shelterAfter": 0
+        }
+      },
+      "even": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ],
+        "builds": [
+          "shelter",
+          "shelter",
+          "rack"
+        ],
+        "tuning": {
+          "build.shelter": 0,
+          "build.shelterAfter": 0
+        },
+        "sleep": "even"
+      },
+      "clues": {
+        "scenario": "standard",
+        "cast": "random",
+        "player": "detective",
+        "seeds": [
+          0,
+          399
+        ],
+        "builds": [
+          "shelter",
+          "shelter",
+          "rack"
+        ],
+        "tuning": {
+          "build.shelter": 0,
+          "build.shelterAfter": 0
+        },
+        "sleep": "clues"
+      }
+    },
+    "metric": "earlySurlyShare",
+    "compare": {
+      "a": "even",
+      "b": "clues",
+      "op": "pairedDiff"
+    },
+    "note": "Sleeping apart lifts morale: two free shelters split by the detective's clues, against the same shelters split evenly by id, cut the share of colonist-days spent Surly in the first 30 days. Paired seeds; the wood plays no part.",
+    "pass": {
+      "min": 0
     }
   },
   {
@@ -285,7 +439,7 @@
       "b": "moved",
       "op": "diff"
     },
-    "python": "39% \u2192 0%",
+    "python": "39% → 0%",
     "pass": {
       "min": 20
     }

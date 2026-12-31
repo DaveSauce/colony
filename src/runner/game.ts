@@ -7,7 +7,7 @@ import { Snapshot } from "../core/snapshot";
 import { step } from "../core/step";
 import { emptyGains, GAIN_KEYS, SETTING_IDS, type CastFlavour, type Gain, type GainKey, type EventType, type GameEvent, type Orders, type SettingId, type Starvation, type State, type StructureId } from "../core/types";
 import { label, type Bucket } from "./labeler";
-import { makePlayer, type PlayerMemory, type PlayerName } from "./players";
+import { makePlayer, type PlayerMemory, type PlayerName, type SleepPolicy } from "./players";
 
 export interface GameConfig {
   scenario: string;
@@ -18,6 +18,8 @@ export interface GameConfig {
   stage?: number;
   moveRachel?: number;
   builds?: StructureId[];
+  /** The detective's shelter policy: "clues" (the default) or "even", which ignores clues. */
+  sleep?: SleepPolicy;
 }
 
 export interface RunSummary {
@@ -36,6 +38,8 @@ export interface RunSummary {
   gains: Record<GainKey, Gain>;
   /** Percent of the 56 ordered pairs at refusal heat (refuse.at) after day 30; null if the run ended sooner. */
   refusalPairs: number | null;
+  /** Surly colonist-days and all colonist-days over days 0–29, or until the run ends; disabled colonists count. */
+  earlySurly: { surly: number; colonistDays: number };
   /** The story bucket, for triangle runs. */
   bucket?: Bucket;
 }
@@ -61,6 +65,7 @@ export function playRun(
       ...(config.starvation ? { starvation: config.starvation } : {}),
       ...(config.moveRachel !== undefined ? { moveRachel: config.moveRachel } : {}),
       ...(config.builds ? { builds: config.builds } : {}),
+      ...(config.sleep ? { sleep: config.sleep } : {}),
     },
     jobNames,
   );
@@ -69,6 +74,7 @@ export function playRun(
   let dayEvents: GameEvent[] = [];
   const all: GameEvent[] = [];
   let surlyDays = 0;
+  const earlySurly = { surly: 0, colonistDays: 0 };
   let debuffSiteDays = 0;
   const meetings = Object.fromEntries(SETTING_IDS.map((k) => [k, 0])) as Record<SettingId, number>;
   const gains = emptyGains();
@@ -81,7 +87,13 @@ export function playRun(
     state = r.state;
     dayEvents = r.events;
     all.push(...dayEvents);
-    surlyDays += state.colonists.filter((c) => c.strain >= surlyBase + surlyGrit * c.traits.grit).length;
+    const surlyToday = state.colonists.filter((c) => c.strain >= surlyBase + surlyGrit * c.traits.grit).length;
+    surlyDays += surlyToday;
+    // state.day has moved on to tomorrow, so days 0–29 are the steps that end with state.day ≤ 30.
+    if (state.day <= 30) {
+      earlySurly.surly += surlyToday;
+      earlySurly.colonistDays += state.colonists.length;
+    }
     debuffSiteDays += Object.values(state.today.debuff).filter((d) => d > 0).length;
     for (const k of SETTING_IDS) for (const g of state.today.meetings[k]) meetings[k] += (g.length * (g.length - 1)) / 2;
     for (const k of GAIN_KEYS) {
@@ -105,6 +117,7 @@ export function playRun(
       wood: state.wood,
       counts,
       surlyDays,
+      earlySurly,
       debuffSiteDays,
       meetings,
       gains,

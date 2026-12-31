@@ -1,21 +1,25 @@
 // The gate table: schema, metrics and evaluation. See docs/designs/barn_spike.md, file 49.
 import { z } from "zod";
-import type { Content } from "../core/content";
+import { withOverrides, type Content } from "../core/content";
 import { SETTING_IDS, type SettingId } from "../core/types";
 import { seedRange, sweep, type GameConfig, type RunSummary } from "./game";
 import { BUCKETS, type Bucket } from "./labeler";
-import { PLAYER_NAMES } from "./players";
+import { PLAYER_NAMES, SLEEP_POLICIES } from "./players";
 import rawTargets from "./targets.json" with { type: "json" };
 
-const runSchema = z.object({
+export const runSchema = z.object({
   scenario: z.string(),
   cast: z.enum(["random", "quick-tempered", "gentle"]),
   player: z.enum(PLAYER_NAMES as [string, ...string[]]),
   starvation: z.enum(["workers-first", "hungriest-first"]).optional(),
   moveRachel: z.number().int().optional(),
   builds: z.array(z.enum(["rack", "shelter"])).optional(),
+  /** Detective only: its shelter policy. */
+  sleep: z.enum(SLEEP_POLICIES).optional(),
+  /** Per-run tuning overrides, applied on top of the content being checked, e.g. free shelters for an effect suite. */
+  tuning: z.record(z.string(), z.number()).optional(),
   seeds: z.tuple([z.number().int(), z.number().int()]),
-});
+}).refine((r) => r.sleep === undefined || r.player === "detective", { message: "only the detective has a shelter policy (sleep)" });
 
 export const METRICS = [
   "barnRate",
@@ -28,11 +32,14 @@ export const METRICS = [
   "rachelDramaShare",
   "workGrudgeShare",
   "refusalPairsMean",
+  "earlySurlyShare",
 ] as const;
 export type MetricId = (typeof METRICS)[number];
 
 const targetSchema = z.object({
   id: z.string(),
+  /** A named group of gates for one item, run with `check --suite <name>`. */
+  suite: z.string().optional(),
   stage: z.number().int().min(0).max(4),
   kind: z.enum(["design", "port"]),
   runs: z.record(z.string(), runSchema),
@@ -59,6 +66,11 @@ export type Target = z.infer<typeof targetSchema>;
 export type RunSpec = z.infer<typeof runSchema>;
 
 export const TARGETS: Target[] = z.array(targetSchema).parse(rawTargets);
+
+/** The gates in one suite, such as "shelter-effect". */
+export function suiteTargets(targets: readonly Target[], suite: string): Target[] {
+  return targets.filter((t) => t.suite === suite);
+}
 
 const mean = (xs: number[]) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
 
@@ -100,6 +112,9 @@ export function metric(id: MetricId, runs: readonly RunSummary[]): number {
       const total = SETTING_IDS.reduce((s, k) => s + sum(k), 0);
       return total > 0 ? (100 * sum("work")) / total : 100;
     }
+    case "earlySurlyShare":
+      // Percent of colonist-days spent Surly in the first 30 days, per run, then averaged over runs.
+      return mean(runs.map((r) => (r.earlySurly.colonistDays > 0 ? (100 * r.earlySurly.surly) / r.earlySurly.colonistDays : 0)));
     case "refusalPairsMean": {
       // NaN when no run reached day 30, so a max gate fails rather than passing on no data.
       const reached = runs.flatMap((r) => (r.refusalPairs === null ? [] : [r.refusalPairs]));
@@ -141,8 +156,9 @@ export function evaluate(targets: readonly Target[], content: Content, onProgres
         stage,
         ...(spec.moveRachel !== undefined ? { moveRachel: spec.moveRachel } : {}),
         ...(spec.builds ? { builds: spec.builds } : {}),
+        ...(spec.sleep ? { sleep: spec.sleep } : {}),
       };
-      runs = sweep(config, seedRange(...spec.seeds), content);
+      runs = sweep(config, seedRange(...spec.seeds), spec.tuning ? withOverrides(content, spec.tuning) : content);
       cache.set(key, runs);
     }
     return runs;
