@@ -116,7 +116,7 @@ export function metric(id: MetricId, runs: readonly RunSummary[]): number {
       return total > 0 ? (100 * sum("work")) / total : 100;
     }
     case "earlySurlyShare":
-      // Percent of colonist-days spent Surly in the first 30 days, per run, then averaged over runs.
+      // Percent of colonist-days spent Surly in the first 60 days (MORALE_DAYS), per run, then averaged over runs.
       return mean(runs.map((r) => (r.earlySurly.colonistDays > 0 ? (100 * r.earlySurly.surly) / r.earlySurly.colonistDays : 0)));
     case "refusalPairsMean": {
       // NaN when no run reached day 30, so a max gate fails rather than passing on no data.

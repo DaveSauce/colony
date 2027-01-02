@@ -180,7 +180,22 @@ The author chose a flat penalty over stronger night contact: grudges still grow 
 - [ ] **Try several amounts:** *(run; no amount works, see "Night penalty status" below)* run both shelter suites with `strain-night-grudge.amt` at 0.05, 0.1, 0.2 and 0.4. Choose the lowest amount at which `shelter-sleeping-apart-works` is at least 1 point and every other gate passes. Set its margin to half the measured effect. If none passes, stop and report.
 - [x] **Tests:** the flat penalty for one and two resented shelter-mates, the same at shelter sizes 2 and 6, none at 0, and none from night through the contact loop; the oracle's `even` policy; the schema rejecting `feelings` for the detective and `clues` for the oracle.
 
-## Night penalty status: stopped for the author
+## 60-day window status: stopped for the author
+
+The author chose a 60-day morale window (`MORALE_DAYS` in [game.ts](../../src/runner/game.ts)). Effect and cost suites, by night penalty:
+
+| Night penalty | Less crowding | Apart, detective | Apart, oracle | First price | Second price |
+|---|---|---|---|---|---|
+| 0 | 4.87 | 0.00 | 0.03 | 7.50 | −1.25 |
+| 0.1 | 4.88 | 0.05 | 0.03 | 8.00 | −1.00 |
+| 0.4 | 5.48 | −0.02 | 0.03 | 8.75 | 1.50 |
+| 0.75 | 6.31 | 0.20 | 0.10 | 10.50 ✗ | 2.75 |
+| 1.5 | 8.26 | 0.65 | 0.23 | 9.50 | 5.50 |
+| 3 | 9.62 | 1.10 | 0.40 | 3.00 | 8.75 |
+
+Probe (oracle, penalty 0.4, days 0–59, 100 seeds): resented shelter-mates per 100 colonist-nights fall from 1.37 (even split) to 0.42 (split by feelings). The split works; resentment at a grudge of 4 is too rare for it to matter. The oracle's split also scores heat, not resentment, so its gate understates what a targeted split could do.
+
+## Night penalty status (30-day window)
 
 Every gate at night penalties 0.05, 0.1, 0.2 and 0.4 (all others pass at each):
 

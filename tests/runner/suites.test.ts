@@ -4,7 +4,7 @@ import { playerView } from "../../src/core/playerView";
 import type { Id } from "../../src/core/types";
 import { event } from "../../src/core/write";
 import type { RunSummary } from "../../src/runner/game";
-import { playRun } from "../../src/runner/game";
+import { MORALE_DAYS, playRun } from "../../src/runner/game";
 import { evenSleep, type Player } from "../../src/runner/players";
 import { metric, runSchema, suiteTargets, TARGETS } from "../../src/runner/targets";
 import { content, makeState } from "../helpers/state";
@@ -15,14 +15,14 @@ const summary = (surly: number, colonistDays: number) => ({ earlySurly: { surly,
 
 describe("earlySurlyShare", () => {
   it("is the per-run percent of colonist-days spent Surly, averaged over runs", () => {
-    // A full 30-day run at 24 of 240, and a run that ended on day 10 at 40 of 80.
-    expect(metric("earlySurlyShare", [summary(24, 240), summary(40, 80)])).toBeCloseTo((10 + 50) / 2);
+    // A full 60-day run at 48 of 480, and a run that ended on day 10 at 40 of 80.
+    expect(metric("earlySurlyShare", [summary(48, 480), summary(40, 80)])).toBeCloseTo((10 + 50) / 2);
   });
 
-  it("counts days 0–29 in a real run, all 8 colonists each day", () => {
+  it("counts the first MORALE_DAYS days of a real run, all 8 colonists each day", () => {
     const s = playRun({ scenario: "standard", cast: "random", player: "detective" }, 1, content).summary;
-    expect(s.day).toBeGreaterThan(30);
-    expect(s.earlySurly.colonistDays).toBe(240);
+    expect(s.day).toBeGreaterThan(MORALE_DAYS);
+    expect(s.earlySurly.colonistDays).toBe(8 * MORALE_DAYS);
     expect(s.earlySurly.surly).toBeLessThanOrEqual(s.surlyDays);
   });
 });

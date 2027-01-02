@@ -307,7 +307,7 @@
       "b": "even",
       "op": "pairedDiff"
     },
-    "note": "Less crowding lifts morale: two free shelters split evenly by id, against one free shelter of 8, cut the share of colonist-days spent Surly in the first 30 days. Paired seeds; the wood plays no part.",
+    "note": "Less crowding lifts morale: two free shelters split evenly by id, against one free shelter of 8, cut the share of colonist-days spent Surly in the first 60 days. Paired seeds; the wood plays no part.",
     "pass": {
       "min": 2.5
     }
@@ -380,7 +380,7 @@
       "b": "clues",
       "op": "pairedDiff"
     },
-    "note": "Sleeping apart lifts morale: two free shelters split by the detective's clues, against the same shelters split evenly by id, cut the share of colonist-days spent Surly in the first 30 days. Paired seeds; the wood plays no part.",
+    "note": "Sleeping apart lifts morale: two free shelters split by the detective's clues, against the same shelters split evenly by id, cut the share of colonist-days spent Surly in the first 60 days. Paired seeds; the wood plays no part.",
     "pass": {
       "min": 0
     }
@@ -436,7 +436,7 @@
       "b": "feelings",
       "op": "pairedDiff"
     },
-    "note": "Sleeping apart works as a mechanic: two free shelters split by hidden feelings (the oracle), against the same shelters split evenly by id, cut the share of colonist-days spent Surly in the first 30 days. It measures the rule, not the detective's skill.",
+    "note": "Sleeping apart works as a mechanic: two free shelters split by hidden feelings (the oracle), against the same shelters split evenly by id, cut the share of colonist-days spent Surly in the first 60 days. It measures the rule, not the detective's skill.",
     "pass": {
       "min": 0
     }

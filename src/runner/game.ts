@@ -22,6 +22,12 @@ export interface GameConfig {
   sleep?: SleepPolicy;
 }
 
+/**
+ * The morale window, in days. Long enough for grudges to form: at day 30 only about 1 colonist-day in 10 holds a
+ * grudge at the resentment line, against about 1 in 5 by days 49–55. See docs/designs/movement.md, stage 3A.
+ */
+export const MORALE_DAYS = 60;
+
 export interface RunSummary {
   seed: number;
   ended: State["ended"];
@@ -38,7 +44,7 @@ export interface RunSummary {
   gains: Record<GainKey, Gain>;
   /** Percent of the 56 ordered pairs at refusal heat (refuse.at) after day 30; null if the run ended sooner. */
   refusalPairs: number | null;
-  /** Surly colonist-days and all colonist-days over days 0–29, or until the run ends; disabled colonists count. */
+  /** Surly colonist-days and all colonist-days over the first MORALE_DAYS days, or until the run ends; disabled colonists count. */
   earlySurly: { surly: number; colonistDays: number };
   /** The story bucket, for triangle runs. */
   bucket?: Bucket;
@@ -89,8 +95,8 @@ export function playRun(
     all.push(...dayEvents);
     const surlyToday = state.colonists.filter((c) => c.strain >= surlyBase + surlyGrit * c.traits.grit).length;
     surlyDays += surlyToday;
-    // state.day has moved on to tomorrow, so days 0–29 are the steps that end with state.day ≤ 30.
-    if (state.day <= 30) {
+    // state.day has moved on to tomorrow, so days 0 to MORALE_DAYS − 1 are the steps that end with state.day ≤ MORALE_DAYS.
+    if (state.day <= MORALE_DAYS) {
       earlySurly.surly += surlyToday;
       earlySurly.colonistDays += state.colonists.length;
     }
