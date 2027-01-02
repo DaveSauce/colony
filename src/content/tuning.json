@@ -58,7 +58,7 @@
   "strain-rain": { "amt": 1.5 },
   "strain-grudge": { "amt": 0.1, "threshold": 4 },
   "strain-crowding": { "amt": 0.1, "room": 4 },
-  "strain-night-grudge": { "amt": 0.1 },
+  "strain-night-grudge": { "amt": 0.1, "threshold": 2 },
   "strain-fade": { "fed": 0.5, "rest": 4 },
   "job-complaint": {},
   "surly-turn": {},

@@ -451,6 +451,10 @@
     "{name} has turned Surly after another night packed into a cramped shelter.",
     "Elbow to elbow in the shelter again, {name} has turned Surly."
   ],
+  "digest.surly.night-grudge": [
+    "{name} has turned Surly after another night under the same roof as someone they can't stand.",
+    "Another sleepless night beside someone they dislike, and {name} has turned Surly."
+  ],
   "digest.surly.grudge": [
     "{name} has turned Surly, stuck working beside someone they resent."
   ],

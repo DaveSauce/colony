@@ -180,7 +180,21 @@ The author chose a flat penalty over stronger night contact: grudges still grow 
 - [ ] **Try several amounts:** *(run; no amount works, see "Night penalty status" below)* run both shelter suites with `strain-night-grudge.amt` at 0.05, 0.1, 0.2 and 0.4. Choose the lowest amount at which `shelter-sleeping-apart-works` is at least 1 point and every other gate passes. Set its margin to half the measured effect. If none passes, stop and report.
 - [x] **Tests:** the flat penalty for one and two resented shelter-mates, the same at shelter sizes 2 and 6, none at 0, and none from night through the contact loop; the oracle's `even` policy; the schema rejecting `feelings` for the detective and `clues` for the oracle.
 
-## 60-day window status: stopped for the author
+## Night line status: stopped for the author
+
+The author chose a separate night line so players get the signal: `strain-night-grudge.threshold` is 2 (work's line stays 4), and the night penalty is its own Surly cause, `night grudge`, with its own digest lines.
+
+| Night penalty | Less crowding (one − even) | Apart, detective | Apart, oracle | First price (−5 to 10) | Second price (−5 to 10) |
+|---|---|---|---|---|---|
+| 0 | 4.87 | 0.00 | 0.03 | 7.50 | −1.25 |
+| 0.1 | 5.36 | 0.08 | 0.18 | 10.25 ✗ | 0.25 |
+| 0.2 | 6.37 | −0.03 | 0.12 | 14.25 ✗ | 1.75 |
+| 0.4 | 9.37 | 0.14 | 0.17 | 12.50 ✗ | 6.75 |
+| 0.75 | 15.91 | 0.20 | 0.51 | 4.50 | 14.50 ✗ |
+
+Probe, a split aimed straight at dislike (hidden grudge of 2 or more), against the even split: 0.11 at penalty 0.1, 0.31 at 0.2, 0.98 at 0.4. The penalty's value comes almost all from having fewer people in each shelter, which the even split already gets; choosing who sleeps where adds little, even with perfect knowledge.
+
+## 60-day window status
 
 The author chose a 60-day morale window (`MORALE_DAYS` in [game.ts](../../src/runner/game.ts)). Effect and cost suites, by night penalty:
 

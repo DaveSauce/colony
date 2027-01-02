@@ -1,6 +1,7 @@
 // Stage 3A of all-day movement: shelters. See docs/designs/movement.md.
 import { describe, expect, it } from "vitest";
 import { withOverrides } from "../../../src/core/content";
+import { digestKey } from "../../../src/core/digest";
 import { namedPairs } from "../../../src/core/playerView";
 import { meetings } from "../../../src/core/steps/attendance";
 import { Snapshot } from "../../../src/core/snapshot";
@@ -154,15 +155,15 @@ describe("night contact", () => {
   });
 
   it("adds a flat night penalty for each resented person in the same night group, whatever its size", () => {
-    // Colonist 0 resents 1 (and 2 when `two`); the others in the group are neutral.
+    // Colonist 0 dislikes 1 (and 2 when `two`) at the night line of 2, below work's line of 4; the others are neutral.
     const strain = (group: Id[], two = false, amt = 0.1) =>
       runStep(
         "strain",
         makeState((x) => {
           calm(x);
           x.today.meetings.night = [group];
-          x.pairs["0|1"]!.grievance = 5;
-          if (two) x.pairs["0|2"]!.grievance = 5;
+          x.pairs["0|1"]!.grievance = 2;
+          if (two) x.pairs["0|2"]!.grievance = 2;
         }),
         withOverrides(content, { "strain-night-grudge.amt": amt }),
       ).state.colonists[0]!.strain;
@@ -171,6 +172,31 @@ describe("night contact", () => {
     expect(strain([0, 1, 3, 4, 5, 6]) - alone).toBeCloseTo(0.1);
     expect(strain([0, 1, 2], true) - alone).toBeCloseTo(0.2);
     expect(strain([0, 1], false, 0)).toBeCloseTo(alone);
+  });
+
+  it("counts dislike from the night line of 2, not below it", () => {
+    const strain = (g: number) =>
+      runStep("strain", makeState((x) => (calm(x), (x.today.meetings.night = [[0, 1]]), (x.pairs["0|1"]!.grievance = g)))).state.colonists[0]!
+        .strain;
+    expect(strain(2) - strain(1.9)).toBeCloseTo(0.1);
+  });
+
+  it("gives the night penalty its own Surly cause, with its own digest line", () => {
+    const r = runStep(
+      "strain",
+      makeState((x) => {
+        calm(x);
+        x.today.meetings.night = [[0, 1]];
+        x.pairs["0|1"]!.grievance = 2;
+        x.colonists[0]!.strain = 5.9;
+      }),
+      withOverrides(content, { "strain-night-grudge.amt": 1 }),
+    );
+    const e = r.events.find((x) => x.type === "surly" && x.actors[0] === 0)!;
+    expect(e.cause["night grudge"]).toBeCloseTo(1);
+    expect(e.cause).not.toHaveProperty("grudge");
+    expect(digestKey(e)).toBe("digest.surly.night-grudge");
+    expect(content.text["digest.surly.night-grudge"]?.length).toBeGreaterThan(0);
   });
 
   it("no longer adds contact-scaled grudge strain at night", () => {

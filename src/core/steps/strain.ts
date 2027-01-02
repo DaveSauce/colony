@@ -64,15 +64,18 @@ export function strainStep(snap: Snapshot): StepResult {
       const resented = group.filter((o) => o !== i && snap.g(i, o) >= threshold).length;
       mealGrudge += snap.num("strain-grudge", "amt") * factor * snap.num(intensity, "strainGrudge") * resented;
     }
-    // strain-night-grudge: a flat amount a night for each resented person sleeping in the same place, whatever its
-    // size. The shelter decides whether a colonist can get away from a grudge at night.
-    for (const group of snap.state.today.meetings.night) {
-      if (!group.includes(i)) continue;
-      mealGrudge += snap.num("strain-night-grudge", "amt") * group.filter((o) => o !== i && snap.g(i, o) >= threshold).length;
-    }
     // One call: gain() sets the event's value rather than adding to it. Work first, so meals at 0 change nothing.
     const grudgeStrain = (grudges > 0 ? snap.num("strain-grudge", "amt") * grudges : 0) + mealGrudge;
     if (grudgeStrain > 0) gain("grudge", grudgeStrain);
+    // strain-night-grudge: a flat amount a night for each disliked person sleeping in the same place, whatever its
+    // size. Nights have their own, lower line: even mild dislike wears on you when you can't get away. The shelter
+    // decides whether a colonist can. Its own cause, so the digest can tell the player.
+    const nightLine = snap.num("strain-night-grudge", "threshold");
+    let nightGrudge = 0;
+    for (const group of snap.state.today.meetings.night) {
+      if (group.includes(i)) nightGrudge += snap.num("strain-night-grudge", "amt") * group.filter((o) => o !== i && snap.g(i, o) >= nightLine).length;
+    }
+    if (nightGrudge > 0) gain("night grudge", nightGrudge);
     if (got >= need) s -= snap.num("strain-fade", "fed");
     // A lazy colonist gains a lot from a day off; one who loves to work gains almost nothing.
     if (rest) s -= snap.num("strain-fade", "rest") * (1 - dil);
